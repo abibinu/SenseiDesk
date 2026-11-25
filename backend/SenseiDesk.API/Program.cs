@@ -70,6 +70,10 @@ app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "SenseiDesk API v1");
+    });
 }
 
 app.UseHttpsRedirection();
