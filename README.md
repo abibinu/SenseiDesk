@@ -1,0 +1,125 @@
+# SenseiDesk – Karate School & Tournament System
+
+SenseiDesk is a web-based dojo management and tournament scoring platform designed for multi-branch karate academies. It replaces manual attendance registers, paper fee books, and physical tournament score sheets with a unified, role-based system.
+
+* **Academic Context:** Individual MCA Main Project (CP 402, Batch 2025–2027)
+* **Author:** Abi Binu
+* **Architecture & Design References:**
+  * [AGENTS.md](AGENTS.md) — Development rules, vertical slicing workflow, and security guardrails
+  * [Master Specification](docs/SENSEIDESK_MASTER_SPEC.md) — Business rules, roles, modules, and academic roadmap
+  * [Software Design Document (SDD)](docs/SENSEIDESK_SDD.md) — Relational schema, API contracts, SignalR hub design, and algorithms
+
+---
+
+## Technology Stack
+
+* **Backend (`/backend/SenseiDesk.API`):**
+  * ASP.NET Core Web API (.NET 10, controller-based)
+  * Entity Framework Core 10 + `Npgsql.EntityFrameworkCore.PostgreSQL`
+  * JWT Bearer Authentication (`Microsoft.AspNetCore.Authentication.JwtBearer`) + BCrypt (`BCrypt.Net-Next`)
+  * OpenAPI (`Microsoft.AspNetCore.OpenApi`)
+  * `QuestPDF` & `QRCoder` (installed for upcoming ID cards, receipts, and certificates)
+* **Frontend (`/frontend`):**
+  * React 19 + Vite
+  * Tailwind CSS v4 (`@tailwindcss/vite`)
+* **Database:**
+  * PostgreSQL
+
+---
+
+## Repository Structure
+
+```text
+SenseiDesk/
+├── AGENTS.md
+├── README.md
+├── docs/
+│   ├── SENSEIDESK_MASTER_SPEC.md
+│   └── SENSEIDESK_SDD.md
+├── backend/
+│   ├── SenseiDesk.slnx
+│   └── SenseiDesk.API/
+│       ├── Controllers/
+│       │   ├── AuthController.cs
+│       │   └── BranchesController.cs
+│       ├── Data/
+│       │   ├── AppDbContext.cs
+│       │   ├── DbSeeder.cs
+│       │   ├── Configurations/
+│       │   ├── Entities/
+│       │   └── Migrations/
+│       ├── DTOs/
+│       │   ├── Auth/
+│       │   └── Branches/
+│       ├── Services/
+│       │   ├── IAuthService.cs / AuthService.cs
+│       │   └── IBranchService.cs / BranchService.cs
+│       └── Program.cs
+└── frontend/
+    ├── src/
+    ├── package.json
+    └── vite.config.js
+```
+
+---
+
+## Development Progress (Vertical Slices)
+
+### Slice 1: Foundation, Database, Auth & Branches — Completed (Backend)
+* **Database & Entities:** Implemented `User`, `Branch`, and `BeltRank` entities with fluent `IEntityTypeConfiguration` mappings and `AppDbContext`.
+* **Initial Migration:** Created and applied `20261125053622_InitialCreate` to PostgreSQL (`senseidesk_dev`).
+* **Database Seeding:** Added `DbSeeder` to populate the 9 default belt ranks (`White`, `Yellow`, `Orange`, `Green`, `Blue`, `Brown III`, `Brown II`, `Brown I`, `Black`) and a default `ChiefInstructor` account on startup when the database is empty.
+* **Authentication:** Implemented `POST /api/auth/login` and `GET /api/auth/me` using BCrypt password verification and JWT Bearer tokens.
+* **Branch Management:** Implemented `BranchesController` (`GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` soft delete) restricted to `ChiefInstructor` / `Admin` roles.
+* **API Infrastructure:** Configured PostgreSQL (`Npgsql`), JWT Bearer authentication, CORS for the Vite frontend (`http://localhost:5173`), RFC 7807 `ProblemDetails`, and OpenAPI (`/openapi/v1.json` in Development).
+* **Pending in Slice 1:** Frontend login & branch management UI, and xUnit tests for `AuthService` and `BranchService`.
+
+### Upcoming Slices
+* **Slice 2:** Student Profiles, QR Dojo ID Card PDF, One-Tap Attendance, QR Check-in, and Absentee Alerts.
+* **Slice 3:** Belt Grading Eligibility, Digital Grading Sheet, Exam Finalization, and PDF Promotion Certificates.
+* **Slice 4:** Monthly Fee Generator, Payment Recording, Instant PDF Receipts, and Optional Gear Inventory.
+* **Slice 5:** Tournament Categories, Auto-Bracket Generator, WKF Kata Calculator, SignalR Kumite Live Controller, and TV Display.
+* **Slice 6:** Parent/Student Portal, Announcements Notice Board, and Audit Logs.
+
+---
+
+## Implemented API Endpoints (Slice 1)
+
+| Method | Route | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/login` | Public | Authenticates user credentials and returns a JWT access token and profile. |
+| `GET` | `/api/auth/me` | Authenticated | Returns the profile of the currently authenticated user. |
+| `GET` | `/api/branches` | `ChiefInstructor`, `Admin` | Lists branches (supports `?includeInactive=true`). |
+| `GET` | `/api/branches/{id}` | `ChiefInstructor`, `Admin` | Retrieves a single branch by ID. |
+| `POST` | `/api/branches` | `ChiefInstructor`, `Admin` | Creates a new branch. |
+| `PUT` | `/api/branches/{id}` | `ChiefInstructor`, `Admin` | Updates branch details and active status. |
+| `DELETE` | `/api/branches/{id}` | `ChiefInstructor`, `Admin` | Soft-deletes a branch (`IsActive = false`). |
+
+---
+
+## Local Development Setup
+
+### Prerequisites
+* .NET 10 SDK
+* Node.js 24 LTS & npm
+* PostgreSQL
+
+### Backend
+1. Configure `ConnectionStrings:DefaultConnection` and `Jwt:Key` in `backend/SenseiDesk.API/appsettings.Development.json` (or via User Secrets / environment variables).
+2. Apply EF Core migrations:
+   ```powershell
+   dotnet ef database update --project backend/SenseiDesk.API/SenseiDesk.API.csproj
+   ```
+3. Run the API:
+   ```powershell
+   dotnet run --project backend/SenseiDesk.API/SenseiDesk.API.csproj
+   ```
+4. On first startup against an empty database, `DbSeeder` creates the 9 default belt ranks and the default Chief Instructor account (`admin@senseidesk.local` / `SenseiDesk@2026!`, configurable via `Seed:AdminEmail` and `Seed:AdminPassword`).
+
+### Frontend
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+

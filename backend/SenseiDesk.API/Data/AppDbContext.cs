@@ -1,0 +1,21 @@
+using Microsoft.EntityFrameworkCore;
+using SenseiDesk.API.Data.Entities;
+
+namespace SenseiDesk.API.Data;
+
+/// <summary>
+/// Primary EF Core database context for SenseiDesk – Karate School &amp; Tournament System.
+/// </summary>
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Branch> Branches => Set<Branch>();
+    public DbSet<BeltRank> BeltRanks => Set<BeltRank>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
+}
+

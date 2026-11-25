@@ -1,0 +1,28 @@
+namespace SenseiDesk.API.Data.Entities;
+
+/// <summary>
+/// Canonical role names used for RBAC across SenseiDesk.
+/// </summary>
+public static class UserRoles
+{
+    public const string ChiefInstructor = "ChiefInstructor";
+    public const string BranchInstructor = "BranchInstructor";
+    public const string Judge = "Judge";
+    public const string StudentParent = "StudentParent";
+}
+
+/// <summary>
+/// Represents an authenticated system user (Chief Instructor, Branch Instructor, Judge, or Parent/Student).
+/// </summary>
+public class User
+{
+    public Guid Id { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string? PhoneNumber { get; set; }
+    public string PasswordHash { get; set; } = string.Empty;
+    public string Role { get; set; } = UserRoles.BranchInstructor;
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+

@@ -1,0 +1,43 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace SenseiDesk.API.DTOs.Branches;
+
+public class BranchDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public string ContactPhone { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+}
+
+public class CreateBranchDto
+{
+    [Required]
+    [MaxLength(100)]
+    public string Name { get; set; } = string.Empty;
+
+    [Required]
+    public string Address { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(20)]
+    public string ContactPhone { get; set; } = string.Empty;
+}
+
+public class UpdateBranchDto
+{
+    [Required]
+    [MaxLength(100)]
+    public string Name { get; set; } = string.Empty;
+
+    [Required]
+    public string Address { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(20)]
+    public string ContactPhone { get; set; } = string.Empty;
+
+    public bool IsActive { get; set; } = true;
+}
+
