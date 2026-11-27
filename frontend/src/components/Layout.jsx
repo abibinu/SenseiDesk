@@ -1,0 +1,185 @@
+import { useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import {
+  Award,
+  Building2,
+  CreditCard,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Trophy,
+  Users,
+  X,
+} from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
+
+const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
+
+const UPCOMING_MODULES = [
+  { label: 'Students & Attendance', icon: Users },
+  { label: 'Belt Grading', icon: Award },
+  { label: 'Fees & Receipts', icon: CreditCard },
+  { label: 'Tournaments', icon: Trophy },
+];
+
+export default function Layout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const isAdmin = user && ADMIN_ROLES.includes(user.role);
+
+  function handleLogout() {
+    logout();
+    navigate('/login', { replace: true });
+  }
+
+  function closeSidebar() {
+    setSidebarOpen(false);
+  }
+
+  const navLinkClass = ({ isActive }) =>
+    [
+      'flex items-center gap-3 min-h-11 px-3 rounded-md text-sm font-medium border transition-colors',
+      isActive
+        ? 'bg-dojo-elevated border-dojo-brass/50 text-dojo-brass'
+        : 'border-transparent text-dojo-text hover:bg-dojo-elevated hover:border-dojo-border',
+    ].join(' ');
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full bg-dojo-surface border-r border-dojo-border">
+      <div className="h-16 px-4 flex items-center justify-between border-b border-dojo-border">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-2.5 h-6 bg-dojo-crimson rounded-sm shrink-0" />
+          <div className="min-w-0">
+            <p className="text-sm font-bold tracking-tight text-dojo-text truncate">
+              SenseiDesk
+            </p>
+            <p className="text-[11px] text-dojo-brass truncate">
+              Karate School &amp; Tournament
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={closeSidebar}
+          aria-label="Close navigation menu"
+          className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center rounded-md text-dojo-muted hover:text-dojo-text hover:bg-dojo-elevated"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-dojo-muted">
+          Core
+        </p>
+        <NavLink to="/" end onClick={closeSidebar} className={navLinkClass}>
+          <LayoutDashboard className="w-4 h-4 shrink-0" />
+          <span>Dashboard</span>
+        </NavLink>
+
+        {isAdmin && (
+          <NavLink to="/branches" onClick={closeSidebar} className={navLinkClass}>
+            <Building2 className="w-4 h-4 shrink-0" />
+            <span>Branches</span>
+          </NavLink>
+        )}
+
+        <p className="px-3 pt-5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-dojo-muted">
+          Upcoming Modules
+        </p>
+        {UPCOMING_MODULES.map(({ label, icon: Icon }) => (
+          <div
+            key={label}
+            aria-disabled="true"
+            className="flex items-center justify-between min-h-11 px-3 rounded-md text-sm text-dojo-muted/60 cursor-not-allowed select-none"
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{label}</span>
+            </span>
+            <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border border-dojo-border bg-dojo-bg text-dojo-muted">
+              Soon
+            </span>
+          </div>
+        ))}
+      </nav>
+
+      <div className="p-3 border-t border-dojo-border">
+        <p className="px-2 text-[11px] text-dojo-muted leading-relaxed">
+          SenseiDesk – Karate School &amp; Tournament System
+        </p>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-dojo-bg text-dojo-text flex">
+      {/* Desktop fixed sidebar */}
+      <aside className="hidden lg:block w-64 shrink-0">
+        <div className="fixed inset-y-0 left-0 w-64">{sidebarContent}</div>
+      </aside>
+
+      {/* Mobile drawer */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-dojo-bg/80"
+            onClick={closeSidebar}
+            aria-hidden="true"
+          />
+          <aside className="relative z-50 w-72 max-w-[85vw] h-full">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Main column */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-16 bg-dojo-surface border-b border-dojo-border px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center rounded-md border border-dojo-border bg-dojo-elevated text-dojo-text hover:border-dojo-brass"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <h1 className="text-sm sm:text-base font-semibold text-dojo-text truncate">
+              SenseiDesk – Karate School &amp; Tournament System
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="hidden sm:flex flex-col items-end">
+              <span className="text-sm font-medium text-dojo-text leading-tight">
+                {user?.fullName}
+              </span>
+              <span className="text-[11px] font-mono text-dojo-brass">
+                {user?.role}
+              </span>
+            </div>
+            <span className="sm:hidden inline-flex items-center px-2 py-1 rounded border border-dojo-brass/40 bg-dojo-elevated text-[11px] font-mono text-dojo-brass">
+              {user?.role}
+            </span>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="min-h-11 px-3 inline-flex items-center gap-2 rounded-md border border-dojo-border bg-dojo-elevated text-sm font-medium text-dojo-text hover:border-dojo-crimson hover:text-dojo-crimson transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

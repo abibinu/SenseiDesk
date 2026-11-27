@@ -17,11 +17,12 @@ SenseiDesk is a web-based dojo management and tournament scoring platform design
   * ASP.NET Core Web API (.NET 10, controller-based)
   * Entity Framework Core 10 + `Npgsql.EntityFrameworkCore.PostgreSQL`
   * JWT Bearer Authentication (`Microsoft.AspNetCore.Authentication.JwtBearer`) + BCrypt (`BCrypt.Net-Next`)
-  * OpenAPI (`Microsoft.AspNetCore.OpenApi`)
+  * OpenAPI (`Microsoft.AspNetCore.OpenApi`) + Swagger UI (`Swashbuckle.AspNetCore.SwaggerUI` in Development)
   * `QuestPDF` & `QRCoder` (installed for upcoming ID cards, receipts, and certificates)
 * **Frontend (`/frontend`):**
   * React 19 + Vite
-  * Tailwind CSS v4 (`@tailwindcss/vite`)
+  * Tailwind CSS v4 (`@tailwindcss/vite`) with Sumi-e & Brass dark theme
+  * `react-router-dom`, `axios`, `lucide-react`
 * **Database:**
   * PostgreSQL
 
@@ -57,6 +58,18 @@ SenseiDesk/
 │       └── Program.cs
 └── frontend/
     ├── src/
+    │   ├── api/axios.js
+    │   ├── components/
+    │   │   ├── Layout.jsx
+    │   │   └── ProtectedRoute.jsx
+    │   ├── context/
+    │   ├── hooks/
+    │   └── pages/
+    │       ├── BranchesPage.jsx
+    │       ├── DashboardPage.jsx
+    │       └── LoginPage.jsx
+    ├── .env.example
+    ├── index.html
     ├── package.json
     └── vite.config.js
 ```
@@ -65,14 +78,15 @@ SenseiDesk/
 
 ## Development Progress (Vertical Slices)
 
-### Slice 1: Foundation, Database, Auth & Branches — Completed (Backend)
+### Slice 1: Foundation, Database, Auth & Branches — Completed (Backend & Frontend)
 * **Database & Entities:** Implemented `User`, `Branch`, and `BeltRank` entities with fluent `IEntityTypeConfiguration` mappings and `AppDbContext`.
 * **Initial Migration:** Created and applied `20261125053622_InitialCreate` to PostgreSQL (`senseidesk_dev`).
 * **Database Seeding:** Added `DbSeeder` to populate the 9 default belt ranks (`White`, `Yellow`, `Orange`, `Green`, `Blue`, `Brown III`, `Brown II`, `Brown I`, `Black`) and a default `ChiefInstructor` account on startup when the database is empty.
 * **Authentication:** Implemented `POST /api/auth/login` and `GET /api/auth/me` using BCrypt password verification and JWT Bearer tokens.
 * **Branch Management:** Implemented `BranchesController` (`GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` soft delete) restricted to `ChiefInstructor` / `Admin` roles.
-* **API Infrastructure:** Configured PostgreSQL (`Npgsql`), JWT Bearer authentication, CORS for the Vite frontend (`http://localhost:5173`), RFC 7807 `ProblemDetails`, and OpenAPI (`/openapi/v1.json` in Development).
-* **Pending in Slice 1:** Frontend login & branch management UI, and xUnit tests for `AuthService` and `BranchService`.
+* **API Infrastructure:** Configured PostgreSQL (`Npgsql`), JWT Bearer authentication, CORS for the Vite frontend (`http://localhost:5173`), RFC 7807 `ProblemDetails`, OpenAPI (`/openapi/v1.json`), and Swagger UI (`/swagger` in Development).
+* **Frontend Auth, Shell & Branches (Slice 1B):** Implemented Axios JWT client with `401` redirect, `AuthContext` with `/api/auth/me` session validation, `ProtectedRoute` with role guards, responsive `Layout` (mobile drawer + desktop sidebar), `LoginPage`, `DashboardPage`, and `BranchesPage` CRUD with create/edit and deactivate modals.
+* **Pending in Slice 1:** xUnit tests for `AuthService` and `BranchService`.
 
 ### Upcoming Slices
 * **Slice 2:** Student Profiles, QR Dojo ID Card PDF, One-Tap Attendance, QR Check-in, and Absentee Alerts.
@@ -119,6 +133,7 @@ SenseiDesk/
 ### Frontend
 ```powershell
 cd frontend
+copy .env.example .env
 npm install
 npm run dev
 ```
