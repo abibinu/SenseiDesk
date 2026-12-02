@@ -22,6 +22,8 @@ public class User
     public string? PhoneNumber { get; set; }
     public string PasswordHash { get; set; } = string.Empty;
     public string Role { get; set; } = UserRoles.BranchInstructor;
+    public Guid? BranchId { get; set; }
+    public Branch? Branch { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

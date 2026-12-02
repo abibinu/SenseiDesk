@@ -26,6 +26,7 @@ public class UserProfileDto
     public string Email { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
     public string Role { get; set; } = string.Empty;
+    public Guid? BranchId { get; set; }
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
 }

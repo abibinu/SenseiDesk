@@ -1,0 +1,110 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SenseiDesk.API.Data.Entities;
+using SenseiDesk.API.DTOs.Attendance;
+using SenseiDesk.API.Services;
+
+namespace SenseiDesk.API.Controllers;
+
+[ApiController]
+[Route("api/attendance")]
+[Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+public class AttendanceController(IAttendanceService attendanceService) : ControllerBase
+{
+    [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<AttendanceSheetItemDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetDailySheet(
+        [FromQuery] Guid? branchId,
+        [FromQuery] DateOnly? date,
+        CancellationToken cancellationToken)
+    {
+        var targetDate = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var (items, forbidden, error) = await attendanceService.GetDailySheetAsync(
+            User.GetCallerScope(),
+            branchId,
+            targetDate,
+            cancellationToken);
+
+        if (forbidden)
+        {
+            return ForbiddenBranchProblem();
+        }
+
+        if (error is not null || items is null)
+        {
+            return Problem(
+                title: "Invalid attendance query",
+                detail: error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Ok(items);
+    }
+
+    [HttpPost("bulk")]
+    [ProducesResponseType(typeof(BulkAttendanceResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> SaveBulk(
+        [FromBody] BulkAttendanceRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var (result, forbidden, error) = await attendanceService.SaveBulkAsync(
+            User.GetCallerScope(),
+            request,
+            cancellationToken);
+
+        if (forbidden)
+        {
+            return ForbiddenBranchProblem();
+        }
+
+        if (error is not null || result is null)
+        {
+            return Problem(
+                title: "Invalid attendance payload",
+                detail: error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Ok(result);
+    }
+
+    [HttpGet("absentee-alerts")]
+    [ProducesResponseType(typeof(IReadOnlyList<AbsenteeAlertDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetAbsenteeAlerts(
+        [FromQuery] Guid? branchId,
+        [FromQuery] int threshold = 3,
+        CancellationToken cancellationToken = default)
+    {
+        var (alerts, forbidden, error) = await attendanceService.GetAbsenteeAlertsAsync(
+            User.GetCallerScope(),
+            branchId,
+            threshold,
+            cancellationToken);
+
+        if (forbidden)
+        {
+            return ForbiddenBranchProblem();
+        }
+
+        if (error is not null || alerts is null)
+        {
+            return Problem(
+                title: "Invalid absentee alert query",
+                detail: error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Ok(alerts);
+    }
+
+    private ObjectResult ForbiddenBranchProblem() => Problem(
+        title: "Forbidden",
+        detail: "You are not authorized to access or record attendance outside your assigned branch.",
+        statusCode: StatusCodes.Status403Forbidden);
+}

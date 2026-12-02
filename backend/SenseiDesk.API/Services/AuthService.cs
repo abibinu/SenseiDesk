@@ -64,6 +64,11 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
             new(ClaimTypes.Role, user.Role)
         };
 
+        if (user.BranchId.HasValue)
+        {
+            claims.Add(new Claim("branchId", user.BranchId.Value.ToString()));
+        }
+
         var token = new JwtSecurityToken(
             issuer: issuer,
             audience: audience,
@@ -81,6 +86,7 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
         Email = user.Email,
         PhoneNumber = user.PhoneNumber,
         Role = user.Role,
+        BranchId = user.BranchId,
         IsActive = user.IsActive,
         CreatedAt = user.CreatedAt
     };

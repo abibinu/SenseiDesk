@@ -41,8 +41,10 @@ SenseiDesk/
 │   ├── SenseiDesk.slnx
 │   └── SenseiDesk.API/
 │       ├── Controllers/
+│       │   ├── AttendanceController.cs
 │       │   ├── AuthController.cs
-│       │   └── BranchesController.cs
+│       │   ├── BranchesController.cs
+│       │   └── StudentsController.cs
 │       ├── Data/
 │       │   ├── AppDbContext.cs
 │       │   ├── DbSeeder.cs
@@ -50,11 +52,16 @@ SenseiDesk/
 │       │   ├── Entities/
 │       │   └── Migrations/
 │       ├── DTOs/
+│       │   ├── Attendance/
 │       │   ├── Auth/
-│       │   └── Branches/
+│       │   ├── Branches/
+│       │   └── Students/
 │       ├── Services/
+│       │   ├── CallerScope.cs
+│       │   ├── IAttendanceService.cs / AttendanceService.cs
 │       │   ├── IAuthService.cs / AuthService.cs
-│       │   └── IBranchService.cs / BranchService.cs
+│       │   ├── IBranchService.cs / BranchService.cs
+│       │   └── IStudentService.cs / StudentService.cs
 │       └── Program.cs
 └── frontend/
     ├── src/
@@ -88,8 +95,15 @@ SenseiDesk/
 * **Frontend Auth, Shell & Branches (Slice 1B):** Implemented Axios JWT client with `401` redirect, `AuthContext` with `/api/auth/me` session validation, `ProtectedRoute` with role guards, responsive `Layout` (mobile drawer + desktop sidebar), `LoginPage`, `DashboardPage`, and `BranchesPage` CRUD with create/edit and deactivate modals.
 * **Pending in Slice 1:** xUnit tests for `AuthService` and `BranchService`.
 
+### Slice 2A: Student Profiles, Dojo ID/QR & Daily Attendance — Completed (Backend)
+* **Entities & Migration:** Added `Student`, `AttendanceRecord` (unique index on `(StudentId, AttendanceDate)`), and nullable `User.BranchId` via migration `20261202051414_AddStudentsAndAttendance` applied to `senseidesk_dev`.
+* **Dojo ID & QR Code:** Auto-generates sequential `SD-{Year}-{Seq:D4}` `DojoIdCode` values on student creation and serves PNG QR codes via `GET /api/students/{id}/qr` (`QRCoder`).
+* **Strict Branch Isolation:** Enforces server-side branch scoping from JWT `branchId` claims—`ChiefInstructor` / `Admin` can access all branches, while `BranchInstructor` receives `403 Forbidden` on cross-branch access.
+* **Students & Attendance APIs:** Implemented `StudentsController` (`GET`, `GET /{id}`, `GET /{id}/qr`, `POST`, `PUT /{id}`, `PATCH /{id}/status`) and `AttendanceController` (`GET /api/attendance`, transactional `POST /api/attendance/bulk`, `GET /api/attendance/absentee-alerts`).
+* **Pending in Slice 2:** Frontend UI for Students, QR ID cards, Daily Attendance, and Absentee Alerts, plus xUnit tests for `StudentService` and `AttendanceService`.
+
 ### Upcoming Slices
-* **Slice 2:** Student Profiles, QR Dojo ID Card PDF, One-Tap Attendance, QR Check-in, and Absentee Alerts.
+* **Slice 2B:** Frontend Students Roster, QR ID Preview, One-Tap Attendance Sheet & Absentee Alerts.
 * **Slice 3:** Belt Grading Eligibility, Digital Grading Sheet, Exam Finalization, and PDF Promotion Certificates.
 * **Slice 4:** Monthly Fee Generator, Payment Recording, Instant PDF Receipts, and Optional Gear Inventory.
 * **Slice 5:** Tournament Categories, Auto-Bracket Generator, WKF Kata Calculator, SignalR Kumite Live Controller, and TV Display.
@@ -97,7 +111,7 @@ SenseiDesk/
 
 ---
 
-## Implemented API Endpoints (Slice 1)
+## Implemented API Endpoints (Slices 1 & 2A)
 
 | Method | Route | Access | Description |
 | :--- | :--- | :--- | :--- |
@@ -108,6 +122,15 @@ SenseiDesk/
 | `POST` | `/api/branches` | `ChiefInstructor`, `Admin` | Creates a new branch. |
 | `PUT` | `/api/branches/{id}` | `ChiefInstructor`, `Admin` | Updates branch details and active status. |
 | `DELETE` | `/api/branches/{id}` | `ChiefInstructor`, `Admin` | Soft-deletes a branch (`IsActive = false`). |
+| `GET` | `/api/students` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Lists students (filterable by `branchId`, `beltRankId`, `search`, `isActive`; branch-scoped). |
+| `GET` | `/api/students/{id}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Retrieves a single student by ID (branch-scoped). |
+| `GET` | `/api/students/{id}/qr` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Returns a PNG QR code encoding the student's `DojoIdCode`. |
+| `POST` | `/api/students` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Enrolls a student and auto-generates `DojoIdCode`. |
+| `PUT` | `/api/students/{id}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Updates student profile details (branch-scoped). |
+| `PATCH` | `/api/students/{id}/status` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Soft-deactivates or reactivates a student. |
+| `GET` | `/api/attendance` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Returns active branch students and their status for a given date. |
+| `POST` | `/api/attendance/bulk` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Upserts daily attendance statuses (`Present`, `Absent`, `Late`) in a transaction. |
+| `GET` | `/api/attendance/absentee-alerts` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Lists active students with `>= threshold` consecutive absences and parent phone numbers. |
 
 ---
 

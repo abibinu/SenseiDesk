@@ -1,0 +1,271 @@
+using Microsoft.EntityFrameworkCore;
+using SenseiDesk.API.Data;
+using SenseiDesk.API.Data.Entities;
+using SenseiDesk.API.DTOs.Attendance;
+
+namespace SenseiDesk.API.Services;
+
+public class AttendanceService(AppDbContext dbContext) : IAttendanceService
+{
+    public async Task<(IReadOnlyList<AttendanceSheetItemDto>? Items, bool Forbidden, string? Error)> GetDailySheetAsync(
+        CallerScope caller,
+        Guid? branchId,
+        DateOnly date,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryResolveRequiredBranch(caller, branchId, out var targetBranchId, out var forbidden, out var error))
+        {
+            return (null, forbidden, error);
+        }
+
+        var students = await dbContext.Students
+            .AsNoTracking()
+            .Include(s => s.CurrentBeltRank)
+            .Where(s => s.BranchId == targetBranchId && s.IsActive)
+            .OrderBy(s => s.FullName)
+            .ToListAsync(cancellationToken);
+
+        var recordsByStudent = await dbContext.AttendanceRecords
+            .AsNoTracking()
+            .Where(a => a.BranchId == targetBranchId && a.AttendanceDate == date)
+            .ToDictionaryAsync(a => a.StudentId, cancellationToken);
+
+        var items = students.Select(s =>
+        {
+            recordsByStudent.TryGetValue(s.Id, out var record);
+            return new AttendanceSheetItemDto
+            {
+                StudentId = s.Id,
+                DojoIdCode = s.DojoIdCode,
+                FullName = s.FullName,
+                CurrentBeltName = s.CurrentBeltRank.Name,
+                CurrentBeltColorHex = s.CurrentBeltRank.ColorHex,
+                Status = record?.Status,
+                MarkedAt = record?.MarkedAt
+            };
+        }).ToList();
+
+        return (items, false, null);
+    }
+
+    public async Task<(BulkAttendanceResultDto? Result, bool Forbidden, string? Error)> SaveBulkAsync(
+        CallerScope caller,
+        BulkAttendanceRequestDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryResolveRequiredBranch(caller, dto.BranchId, out var targetBranchId, out var forbidden, out var error))
+        {
+            return (null, forbidden, error);
+        }
+
+        foreach (var entry in dto.Entries)
+        {
+            if (!AttendanceStatuses.IsValid(entry.Status))
+            {
+                return (null, false, $"Invalid attendance status '{entry.Status}'. Allowed values: Present, Absent, Late.");
+            }
+        }
+
+        var requestedIds = dto.Entries.Select(e => e.StudentId).Distinct().ToList();
+        var validStudentIds = await dbContext.Students
+            .AsNoTracking()
+            .Where(s => requestedIds.Contains(s.Id) && s.BranchId == targetBranchId && s.IsActive)
+            .Select(s => s.Id)
+            .ToListAsync(cancellationToken);
+
+        if (validStudentIds.Count != requestedIds.Count)
+        {
+            // If a BranchInstructor attempts to mark a student from another branch, enforce 403 Forbidden.
+            if (!caller.IsAdmin)
+            {
+                return (null, true, null);
+            }
+
+            return (null, false, "One or more students do not belong to the specified branch or are inactive.");
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var existingRecords = await dbContext.AttendanceRecords
+            .Where(a => requestedIds.Contains(a.StudentId) && a.AttendanceDate == dto.AttendanceDate)
+            .ToDictionaryAsync(a => a.StudentId, cancellationToken);
+
+        var now = DateTime.UtcNow;
+        foreach (var entry in dto.Entries)
+        {
+            if (existingRecords.TryGetValue(entry.StudentId, out var existing))
+            {
+                existing.Status = entry.Status;
+                existing.BranchId = targetBranchId;
+                existing.MarkedByUserId = caller.UserId;
+                existing.MarkedAt = now;
+            }
+            else
+            {
+                dbContext.AttendanceRecords.Add(new AttendanceRecord
+                {
+                    Id = Guid.NewGuid(),
+                    StudentId = entry.StudentId,
+                    BranchId = targetBranchId,
+                    AttendanceDate = dto.AttendanceDate,
+                    Status = entry.Status,
+                    MarkedByUserId = caller.UserId,
+                    MarkedAt = now
+                });
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return (new BulkAttendanceResultDto
+        {
+            BranchId = targetBranchId,
+            AttendanceDate = dto.AttendanceDate,
+            RecordsSaved = dto.Entries.Count
+        }, false, null);
+    }
+
+    public async Task<(IReadOnlyList<AbsenteeAlertDto>? Alerts, bool Forbidden, string? Error)> GetAbsenteeAlertsAsync(
+        CallerScope caller,
+        Guid? branchId,
+        int threshold,
+        CancellationToken cancellationToken = default)
+    {
+        if (threshold < 1)
+        {
+            return (null, false, "Threshold must be at least 1.");
+        }
+
+        Guid? scopedBranchId;
+        if (caller.IsAdmin)
+        {
+            scopedBranchId = branchId;
+        }
+        else
+        {
+            if (!caller.AssignedBranchId.HasValue ||
+                (branchId.HasValue && branchId.Value != caller.AssignedBranchId.Value))
+            {
+                return (null, true, null);
+            }
+
+            scopedBranchId = caller.AssignedBranchId.Value;
+        }
+
+        var studentsQuery = dbContext.Students
+            .AsNoTracking()
+            .Include(s => s.Branch)
+            .Where(s => s.IsActive);
+
+        if (scopedBranchId.HasValue)
+        {
+            studentsQuery = studentsQuery.Where(s => s.BranchId == scopedBranchId.Value);
+        }
+
+        var students = await studentsQuery.ToListAsync(cancellationToken);
+        if (students.Count == 0)
+        {
+            return ([], false, null);
+        }
+
+        var studentIds = students.Select(s => s.Id).ToList();
+        var recordsByStudent = await dbContext.AttendanceRecords
+            .AsNoTracking()
+            .Where(a => studentIds.Contains(a.StudentId))
+            .OrderByDescending(a => a.AttendanceDate)
+            .GroupBy(a => a.StudentId)
+            .ToDictionaryAsync(g => g.Key, g => g.ToList(), cancellationToken);
+
+        var alerts = new List<AbsenteeAlertDto>();
+
+        foreach (var student in students)
+        {
+            if (!recordsByStudent.TryGetValue(student.Id, out var history) || history.Count == 0)
+            {
+                continue;
+            }
+
+            var consecutiveAbsences = 0;
+            foreach (var record in history)
+            {
+                if (record.Status == AttendanceStatuses.Absent)
+                {
+                    consecutiveAbsences++;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            if (consecutiveAbsences >= threshold)
+            {
+                alerts.Add(new AbsenteeAlertDto
+                {
+                    StudentId = student.Id,
+                    DojoIdCode = student.DojoIdCode,
+                    FullName = student.FullName,
+                    BranchId = student.BranchId,
+                    BranchName = student.Branch.Name,
+                    ParentPhone = student.ParentPhone,
+                    EmergencyContact = student.EmergencyContact,
+                    ConsecutiveAbsences = consecutiveAbsences,
+                    LastAbsentDate = history[0].AttendanceDate
+                });
+            }
+        }
+
+        var ordered = alerts
+            .OrderByDescending(a => a.ConsecutiveAbsences)
+            .ThenBy(a => a.FullName)
+            .ToList();
+
+        return (ordered, false, null);
+    }
+
+    private static bool TryResolveRequiredBranch(
+        CallerScope caller,
+        Guid? requestedBranchId,
+        out Guid targetBranchId,
+        out bool forbidden,
+        out string? error)
+    {
+        if (caller.IsAdmin)
+        {
+            if (!requestedBranchId.HasValue)
+            {
+                targetBranchId = Guid.Empty;
+                forbidden = false;
+                error = "branchId is required.";
+                return false;
+            }
+
+            targetBranchId = requestedBranchId.Value;
+            forbidden = false;
+            error = null;
+            return true;
+        }
+
+        if (!caller.AssignedBranchId.HasValue)
+        {
+            targetBranchId = Guid.Empty;
+            forbidden = true;
+            error = null;
+            return false;
+        }
+
+        if (requestedBranchId.HasValue && requestedBranchId.Value != caller.AssignedBranchId.Value)
+        {
+            targetBranchId = Guid.Empty;
+            forbidden = true;
+            error = null;
+            return false;
+        }
+
+        targetBranchId = caller.AssignedBranchId.Value;
+        forbidden = false;
+        error = null;
+        return true;
+    }
+}
