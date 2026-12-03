@@ -48,10 +48,12 @@ public class CreateStudentDto
 
     [Required]
     [MaxLength(20)]
+    [RegularExpression(@"^\+?(?:[0-9][\s-]*){10,15}$", ErrorMessage = "Parent phone must contain 10 to 15 digits (optional + prefix, spaces, or hyphens).")]
     public string ParentPhone { get; set; } = string.Empty;
 
     [Required]
     [MaxLength(20)]
+    [RegularExpression(@"^\+?(?:[0-9][\s-]*){10,15}$", ErrorMessage = "Emergency contact must contain 10 to 15 digits (optional + prefix, spaces, or hyphens).")]
     public string EmergencyContact { get; set; } = string.Empty;
 
     public string? MedicalNotes { get; set; }
@@ -85,10 +87,12 @@ public class UpdateStudentDto
 
     [Required]
     [MaxLength(20)]
+    [RegularExpression(@"^\+?(?:[0-9][\s-]*){10,15}$", ErrorMessage = "Parent phone must contain 10 to 15 digits (optional + prefix, spaces, or hyphens).")]
     public string ParentPhone { get; set; } = string.Empty;
 
     [Required]
     [MaxLength(20)]
+    [RegularExpression(@"^\+?(?:[0-9][\s-]*){10,15}$", ErrorMessage = "Emergency contact must contain 10 to 15 digits (optional + prefix, spaces, or hyphens).")]
     public string EmergencyContact { get; set; } = string.Empty;
 
     public string? MedicalNotes { get; set; }

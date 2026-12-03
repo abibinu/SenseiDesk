@@ -1,0 +1,466 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  CalendarCheck,
+  CheckCircle2,
+  Phone,
+  Save,
+} from 'lucide-react';
+import api from '../api/axios';
+import { useAuth } from '../hooks/useAuth';
+
+const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
+const STATUS_OPTIONS = ['Present', 'Absent', 'Late'];
+
+function getTodayDateString() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export default function AttendancePage() {
+  const { user } = useAuth();
+  const isAdmin = user && ADMIN_ROLES.includes(user.role);
+
+  const [branches, setBranches] = useState([]);
+  const [selectedBranchId, setSelectedBranchId] = useState(() =>
+    isAdmin ? '' : user?.branchId || ''
+  );
+  const [selectedDate, setSelectedDate] = useState(getTodayDateString);
+  const [activeTab, setActiveTab] = useState('sheet');
+
+  const [sheet, setSheet] = useState([]);
+  const [statusMap, setStatusMap] = useState({});
+  const [alerts, setAlerts] = useState([]);
+
+  const [loadingSheet, setLoadingSheet] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [saveMessage, setSaveMessage] = useState('');
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+
+    async function loadBranches() {
+      try {
+        const { data } = await api.get('/api/branches', {
+          params: { includeInactive: false },
+        });
+        if (active) {
+          setBranches(data);
+          if (data.length > 0) {
+            setSelectedBranchId((prev) => prev || data[0].id);
+          }
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err.response?.data?.detail ||
+              err.response?.data?.title ||
+              'Failed to load branches.'
+          );
+        }
+      }
+    }
+
+    loadBranches();
+    return () => {
+      active = false;
+    };
+  }, [isAdmin]);
+
+  const effectiveBranchId = isAdmin ? selectedBranchId : user?.branchId || '';
+
+  useEffect(() => {
+    if (!effectiveBranchId) return;
+    let active = true;
+
+    async function loadAttendanceData() {
+      try {
+        const [sheetRes, alertsRes] = await Promise.all([
+          api.get('/api/attendance', {
+            params: { branchId: effectiveBranchId, date: selectedDate },
+          }),
+          api.get('/api/attendance/absentee-alerts', {
+            params: { branchId: effectiveBranchId, threshold: 3 },
+          }),
+        ]);
+
+        if (!active) return;
+
+        setSheet(sheetRes.data);
+        const initialMap = {};
+        for (const item of sheetRes.data) {
+          initialMap[item.studentId] = item.status || 'Present';
+        }
+        setStatusMap(initialMap);
+        setAlerts(alertsRes.data);
+        setError('');
+      } catch (err) {
+        if (active) {
+          setError(
+            err.response?.data?.detail ||
+              err.response?.data?.title ||
+              'Failed to load attendance data.'
+          );
+        }
+      } finally {
+        if (active) {
+          setLoadingSheet(false);
+        }
+      }
+    }
+
+    loadAttendanceData();
+    return () => {
+      active = false;
+    };
+  }, [effectiveBranchId, selectedDate]);
+
+  const refreshAlerts = useCallback(async () => {
+    if (!effectiveBranchId) return;
+    try {
+      const { data } = await api.get('/api/attendance/absentee-alerts', {
+        params: { branchId: effectiveBranchId, threshold: 3 },
+      });
+      setAlerts(data);
+    } catch {
+      // Non-blocking alert refresh
+    }
+  }, [effectiveBranchId]);
+
+  function handleSetStatus(studentId, status) {
+    setSaveMessage('');
+    setStatusMap((prev) => ({
+      ...prev,
+      [studentId]: status,
+    }));
+  }
+
+  function handleMarkAllPresent() {
+    setSaveMessage('');
+    const nextMap = {};
+    for (const item of sheet) {
+      nextMap[item.studentId] = 'Present';
+    }
+    setStatusMap(nextMap);
+  }
+
+  async function handleSaveAttendance() {
+    if (!effectiveBranchId || sheet.length === 0) return;
+
+    setSaving(true);
+    setError('');
+    setSaveMessage('');
+
+    try {
+      const entries = sheet.map((item) => ({
+        studentId: item.studentId,
+        status: statusMap[item.studentId] || 'Present',
+      }));
+
+      const { data } = await api.post('/api/attendance/bulk', {
+        branchId: effectiveBranchId,
+        attendanceDate: selectedDate,
+        entries,
+      });
+
+      setSaveMessage(
+        `Saved attendance for ${data.recordsSaved} student${data.recordsSaved === 1 ? '' : 's'} on ${data.attendanceDate}.`
+      );
+      await refreshAlerts();
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+          err.response?.data?.title ||
+          'Failed to save attendance.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function statusButtonClass(current, option) {
+    const isSelected = current === option;
+    if (!isSelected) {
+      return 'min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-xs sm:text-sm font-medium text-dojo-muted hover:text-dojo-text hover:border-dojo-brass cursor-pointer transition-colors';
+    }
+
+    if (option === 'Absent') {
+      return 'min-h-11 px-3 rounded-md bg-dojo-crimson border border-dojo-crimson text-xs sm:text-sm font-semibold text-dojo-text cursor-pointer';
+    }
+
+    if (option === 'Late') {
+      return 'min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-brass text-xs sm:text-sm font-semibold text-dojo-brass cursor-pointer';
+    }
+
+    return 'min-h-11 px-3 rounded-md bg-dojo-brass/15 border border-dojo-brass text-xs sm:text-sm font-semibold text-dojo-brass cursor-pointer';
+  }
+
+  return (
+    <div className="space-y-6 pb-24">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-dojo-brass">
+            <CalendarCheck className="w-5 h-5 shrink-0" />
+            <h2 className="text-xl font-bold text-dojo-text">Daily Attendance</h2>
+          </div>
+          <p className="text-sm text-dojo-muted">
+            One-tap dojo floor roll call and consecutive absentee follow-up.
+          </p>
+        </div>
+
+        {/* Branch & Date Controls */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          {isAdmin && (
+            <select
+              aria-label="Select branch"
+              value={selectedBranchId}
+              onChange={(e) => {
+                setLoadingSheet(true);
+                setSaveMessage('');
+                setSelectedBranchId(e.target.value);
+              }}
+              className="min-h-11 px-3 rounded-md bg-dojo-surface border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
+            >
+              {branches.length === 0 ? (
+                <option value="">No active branches</option>
+              ) : (
+                branches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name}
+                  </option>
+                ))
+              )}
+            </select>
+          )}
+
+          <input
+            type="date"
+            aria-label="Attendance date"
+            value={selectedDate}
+            onChange={(e) => {
+              setLoadingSheet(true);
+              setSaveMessage('');
+              setSelectedDate(e.target.value);
+            }}
+            className="min-h-11 px-3 rounded-md bg-dojo-surface border border-dojo-border text-sm font-mono text-dojo-text focus:outline-none focus:border-dojo-brass"
+          />
+        </div>
+      </div>
+
+      {/* Absentee Alert Banner */}
+      {alerts.length > 0 && activeTab !== 'alerts' && (
+        <div className="bg-dojo-surface border border-dojo-crimson rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-dojo-crimson shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-dojo-text">
+                {alerts.length} student{alerts.length === 1 ? '' : 's'} with 3+ consecutive absences
+              </p>
+              <p className="text-xs text-dojo-muted">
+                Follow up with parents directly from the Absentee Alerts tab.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab('alerts')}
+            className="min-h-11 px-4 rounded-md bg-dojo-elevated border border-dojo-crimson text-xs font-semibold text-dojo-text hover:bg-dojo-crimson transition-colors cursor-pointer self-start sm:self-auto"
+          >
+            View Alerts ({alerts.length})
+          </button>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex items-center gap-2 border-b border-dojo-border pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('sheet')}
+          className={[
+            'min-h-11 px-4 rounded-md text-sm font-medium border transition-colors cursor-pointer',
+            activeTab === 'sheet'
+              ? 'bg-dojo-elevated border-dojo-brass text-dojo-brass'
+              : 'bg-dojo-surface border-dojo-border text-dojo-muted hover:text-dojo-text',
+          ].join(' ')}
+        >
+          Roll Call ({sheet.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('alerts')}
+          className={[
+            'min-h-11 px-4 rounded-md text-sm font-medium border transition-colors cursor-pointer inline-flex items-center gap-2',
+            activeTab === 'alerts'
+              ? 'bg-dojo-elevated border-dojo-crimson text-dojo-text'
+              : 'bg-dojo-surface border-dojo-border text-dojo-muted hover:text-dojo-text',
+          ].join(' ')}
+        >
+          <span>Absentee Alerts</span>
+          <span
+            className={[
+              'px-2 py-0.5 rounded text-xs font-mono',
+              alerts.length > 0
+                ? 'bg-dojo-crimson text-dojo-text'
+                : 'bg-dojo-bg text-dojo-muted border border-dojo-border',
+            ].join(' ')}
+          >
+            {alerts.length}
+          </span>
+        </button>
+      </div>
+
+      {/* Error & Success Feedback */}
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 p-3 rounded-md border border-dojo-crimson bg-dojo-crimson/10 text-sm text-dojo-text"
+        >
+          <AlertCircle className="w-4 h-4 text-dojo-crimson shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {saveMessage && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 p-3 rounded-md border border-dojo-brass bg-dojo-surface text-sm text-dojo-brass"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{saveMessage}</span>
+        </div>
+      )}
+
+      {/* Tab Content */}
+      {!effectiveBranchId ? (
+        <div className="bg-dojo-surface border border-dojo-border rounded-lg p-8 text-center text-sm text-dojo-muted">
+          Select or create an active branch to record attendance.
+        </div>
+      ) : activeTab === 'sheet' ? (
+        loadingSheet ? (
+          <div className="bg-dojo-surface border border-dojo-border rounded-lg p-8 text-center text-sm text-dojo-muted">
+            Loading daily roll call...
+          </div>
+        ) : sheet.length === 0 ? (
+          <div className="bg-dojo-surface border border-dojo-border rounded-lg p-8 text-center text-sm text-dojo-muted">
+            No active students enrolled in this branch.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-mono text-dojo-muted">
+                Date: <span className="text-dojo-text">{selectedDate}</span>
+              </p>
+              <button
+                type="button"
+                onClick={handleMarkAllPresent}
+                className="min-h-11 px-3 rounded-md bg-dojo-surface border border-dojo-border text-xs font-medium text-dojo-brass hover:border-dojo-brass cursor-pointer"
+              >
+                Mark All Present
+              </button>
+            </div>
+
+            {sheet.map((student) => {
+              const currentStatus = statusMap[student.studentId] || 'Present';
+              return (
+                <div
+                  key={student.studentId}
+                  className="bg-dojo-surface border border-dojo-border rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className="w-2.5 h-10 rounded-sm border border-dojo-border shrink-0"
+                      style={{ backgroundColor: student.currentBeltColorHex }}
+                      title={student.currentBeltName}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-mono text-dojo-brass">
+                        {student.dojoIdCode}
+                      </p>
+                      <p className="text-base font-semibold text-dojo-text truncate">
+                        {student.fullName}
+                      </p>
+                      <p className="text-xs text-dojo-muted">
+                        {student.currentBeltName}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 sm:w-auto w-full shrink-0">
+                    {STATUS_OPTIONS.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => handleSetStatus(student.studentId, option)}
+                        className={statusButtonClass(currentStatus, option)}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Sticky Save Bar */}
+            <div className="sticky bottom-4 z-20 bg-dojo-elevated border border-dojo-border rounded-lg p-3 flex items-center justify-between gap-3">
+              <p className="text-xs sm:text-sm text-dojo-muted">
+                Ready to save <span className="font-mono text-dojo-text">{sheet.length}</span> record{sheet.length === 1 ? '' : 's'}
+              </p>
+              <button
+                type="button"
+                onClick={handleSaveAttendance}
+                disabled={saving}
+                className="min-h-11 px-5 inline-flex items-center gap-2 rounded-md bg-dojo-crimson hover:bg-dojo-crimson-hover disabled:opacity-60 text-sm font-semibold text-dojo-text cursor-pointer"
+              >
+                <Save className="w-4 h-4 shrink-0" />
+                <span>{saving ? 'Saving...' : 'Save Attendance'}</span>
+              </button>
+            </div>
+          </div>
+        )
+      ) : alerts.length === 0 ? (
+        <div className="bg-dojo-surface border border-dojo-border rounded-lg p-8 text-center text-sm text-dojo-muted">
+          No students have 3 or more consecutive absences in this branch.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {alerts.map((alert) => (
+            <div
+              key={alert.studentId}
+              className="bg-dojo-surface border border-dojo-crimson/60 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+            >
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-mono text-dojo-brass">
+                    {alert.dojoIdCode}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-dojo-crimson text-xs font-mono text-dojo-text">
+                    {alert.consecutiveAbsences} missed in a row
+                  </span>
+                </div>
+                <h3 className="text-base font-semibold text-dojo-text">
+                  {alert.fullName}
+                </h3>
+                <p className="text-xs text-dojo-muted">
+                  Last absent:{' '}
+                  <span className="font-mono text-dojo-text">{alert.lastAbsentDate}</span>
+                </p>
+              </div>
+
+              <a
+                href={`tel:${alert.parentPhone}`}
+                className="min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-elevated border border-dojo-brass/60 text-sm font-mono text-dojo-brass hover:bg-dojo-brass/10 transition-colors shrink-0"
+              >
+                <Phone className="w-4 h-4 shrink-0" />
+                <span>Call {alert.parentPhone}</span>
+              </a>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

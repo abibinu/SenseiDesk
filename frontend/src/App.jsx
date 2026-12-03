@@ -5,8 +5,11 @@ import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import BranchesPage from './pages/BranchesPage';
+import StudentsPage from './pages/StudentsPage';
+import AttendancePage from './pages/AttendancePage';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
+const STAFF_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor'];
 
 export default function App() {
   return (
@@ -29,6 +32,22 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={ADMIN_ROLES}>
                   <BranchesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="students"
+              element={
+                <ProtectedRoute allowedRoles={STAFF_ROLES}>
+                  <StudentsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="attendance"
+              element={
+                <ProtectedRoute allowedRoles={STAFF_ROLES}>
+                  <AttendancePage />
                 </ProtectedRoute>
               }
             />

@@ -43,6 +43,7 @@ SenseiDesk/
 │       ├── Controllers/
 │       │   ├── AttendanceController.cs
 │       │   ├── AuthController.cs
+│       │   ├── BeltsController.cs
 │       │   ├── BranchesController.cs
 │       │   └── StudentsController.cs
 │       ├── Data/
@@ -67,14 +68,19 @@ SenseiDesk/
     ├── src/
     │   ├── api/axios.js
     │   ├── components/
+    │   │   ├── DojoIdCardModal.jsx
     │   │   ├── Layout.jsx
     │   │   └── ProtectedRoute.jsx
     │   ├── context/
     │   ├── hooks/
-    │   └── pages/
-    │       ├── BranchesPage.jsx
-    │       ├── DashboardPage.jsx
-    │       └── LoginPage.jsx
+    │   ├── pages/
+    │   │   ├── AttendancePage.jsx
+    │   │   ├── BranchesPage.jsx
+    │   │   ├── DashboardPage.jsx
+    │   │   ├── LoginPage.jsx
+    │   │   └── StudentsPage.jsx
+    │   └── utils/
+    │       └── validation.js
     ├── .env.example
     ├── index.html
     ├── package.json
@@ -95,15 +101,15 @@ SenseiDesk/
 * **Frontend Auth, Shell & Branches (Slice 1B):** Implemented Axios JWT client with `401` redirect, `AuthContext` with `/api/auth/me` session validation, `ProtectedRoute` with role guards, responsive `Layout` (mobile drawer + desktop sidebar), `LoginPage`, `DashboardPage`, and `BranchesPage` CRUD with create/edit and deactivate modals.
 * **Pending in Slice 1:** xUnit tests for `AuthService` and `BranchService`.
 
-### Slice 2A: Student Profiles, Dojo ID/QR & Daily Attendance — Completed (Backend)
+### Slice 2: Student Profiles, Dojo ID/QR & Daily Attendance — Completed (Backend & Frontend)
 * **Entities & Migration:** Added `Student`, `AttendanceRecord` (unique index on `(StudentId, AttendanceDate)`), and nullable `User.BranchId` via migration `20261202051414_AddStudentsAndAttendance` applied to `senseidesk_dev`.
 * **Dojo ID & QR Code:** Auto-generates sequential `SD-{Year}-{Seq:D4}` `DojoIdCode` values on student creation and serves PNG QR codes via `GET /api/students/{id}/qr` (`QRCoder`).
 * **Strict Branch Isolation:** Enforces server-side branch scoping from JWT `branchId` claims—`ChiefInstructor` / `Admin` can access all branches, while `BranchInstructor` receives `403 Forbidden` on cross-branch access.
-* **Students & Attendance APIs:** Implemented `StudentsController` (`GET`, `GET /{id}`, `GET /{id}/qr`, `POST`, `PUT /{id}`, `PATCH /{id}/status`) and `AttendanceController` (`GET /api/attendance`, transactional `POST /api/attendance/bulk`, `GET /api/attendance/absentee-alerts`).
-* **Pending in Slice 2:** Frontend UI for Students, QR ID cards, Daily Attendance, and Absentee Alerts, plus xUnit tests for `StudentService` and `AttendanceService`.
+* **Students, Belts & Attendance APIs:** Implemented `StudentsController` (`GET`, `GET /{id}`, `GET /{id}/qr`, `POST`, `PUT /{id}`, `PATCH /{id}/status`), `BeltsController` (`GET /api/belts`), and `AttendanceController` (`GET /api/attendance`, transactional `POST /api/attendance/bulk`, `GET /api/attendance/absentee-alerts`).
+* **Frontend Directory, ID Card & Attendance (Slice 2B):** Implemented `StudentsPage` (search, branch/belt filters, Add/Edit modal, status toggle), `DojoIdCardModal` (QR code + print), `AttendancePage` (one-tap `Present`/`Absent`/`Late` toggles, sticky bulk save, and Absentee Alerts tab with `tel:` follow-up links), Dashboard alert count, 10–15 digit phone validation, responsive mobile header, and logout confirmation modal.
+* **Pending in Slice 2:** xUnit tests for `StudentService` and `AttendanceService`.
 
 ### Upcoming Slices
-* **Slice 2B:** Frontend Students Roster, QR ID Preview, One-Tap Attendance Sheet & Absentee Alerts.
 * **Slice 3:** Belt Grading Eligibility, Digital Grading Sheet, Exam Finalization, and PDF Promotion Certificates.
 * **Slice 4:** Monthly Fee Generator, Payment Recording, Instant PDF Receipts, and Optional Gear Inventory.
 * **Slice 5:** Tournament Categories, Auto-Bracket Generator, WKF Kata Calculator, SignalR Kumite Live Controller, and TV Display.
@@ -111,12 +117,13 @@ SenseiDesk/
 
 ---
 
-## Implemented API Endpoints (Slices 1 & 2A)
+## Implemented API Endpoints (Slices 1 & 2)
 
 | Method | Route | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/auth/login` | Public | Authenticates user credentials and returns a JWT access token and profile. |
 | `GET` | `/api/auth/me` | Authenticated | Returns the profile of the currently authenticated user. |
+| `GET` | `/api/belts` | Authenticated | Lists seeded belt ranks ordered by `OrderIndex`. |
 | `GET` | `/api/branches` | `ChiefInstructor`, `Admin` | Lists branches (supports `?includeInactive=true`). |
 | `GET` | `/api/branches/{id}` | `ChiefInstructor`, `Admin` | Retrieves a single branch by ID. |
 | `POST` | `/api/branches` | `ChiefInstructor`, `Admin` | Creates a new branch. |

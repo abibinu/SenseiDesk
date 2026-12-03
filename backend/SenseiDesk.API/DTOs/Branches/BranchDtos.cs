@@ -22,6 +22,7 @@ public class CreateBranchDto
 
     [Required]
     [MaxLength(20)]
+    [RegularExpression(@"^\+?(?:[0-9][\s-]*){10,15}$", ErrorMessage = "Contact phone must contain 10 to 15 digits (optional + prefix, spaces, or hyphens).")]
     public string ContactPhone { get; set; } = string.Empty;
 }
 
@@ -36,6 +37,7 @@ public class UpdateBranchDto
 
     [Required]
     [MaxLength(20)]
+    [RegularExpression(@"^\+?(?:[0-9][\s-]*){10,15}$", ErrorMessage = "Contact phone must contain 10 to 15 digits (optional + prefix, spaces, or hyphens).")]
     public string ContactPhone { get; set; } = string.Empty;
 
     public bool IsActive { get; set; } = true;

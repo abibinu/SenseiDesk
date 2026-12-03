@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import api from '../api/axios';
+import { isValidPhoneNumber } from '../utils/validation';
 
 const EMPTY_FORM = {
   name: '',
@@ -118,6 +119,11 @@ export default function BranchesPage() {
 
     if (!form.name.trim() || !form.address.trim() || !form.contactPhone.trim()) {
       setFormError('Branch name, address, and contact phone are required.');
+      return;
+    }
+
+    if (!isValidPhoneNumber(form.contactPhone)) {
+      setFormError('Please enter a valid phone number (10–15 digits, optional + prefix, no letters).');
       return;
     }
 
@@ -431,7 +437,8 @@ export default function BranchesPage() {
                 </label>
                 <input
                   id="branch-phone"
-                  type="text"
+                  type="tel"
+                  inputMode="tel"
                   maxLength={20}
                   value={form.contactPhone}
                   onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}

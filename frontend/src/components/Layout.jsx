@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Award,
   Building2,
+  CalendarCheck,
   CreditCard,
   LayoutDashboard,
   LogOut,
@@ -14,9 +15,9 @@ import {
 import { useAuth } from '../hooks/useAuth';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
+const STAFF_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor'];
 
 const UPCOMING_MODULES = [
-  { label: 'Students & Attendance', icon: Users },
   { label: 'Belt Grading', icon: Award },
   { label: 'Fees & Receipts', icon: CreditCard },
   { label: 'Tournaments', icon: Trophy },
@@ -26,8 +27,10 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
   const isAdmin = user && ADMIN_ROLES.includes(user.role);
+  const isStaff = user && STAFF_ROLES.includes(user.role);
 
   function handleLogout() {
     logout();
@@ -84,6 +87,19 @@ export default function Layout() {
             <Building2 className="w-4 h-4 shrink-0" />
             <span>Branches</span>
           </NavLink>
+        )}
+
+        {isStaff && (
+          <>
+            <NavLink to="/students" onClick={closeSidebar} className={navLinkClass}>
+              <Users className="w-4 h-4 shrink-0" />
+              <span>Students</span>
+            </NavLink>
+            <NavLink to="/attendance" onClick={closeSidebar} className={navLinkClass}>
+              <CalendarCheck className="w-4 h-4 shrink-0" />
+              <span>Attendance</span>
+            </NavLink>
+          </>
         )}
 
         <p className="px-3 pt-5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-dojo-muted">
@@ -148,7 +164,11 @@ export default function Layout() {
               <Menu className="w-5 h-5" />
             </button>
             <h1 className="text-sm sm:text-base font-semibold text-dojo-text truncate">
-              SenseiDesk – Karate School &amp; Tournament System
+              SenseiDesk
+              <span className="hidden sm:inline">
+                {' '}
+                – Karate School &amp; Tournament System
+              </span>
             </h1>
           </div>
 
@@ -167,7 +187,7 @@ export default function Layout() {
 
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => setConfirmLogoutOpen(true)}
               className="min-h-11 px-3 inline-flex items-center gap-2 rounded-md border border-dojo-border bg-dojo-elevated text-sm font-medium text-dojo-text hover:border-dojo-crimson hover:text-dojo-crimson transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4 shrink-0" />
@@ -180,6 +200,40 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+
+      {confirmLogoutOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-dojo-bg/80 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-modal-title"
+        >
+          <div className="w-full max-w-sm bg-dojo-surface border border-dojo-border rounded-lg p-5 space-y-4">
+            <h2 id="logout-modal-title" className="text-base font-semibold text-dojo-text">
+              Confirm Logout
+            </h2>
+            <p className="text-sm text-dojo-muted">
+              Are you sure you want to log out of your current session?
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-dojo-border">
+              <button
+                type="button"
+                onClick={() => setConfirmLogoutOpen(false)}
+                className="min-h-11 px-4 rounded-md bg-dojo-elevated border border-dojo-border text-sm font-medium text-dojo-text hover:border-dojo-brass cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="min-h-11 px-4 rounded-md bg-dojo-crimson hover:bg-dojo-crimson-hover text-sm font-semibold text-dojo-text cursor-pointer"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
