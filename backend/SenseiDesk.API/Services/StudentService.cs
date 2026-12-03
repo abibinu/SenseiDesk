@@ -16,7 +16,7 @@ public class StudentService(AppDbContext dbContext) : IStudentService
         bool? isActive,
         CancellationToken cancellationToken = default)
     {
-        if (!TryResolveBranchFilter(caller, branchId, out var scopedBranchId))
+        if (!TryResolveBranchFilter(caller, branchId, out var scopedBranchIds))
         {
             return (null, true);
         }
@@ -27,9 +27,9 @@ public class StudentService(AppDbContext dbContext) : IStudentService
             .Include(s => s.CurrentBeltRank)
             .AsQueryable();
 
-        if (scopedBranchId.HasValue)
+        if (scopedBranchIds is not null)
         {
-            query = query.Where(s => s.BranchId == scopedBranchId.Value);
+            query = query.Where(s => scopedBranchIds.Contains(s.BranchId));
         }
 
         if (beltRankId.HasValue)
@@ -296,39 +296,41 @@ public class StudentService(AppDbContext dbContext) : IStudentService
         return $"{prefix}{maxSeq + 1:D4}";
     }
 
-    private static bool TryResolveBranchFilter(CallerScope caller, Guid? requestedBranchId, out Guid? scopedBranchId)
+    private static bool TryResolveBranchFilter(
+        CallerScope caller,
+        Guid? requestedBranchId,
+        out IReadOnlyList<Guid>? scopedBranchIds)
     {
         if (caller.IsAdmin)
         {
-            scopedBranchId = requestedBranchId;
+            scopedBranchIds = requestedBranchId.HasValue ? [requestedBranchId.Value] : null;
             return true;
         }
 
-        if (!caller.AssignedBranchId.HasValue)
+        if (caller.AssignedBranchIds.Count == 0)
         {
-            scopedBranchId = null;
+            scopedBranchIds = null;
             return false;
         }
 
-        if (requestedBranchId.HasValue && requestedBranchId.Value != caller.AssignedBranchId.Value)
+        if (requestedBranchId.HasValue)
         {
-            scopedBranchId = null;
-            return false;
+            if (!caller.AssignedBranchIds.Contains(requestedBranchId.Value))
+            {
+                scopedBranchIds = null;
+                return false;
+            }
+
+            scopedBranchIds = [requestedBranchId.Value];
+            return true;
         }
 
-        scopedBranchId = caller.AssignedBranchId.Value;
+        scopedBranchIds = caller.AssignedBranchIds;
         return true;
     }
 
-    private static bool CanAccessBranch(CallerScope caller, Guid targetBranchId)
-    {
-        if (caller.IsAdmin)
-        {
-            return true;
-        }
-
-        return caller.AssignedBranchId.HasValue && caller.AssignedBranchId.Value == targetBranchId;
-    }
+    private static bool CanAccessBranch(CallerScope caller, Guid targetBranchId) =>
+        caller.HasBranchAccess(targetBranchId);
 
     private static StudentDto MapToDto(Student student) => new()
     {

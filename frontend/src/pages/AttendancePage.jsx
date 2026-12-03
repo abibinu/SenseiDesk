@@ -20,10 +20,13 @@ function getTodayDateString() {
 export default function AttendancePage() {
   const { user } = useAuth();
   const isAdmin = user && ADMIN_ROLES.includes(user.role);
+  const instructorBranches = user?.assignedBranches || [];
+  const canSelectBranch = isAdmin || instructorBranches.length > 1;
 
   const [branches, setBranches] = useState([]);
+  const availableBranches = isAdmin ? branches : instructorBranches;
   const [selectedBranchId, setSelectedBranchId] = useState(() =>
-    isAdmin ? '' : user?.branchId || ''
+    isAdmin ? '' : instructorBranches[0]?.id || user?.branchId || ''
   );
   const [selectedDate, setSelectedDate] = useState(getTodayDateString);
   const [activeTab, setActiveTab] = useState('sheet');
@@ -69,7 +72,9 @@ export default function AttendancePage() {
     };
   }, [isAdmin]);
 
-  const effectiveBranchId = isAdmin ? selectedBranchId : user?.branchId || '';
+  const effectiveBranchId = canSelectBranch
+    ? selectedBranchId
+    : instructorBranches[0]?.id || user?.branchId || '';
 
   useEffect(() => {
     if (!effectiveBranchId) return;
@@ -213,7 +218,7 @@ export default function AttendancePage() {
 
         {/* Branch & Date Controls */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          {isAdmin && (
+          {canSelectBranch && (
             <select
               aria-label="Select branch"
               value={selectedBranchId}
@@ -224,10 +229,10 @@ export default function AttendancePage() {
               }}
               className="min-h-11 px-3 rounded-md bg-dojo-surface border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
             >
-              {branches.length === 0 ? (
+              {availableBranches.length === 0 ? (
                 <option value="">No active branches</option>
               ) : (
-                branches.map((branch) => (
+                availableBranches.map((branch) => (
                   <option key={branch.id} value={branch.id}>
                     {branch.name}
                   </option>

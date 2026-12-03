@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage';
 import BranchesPage from './pages/BranchesPage';
 import StudentsPage from './pages/StudentsPage';
 import AttendancePage from './pages/AttendancePage';
+import StaffPage from './pages/StaffPage';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 const STAFF_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor'];
@@ -32,6 +33,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={ADMIN_ROLES}>
                   <BranchesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="staff"
+              element={
+                <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+                  <StaffPage />
                 </ProtectedRoute>
               }
             />

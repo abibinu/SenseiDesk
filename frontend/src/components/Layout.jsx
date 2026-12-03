@@ -7,8 +7,12 @@ import {
   CreditCard,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
+  ShieldCheck,
   Trophy,
+  User,
+  UserCog,
   Users,
   X,
 } from 'lucide-react';
@@ -83,10 +87,16 @@ export default function Layout() {
         </NavLink>
 
         {isAdmin && (
-          <NavLink to="/branches" onClick={closeSidebar} className={navLinkClass}>
-            <Building2 className="w-4 h-4 shrink-0" />
-            <span>Branches</span>
-          </NavLink>
+          <>
+            <NavLink to="/branches" onClick={closeSidebar} className={navLinkClass}>
+              <Building2 className="w-4 h-4 shrink-0" />
+              <span>Branches</span>
+            </NavLink>
+            <NavLink to="/staff" onClick={closeSidebar} className={navLinkClass}>
+              <UserCog className="w-4 h-4 shrink-0" />
+              <span>Staff</span>
+            </NavLink>
+          </>
         )}
 
         {isStaff && (
@@ -123,9 +133,29 @@ export default function Layout() {
       </nav>
 
       <div className="p-3 border-t border-dojo-border">
-        <p className="px-2 text-[11px] text-dojo-muted leading-relaxed">
-          SenseiDesk – Karate School &amp; Tournament System
-        </p>
+        <div className="p-3 rounded-lg bg-dojo-elevated border border-dojo-border space-y-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-md bg-dojo-bg border border-dojo-brass/40 flex items-center justify-center text-dojo-brass shrink-0">
+              <User className="w-4 h-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-dojo-text truncate">
+                {user?.fullName}
+              </p>
+              <span className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-dojo-brass/40 bg-dojo-bg text-[10px] font-mono text-dojo-brass">
+                <ShieldCheck className="w-3 h-3 shrink-0" />
+                <span>{user?.role}</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-dojo-border flex items-center gap-2 min-w-0 text-dojo-muted">
+            <Mail className="w-3.5 h-3.5 text-dojo-brass shrink-0" />
+            <span className="text-[11px] font-mono truncate">
+              {user?.email}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

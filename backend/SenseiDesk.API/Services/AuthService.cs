@@ -17,6 +17,9 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
 
         var user = await dbContext.Users
             .AsNoTracking()
+            .Include(u => u.Branch)
+            .Include(u => u.InstructorAssignments)
+                .ThenInclude(a => a.Branch)
             .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail && u.IsActive, cancellationToken);
 
         if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
@@ -24,13 +27,14 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
             return null;
         }
 
-        var (token, expiresAt) = GenerateJwtToken(user);
+        var assignedBranches = ResolveAssignedBranches(user);
+        var (token, expiresAt) = GenerateJwtToken(user, assignedBranches);
 
         return new LoginResponseDto
         {
             Token = token,
             ExpiresAt = expiresAt,
-            User = MapToProfile(user)
+            User = MapToProfile(user, assignedBranches)
         };
     }
 
@@ -38,12 +42,21 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
     {
         var user = await dbContext.Users
             .AsNoTracking()
+            .Include(u => u.Branch)
+            .Include(u => u.InstructorAssignments)
+                .ThenInclude(a => a.Branch)
             .FirstOrDefaultAsync(u => u.Id == userId && u.IsActive, cancellationToken);
 
-        return user is null ? null : MapToProfile(user);
+        if (user is null)
+        {
+            return null;
+        }
+
+        var assignedBranches = ResolveAssignedBranches(user);
+        return MapToProfile(user, assignedBranches);
     }
 
-    private (string Token, DateTime ExpiresAt) GenerateJwtToken(User user)
+    private (string Token, DateTime ExpiresAt) GenerateJwtToken(User user, List<AssignedBranchDto> assignedBranches)
     {
         var jwtKey = configuration["Jwt:Key"]
             ?? throw new InvalidOperationException("Configuration value 'Jwt:Key' is missing.");
@@ -64,9 +77,9 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
             new(ClaimTypes.Role, user.Role)
         };
 
-        if (user.BranchId.HasValue)
+        foreach (var branch in assignedBranches)
         {
-            claims.Add(new Claim("branchId", user.BranchId.Value.ToString()));
+            claims.Add(new Claim("branchId", branch.Id.ToString()));
         }
 
         var token = new JwtSecurityToken(
@@ -79,16 +92,36 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
         return (new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
     }
 
-    private static UserProfileDto MapToProfile(User user) => new()
+    private static List<AssignedBranchDto> ResolveAssignedBranches(User user)
+    {
+        var branches = user.InstructorAssignments
+            .Where(a => a.Branch is not null)
+            .Select(a => new AssignedBranchDto { Id = a.BranchId, Name = a.Branch.Name })
+            .ToList();
+
+        if (branches.Count == 0 && user.BranchId.HasValue && user.Branch is not null)
+        {
+            branches.Add(new AssignedBranchDto { Id = user.BranchId.Value, Name = user.Branch.Name });
+        }
+
+        return branches
+            .GroupBy(b => b.Id)
+            .Select(g => g.First())
+            .OrderBy(b => b.Name)
+            .ToList();
+    }
+
+    private static UserProfileDto MapToProfile(User user, List<AssignedBranchDto> assignedBranches) => new()
     {
         Id = user.Id,
         FullName = user.FullName,
         Email = user.Email,
         PhoneNumber = user.PhoneNumber,
         Role = user.Role,
-        BranchId = user.BranchId,
+        BranchId = assignedBranches.FirstOrDefault()?.Id ?? user.BranchId,
+        BranchIds = assignedBranches.Select(b => b.Id).ToList(),
+        AssignedBranches = assignedBranches,
         IsActive = user.IsActive,
         CreatedAt = user.CreatedAt
     };
 }
-

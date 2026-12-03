@@ -136,6 +136,28 @@ namespace SenseiDesk.API.Data.Migrations
                     b.ToTable("Branches", (string)null);
                 });
 
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.InstructorAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("UserId", "BranchId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorAssignments", (string)null);
+                });
+
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.Student", b =>
                 {
                     b.Property<Guid>("Id")
@@ -285,6 +307,25 @@ namespace SenseiDesk.API.Data.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.InstructorAssignment", b =>
+                {
+                    b.HasOne("SenseiDesk.API.Data.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SenseiDesk.API.Data.Entities.User", "User")
+                        .WithMany("InstructorAssignments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.Student", b =>
                 {
                     b.HasOne("SenseiDesk.API.Data.Entities.Branch", "Branch")
@@ -312,6 +353,11 @@ namespace SenseiDesk.API.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Branch");
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.User", b =>
+                {
+                    b.Navigation("InstructorAssignments");
                 });
 #pragma warning restore 612, 618
         }

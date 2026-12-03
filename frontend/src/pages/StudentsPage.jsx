@@ -38,9 +38,12 @@ const EMPTY_FORM = {
 export default function StudentsPage() {
   const { user } = useAuth();
   const isAdmin = user && ADMIN_ROLES.includes(user.role);
+  const instructorBranches = user?.assignedBranches || [];
+  const canSelectBranch = isAdmin || instructorBranches.length > 1;
 
   const [students, setStudents] = useState([]);
   const [branches, setBranches] = useState([]);
+  const availableBranches = isAdmin ? branches : instructorBranches;
   const [belts, setBelts] = useState([]);
 
   const [search, setSearch] = useState('');
@@ -88,12 +91,12 @@ export default function StudentsPage() {
 
   const buildQueryParams = useCallback(() => {
     const params = {};
-    if (isAdmin && branchFilter) params.branchId = branchFilter;
+    if (canSelectBranch && branchFilter) params.branchId = branchFilter;
     if (beltFilter) params.beltRankId = beltFilter;
     if (search.trim()) params.search = search.trim();
     if (activeOnly) params.isActive = true;
     return params;
-  }, [isAdmin, branchFilter, beltFilter, search, activeOnly]);
+  }, [canSelectBranch, branchFilter, beltFilter, search, activeOnly]);
 
   const fetchStudents = useCallback(async () => {
     setLoading(true);
@@ -147,7 +150,7 @@ export default function StudentsPage() {
     setEditingStudent(null);
     setForm({
       ...EMPTY_FORM,
-      branchId: isAdmin ? branches[0]?.id || '' : user?.branchId || '',
+      branchId: availableBranches[0]?.id || user?.branchId || '',
       currentBeltRankId: belts[0]?.id ? String(belts[0].id) : '',
       joinedDate: getTodayDateString(),
     });
@@ -184,7 +187,9 @@ export default function StudentsPage() {
     event.preventDefault();
     setFormError('');
 
-    const targetBranchId = isAdmin ? form.branchId : user?.branchId || form.branchId;
+    const targetBranchId = canSelectBranch
+      ? form.branchId
+      : availableBranches[0]?.id || user?.branchId || form.branchId;
 
     if (
       !targetBranchId ||
@@ -302,7 +307,7 @@ export default function StudentsPage() {
           />
         </div>
 
-        {isAdmin && (
+        {canSelectBranch && (
           <select
             value={branchFilter}
             onChange={(e) => {
@@ -312,7 +317,7 @@ export default function StudentsPage() {
             className="w-full min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
           >
             <option value="">All Branches</option>
-            {branches.map((branch) => (
+            {availableBranches.map((branch) => (
               <option key={branch.id} value={branch.id}>
                 {branch.name}
               </option>
@@ -611,7 +616,7 @@ export default function StudentsPage() {
                   />
                 </div>
 
-                {isAdmin && (
+                {canSelectBranch && (
                   <div className="space-y-1.5">
                     <label htmlFor="student-branch" className="block text-sm font-medium text-dojo-text">
                       Branch
@@ -624,7 +629,7 @@ export default function StudentsPage() {
                       required
                     >
                       <option value="">Select branch</option>
-                      {branches.map((branch) => (
+                      {availableBranches.map((branch) => (
                         <option key={branch.id} value={branch.id}>
                           {branch.name}
                         </option>

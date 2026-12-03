@@ -19,6 +19,12 @@ public class LoginResponseDto
     public UserProfileDto User { get; set; } = new();
 }
 
+public class AssignedBranchDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+}
+
 public class UserProfileDto
 {
     public Guid Id { get; set; }
@@ -27,6 +33,8 @@ public class UserProfileDto
     public string? PhoneNumber { get; set; }
     public string Role { get; set; } = string.Empty;
     public Guid? BranchId { get; set; }
+    public List<Guid> BranchIds { get; set; } = [];
+    public List<AssignedBranchDto> AssignedBranches { get; set; } = [];
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
 }

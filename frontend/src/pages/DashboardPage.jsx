@@ -6,6 +6,7 @@ import {
   Building2,
   CalendarCheck,
   ShieldCheck,
+  UserCog,
   Users,
 } from 'lucide-react';
 import api from '../api/axios';
@@ -79,8 +80,8 @@ export default function DashboardPage() {
                     </h3>
                   </div>
                   {alertCount > 0 && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-dojo-crimson text-xs font-mono text-dojo-text">
-                      <AlertTriangle className="w-3.5 h-3.5" />
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-dojo-crimson text-xs font-mono text-dojo-text whitespace-nowrap shrink-0">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                       <span>{alertCount} Alert{alertCount === 1 ? '' : 's'}</span>
                     </span>
                   )}
@@ -124,26 +125,49 @@ export default function DashboardPage() {
         )}
 
         {isAdmin && (
-          <div className="bg-dojo-surface border border-dojo-border rounded-lg p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2.5 text-dojo-brass">
-                <Building2 className="w-5 h-5 shrink-0" />
-                <h3 className="text-base font-semibold text-dojo-text">
-                  Branch Management
-                </h3>
+          <>
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2.5 text-dojo-brass">
+                  <Building2 className="w-5 h-5 shrink-0" />
+                  <h3 className="text-base font-semibold text-dojo-text">
+                    Branch Management
+                  </h3>
+                </div>
+                <p className="text-sm text-dojo-muted">
+                  Create, update, and manage active or archived dojo training branches.
+                </p>
               </div>
-              <p className="text-sm text-dojo-muted">
-                Create, update, and manage active or archived dojo training branches.
-              </p>
+              <Link
+                to="/branches"
+                className="min-h-11 px-4 inline-flex items-center justify-between rounded-md bg-dojo-elevated border border-dojo-border text-sm font-medium text-dojo-text hover:border-dojo-brass transition-colors"
+              >
+                <span>Open Branch Directory</span>
+                <ArrowRight className="w-4 h-4 text-dojo-brass" />
+              </Link>
             </div>
-            <Link
-              to="/branches"
-              className="min-h-11 px-4 inline-flex items-center justify-between rounded-md bg-dojo-elevated border border-dojo-border text-sm font-medium text-dojo-text hover:border-dojo-brass transition-colors"
-            >
-              <span>Open Branch Directory</span>
-              <ArrowRight className="w-4 h-4 text-dojo-brass" />
-            </Link>
-          </div>
+
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2.5 text-dojo-brass">
+                  <UserCog className="w-5 h-5 shrink-0" />
+                  <h3 className="text-base font-semibold text-dojo-text">
+                    Staff &amp; Instructors
+                  </h3>
+                </div>
+                <p className="text-sm text-dojo-muted">
+                  Add Branch Instructors and Judges, assign multiple branches, and manage account access.
+                </p>
+              </div>
+              <Link
+                to="/staff"
+                className="min-h-11 px-4 inline-flex items-center justify-between rounded-md bg-dojo-elevated border border-dojo-border text-sm font-medium text-dojo-text hover:border-dojo-brass transition-colors"
+              >
+                <span>Open Staff Management</span>
+                <ArrowRight className="w-4 h-4 text-dojo-brass" />
+              </Link>
+            </div>
+          </>
         )}
       </div>
     </div>

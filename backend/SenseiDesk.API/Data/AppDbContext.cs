@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<BeltRank> BeltRanks => Set<BeltRank>();
     public DbSet<Student> Students => Set<Student>();
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<InstructorAssignment> InstructorAssignments => Set<InstructorAssignment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

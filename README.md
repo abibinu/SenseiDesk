@@ -45,7 +45,8 @@ SenseiDesk/
 │       │   ├── AuthController.cs
 │       │   ├── BeltsController.cs
 │       │   ├── BranchesController.cs
-│       │   └── StudentsController.cs
+│       │   ├── StudentsController.cs
+│       │   └── UsersController.cs
 │       ├── Data/
 │       │   ├── AppDbContext.cs
 │       │   ├── DbSeeder.cs
@@ -56,13 +57,15 @@ SenseiDesk/
 │       │   ├── Attendance/
 │       │   ├── Auth/
 │       │   ├── Branches/
-│       │   └── Students/
+│       │   ├── Students/
+│       │   └── Users/
 │       ├── Services/
 │       │   ├── CallerScope.cs
 │       │   ├── IAttendanceService.cs / AttendanceService.cs
 │       │   ├── IAuthService.cs / AuthService.cs
 │       │   ├── IBranchService.cs / BranchService.cs
-│       │   └── IStudentService.cs / StudentService.cs
+│       │   ├── IStudentService.cs / StudentService.cs
+│       │   └── IUserService.cs / UserService.cs
 │       └── Program.cs
 └── frontend/
     ├── src/
@@ -78,9 +81,12 @@ SenseiDesk/
     │   │   ├── BranchesPage.jsx
     │   │   ├── DashboardPage.jsx
     │   │   ├── LoginPage.jsx
+    │   │   ├── StaffPage.jsx
     │   │   └── StudentsPage.jsx
     │   └── utils/
     │       └── validation.js
+    ├── public/
+    │   └── favicon.svg
     ├── .env.example
     ├── index.html
     ├── package.json
@@ -94,7 +100,7 @@ SenseiDesk/
 ### Slice 1: Foundation, Database, Auth & Branches — Completed (Backend & Frontend)
 * **Database & Entities:** Implemented `User`, `Branch`, and `BeltRank` entities with fluent `IEntityTypeConfiguration` mappings and `AppDbContext`.
 * **Initial Migration:** Created and applied `20261125053622_InitialCreate` to PostgreSQL (`senseidesk_dev`).
-* **Database Seeding:** Added `DbSeeder` to populate the 9 default belt ranks (`White`, `Yellow`, `Orange`, `Green`, `Blue`, `Brown III`, `Brown II`, `Brown I`, `Black`) and a default `ChiefInstructor` account on startup when the database is empty.
+* **Database Seeding:** Added `DbSeeder` to populate the 11 default belt ranks (`White`, `Yellow`, `Orange`, `Green`, `Blue`, `Purple`, `Brown III`, `Brown II`, `Brown I`, `Black 1st Dan`, `Black 2nd Dan`) and a default `ChiefInstructor` account on startup when the database is empty.
 * **Authentication:** Implemented `POST /api/auth/login` and `GET /api/auth/me` using BCrypt password verification and JWT Bearer tokens.
 * **Branch Management:** Implemented `BranchesController` (`GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` soft delete) restricted to `ChiefInstructor` / `Admin` roles.
 * **API Infrastructure:** Configured PostgreSQL (`Npgsql`), JWT Bearer authentication, CORS for the Vite frontend (`http://localhost:5173`), RFC 7807 `ProblemDetails`, OpenAPI (`/openapi/v1.json`), and Swagger UI (`/swagger` in Development).
@@ -108,6 +114,13 @@ SenseiDesk/
 * **Students, Belts & Attendance APIs:** Implemented `StudentsController` (`GET`, `GET /{id}`, `GET /{id}/qr`, `POST`, `PUT /{id}`, `PATCH /{id}/status`), `BeltsController` (`GET /api/belts`), and `AttendanceController` (`GET /api/attendance`, transactional `POST /api/attendance/bulk`, `GET /api/attendance/absentee-alerts`).
 * **Frontend Directory, ID Card & Attendance (Slice 2B):** Implemented `StudentsPage` (search, branch/belt filters, Add/Edit modal, status toggle), `DojoIdCardModal` (QR code + print), `AttendancePage` (one-tap `Present`/`Absent`/`Late` toggles, sticky bulk save, and Absentee Alerts tab with `tel:` follow-up links), Dashboard alert count, 10–15 digit phone validation, responsive mobile header, and logout confirmation modal.
 * **Pending in Slice 2:** xUnit tests for `StudentService` and `AttendanceService`.
+
+### Slice 2.5: Staff & Instructor Management — Completed (Backend & Frontend)
+* **Multi-Branch Assignments:** Added `InstructorAssignment` (`InstructorAssignments` table via migration `20261203042821_AddInstructorAssignments`) so a `BranchInstructor` can be assigned to one or more branches, with multi-branch JWT `"branchId"` claims and `CallerScope.HasBranchAccess` enforcement.
+* **Staff Management API:** Implemented `UsersController` (`GET`, `POST`, `PUT /{id}`, `PATCH /{id}/status`, `PATCH /{id}/reset-password`) and `UserService` restricted to `ChiefInstructor` / `Admin`, with BCrypt password hashing and self-deactivation protection.
+* **Seeded Chief Instructor:** Added `Hanshi Shaju Paul` (`hanshi.shaju@senseidesk.local`) as a seeded `ChiefInstructor` account in `DbSeeder`.
+* **Frontend Staff UI & Branding:** Implemented `StaffPage` (role/branch filters, `Show Inactive` toggle, Add/Edit modal with multi-branch checkboxes, Reset Password modal, status toggle), multi-branch selector in `StudentsPage` and `AttendancePage`, Dashboard Staff card, sidebar user card, and custom Sumi-e & Brass SVG favicon (`public/favicon.svg`).
+* **Pending in Slice 2.5:** xUnit tests for `UserService`.
 
 ### Upcoming Slices
 * **Slice 3:** Belt Grading Eligibility, Digital Grading Sheet, Exam Finalization, and PDF Promotion Certificates.
@@ -138,6 +151,11 @@ SenseiDesk/
 | `GET` | `/api/attendance` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Returns active branch students and their status for a given date. |
 | `POST` | `/api/attendance/bulk` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Upserts daily attendance statuses (`Present`, `Absent`, `Late`) in a transaction. |
 | `GET` | `/api/attendance/absentee-alerts` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Lists active students with `>= threshold` consecutive absences and parent phone numbers. |
+| `GET` | `/api/users` | `ChiefInstructor`, `Admin` | Lists staff accounts (filterable by `role`, `branchId`, `includeInactive`). |
+| `POST` | `/api/users` | `ChiefInstructor`, `Admin` | Creates a `ChiefInstructor`, `BranchInstructor`, or `Judge` account with multi-branch assignments. |
+| `PUT` | `/api/users/{id}` | `ChiefInstructor`, `Admin` | Updates staff profile, role, and assigned branches. |
+| `PATCH` | `/api/users/{id}/status` | `ChiefInstructor`, `Admin` | Activates or deactivates a staff account (blocks self-deactivation). |
+| `PATCH` | `/api/users/{id}/reset-password` | `ChiefInstructor`, `Admin` | Sets a new temporary BCrypt-hashed password for a staff account. |
 
 ---
 
@@ -158,7 +176,7 @@ SenseiDesk/
    ```powershell
    dotnet run --project backend/SenseiDesk.API/SenseiDesk.API.csproj
    ```
-4. On first startup against an empty database, `DbSeeder` creates the 9 default belt ranks and the default Chief Instructor account (`admin@senseidesk.local` / `SenseiDesk@2026!`, configurable via `Seed:AdminEmail` and `Seed:AdminPassword`).
+4. On first startup against an empty database, `DbSeeder` creates the 11 default belt ranks and the default Chief Instructor account (`admin@senseidesk.local` / `SenseiDesk@2026!`, configurable via `Seed:AdminEmail` and `Seed:AdminPassword`).
 
 ### Frontend
 ```powershell

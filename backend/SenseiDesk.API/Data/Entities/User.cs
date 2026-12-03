@@ -24,6 +24,7 @@ public class User
     public string Role { get; set; } = UserRoles.BranchInstructor;
     public Guid? BranchId { get; set; }
     public Branch? Branch { get; set; }
+    public ICollection<InstructorAssignment> InstructorAssignments { get; set; } = [];
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

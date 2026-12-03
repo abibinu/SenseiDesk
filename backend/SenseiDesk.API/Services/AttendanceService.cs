@@ -137,20 +137,31 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
             return (null, false, "Threshold must be at least 1.");
         }
 
-        Guid? scopedBranchId;
+        IReadOnlyList<Guid>? scopedBranchIds;
         if (caller.IsAdmin)
         {
-            scopedBranchId = branchId;
+            scopedBranchIds = branchId.HasValue ? [branchId.Value] : null;
         }
         else
         {
-            if (!caller.AssignedBranchId.HasValue ||
-                (branchId.HasValue && branchId.Value != caller.AssignedBranchId.Value))
+            if (caller.AssignedBranchIds.Count == 0)
             {
                 return (null, true, null);
             }
 
-            scopedBranchId = caller.AssignedBranchId.Value;
+            if (branchId.HasValue)
+            {
+                if (!caller.AssignedBranchIds.Contains(branchId.Value))
+                {
+                    return (null, true, null);
+                }
+
+                scopedBranchIds = [branchId.Value];
+            }
+            else
+            {
+                scopedBranchIds = caller.AssignedBranchIds;
+            }
         }
 
         var studentsQuery = dbContext.Students
@@ -158,9 +169,9 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
             .Include(s => s.Branch)
             .Where(s => s.IsActive);
 
-        if (scopedBranchId.HasValue)
+        if (scopedBranchIds is not null)
         {
-            studentsQuery = studentsQuery.Where(s => s.BranchId == scopedBranchId.Value);
+            studentsQuery = studentsQuery.Where(s => scopedBranchIds.Contains(s.BranchId));
         }
 
         var students = await studentsQuery.ToListAsync(cancellationToken);
@@ -247,7 +258,7 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
             return true;
         }
 
-        if (!caller.AssignedBranchId.HasValue)
+        if (caller.AssignedBranchIds.Count == 0)
         {
             targetBranchId = Guid.Empty;
             forbidden = true;
@@ -255,15 +266,31 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
             return false;
         }
 
-        if (requestedBranchId.HasValue && requestedBranchId.Value != caller.AssignedBranchId.Value)
+        if (requestedBranchId.HasValue)
+        {
+            if (!caller.AssignedBranchIds.Contains(requestedBranchId.Value))
+            {
+                targetBranchId = Guid.Empty;
+                forbidden = true;
+                error = null;
+                return false;
+            }
+
+            targetBranchId = requestedBranchId.Value;
+            forbidden = false;
+            error = null;
+            return true;
+        }
+
+        if (caller.AssignedBranchIds.Count > 1)
         {
             targetBranchId = Guid.Empty;
-            forbidden = true;
-            error = null;
+            forbidden = false;
+            error = "branchId is required when assigned to multiple branches.";
             return false;
         }
 
-        targetBranchId = caller.AssignedBranchId.Value;
+        targetBranchId = caller.AssignedBranchIds[0];
         forbidden = false;
         error = null;
         return true;
