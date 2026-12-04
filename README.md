@@ -43,8 +43,10 @@ SenseiDesk/
 │       ├── Controllers/
 │       │   ├── AttendanceController.cs
 │       │   ├── AuthController.cs
+│       │   ├── BeltRanksController.cs
 │       │   ├── BeltsController.cs
 │       │   ├── BranchesController.cs
+│       │   ├── GradingController.cs
 │       │   ├── StudentsController.cs
 │       │   └── UsersController.cs
 │       ├── Data/
@@ -53,13 +55,18 @@ SenseiDesk/
 │       │   ├── Configurations/
 │       │   ├── Entities/
 │       │   └── Migrations/
+│       ├── Documents/
+│       │   └── PromotionCertificateDocument.cs
 │       ├── DTOs/
 │       │   ├── Attendance/
 │       │   ├── Auth/
 │       │   ├── Branches/
+│       │   ├── Grading/
 │       │   ├── Students/
 │       │   └── Users/
 │       ├── Services/
+│       │   ├── BeltGradingService.cs / IBeltGradingService.cs
+│       │   ├── BeltRankService.cs / IBeltRankService.cs
 │       │   ├── CallerScope.cs
 │       │   ├── IAttendanceService.cs / AttendanceService.cs
 │       │   ├── IAuthService.cs / AuthService.cs
@@ -122,15 +129,23 @@ SenseiDesk/
 * **Frontend Staff UI & Branding:** Implemented `StaffPage` (role/branch filters, `Show Inactive` toggle, Add/Edit modal with multi-branch checkboxes, Reset Password modal, status toggle), multi-branch selector in `StudentsPage` and `AttendancePage`, Dashboard Staff card, sidebar user card, and custom Sumi-e & Brass SVG favicon (`public/favicon.svg`).
 * **Pending in Slice 2.5:** xUnit tests for `UserService`.
 
+### Slice 3A: Belt Ranks, Eligibility Engine, Digital Grading & PDF Certificates — Completed (Backend)
+* **Entities & Migration:** Added `Student.LastBeltPromotionDate`, `BeltExam`, and `BeltGradingResult` (with unique `(BeltExamId, StudentId)` and `CertificateNumber` indexes) via migration `20261204011932_AddBeltGrading` applied to `senseidesk_dev`.
+* **Belt Ranks & Syllabus API:** Implemented `BeltRanksController` (`GET /api/belt-ranks`, `PUT /api/belt-ranks/{id}` for `ChiefInstructor`/`Admin`) to manage SIMAA grading thresholds (`0/0`, `4m/12c`, `12m/40c`, `24m/80c`) and `SyllabusMarkdown`.
+* **Eligibility Engine:** Implemented `GET /api/grading/eligibility` (`BeltGradingService`) counting `Present` + `Late` attendance and completed months since `LastBeltPromotionDate ?? JoinedDate`, with strict branch isolation.
+* **Exam Sessions & Auto-Promotion:** Implemented `GET/POST /api/grading/exams`, `GET /api/grading/exams/{examId}/results`, and transactional `POST /api/grading/exams/{examId}/evaluate` which automatically promotes passing students and issues serialized `SIMAA-{Year}-{Seq:D4}` certificate numbers.
+* **QuestPDF Certificates:** Configured QuestPDF Community license and implemented `GET /api/grading/results/{resultId}/certificate` (`PromotionCertificateDocument`) rendering an A4 landscape SIMAA (Reg. No. ER 466/93) certificate signed by Hanshi Shaju Paul.
+* **Pending in Slice 3:** Frontend UI for Belt Syllabus, Eligibility Queue, Digital Grading Sheet & Certificate download, plus xUnit tests for `BeltGradingService`.
+
 ### Upcoming Slices
-* **Slice 3:** Belt Grading Eligibility, Digital Grading Sheet, Exam Finalization, and PDF Promotion Certificates.
+* **Slice 3B:** Frontend Belt Grading, Eligibility Queue, Digital Exam Sheet & Certificate Download.
 * **Slice 4:** Monthly Fee Generator, Payment Recording, Instant PDF Receipts, and Optional Gear Inventory.
 * **Slice 5:** Tournament Categories, Auto-Bracket Generator, WKF Kata Calculator, SignalR Kumite Live Controller, and TV Display.
 * **Slice 6:** Parent/Student Portal, Announcements Notice Board, and Audit Logs.
 
 ---
 
-## Implemented API Endpoints (Slices 1 & 2)
+## Implemented API Endpoints (Slices 1, 2, 2.5 & 3A)
 
 | Method | Route | Access | Description |
 | :--- | :--- | :--- | :--- |
@@ -156,6 +171,14 @@ SenseiDesk/
 | `PUT` | `/api/users/{id}` | `ChiefInstructor`, `Admin` | Updates staff profile, role, and assigned branches. |
 | `PATCH` | `/api/users/{id}/status` | `ChiefInstructor`, `Admin` | Activates or deactivates a staff account (blocks self-deactivation). |
 | `PATCH` | `/api/users/{id}/reset-password` | `ChiefInstructor`, `Admin` | Sets a new temporary BCrypt-hashed password for a staff account. |
+| `GET` | `/api/belt-ranks` | Authenticated | Lists all 11 belt ranks with grading requirements and syllabus. |
+| `PUT` | `/api/belt-ranks/{id}` | `ChiefInstructor`, `Admin` | Updates `MinClassesRequired`, `MinMonthsRequired`, and `SyllabusMarkdown`. |
+| `GET` | `/api/grading/eligibility` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Computes student belt exam eligibility (branch-scoped). |
+| `GET` | `/api/grading/exams` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Lists scheduled/completed belt grading exam sessions. |
+| `POST` | `/api/grading/exams` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Creates a new belt grading exam session. |
+| `GET` | `/api/grading/exams/{examId}/results` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Lists evaluated student results for an exam. |
+| `POST` | `/api/grading/exams/{examId}/evaluate` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Upserts Kihon/Kata/Kumite/Fitness scores and auto-promotes on pass. |
+| `GET` | `/api/grading/results/{resultId}/certificate` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Downloads the QuestPDF A4 landscape SIMAA promotion certificate. |
 
 ---
 

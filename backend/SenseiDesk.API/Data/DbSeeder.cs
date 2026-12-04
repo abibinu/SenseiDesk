@@ -4,10 +4,25 @@ using SenseiDesk.API.Data.Entities;
 namespace SenseiDesk.API.Data;
 
 /// <summary>
-/// Seeds foundational lookup data (11-step BeltRank progression) and the default Chief Instructor account.
+/// Seeds foundational lookup data (11-step SIMAA BeltRank progression) and default Chief Instructor accounts.
 /// </summary>
 public static class DbSeeder
 {
+    private static List<BeltRank> GetCanonicalBeltRanks() =>
+    [
+        new() { Name = "White", OrderIndex = 1, MinClassesRequired = 0, MinMonthsRequired = 0, ColorHex = "#F8FAFC" },
+        new() { Name = "Yellow", OrderIndex = 2, MinClassesRequired = 12, MinMonthsRequired = 4, ColorHex = "#FACC15" },
+        new() { Name = "Orange", OrderIndex = 3, MinClassesRequired = 12, MinMonthsRequired = 4, ColorHex = "#F97316" },
+        new() { Name = "Green", OrderIndex = 4, MinClassesRequired = 12, MinMonthsRequired = 4, ColorHex = "#16A34A" },
+        new() { Name = "Blue", OrderIndex = 5, MinClassesRequired = 12, MinMonthsRequired = 4, ColorHex = "#2563EB" },
+        new() { Name = "Purple", OrderIndex = 6, MinClassesRequired = 12, MinMonthsRequired = 4, ColorHex = "#7E22CE" },
+        new() { Name = "Brown III", OrderIndex = 7, MinClassesRequired = 12, MinMonthsRequired = 4, ColorHex = "#92400E" },
+        new() { Name = "Brown II", OrderIndex = 8, MinClassesRequired = 12, MinMonthsRequired = 4, ColorHex = "#78350F" },
+        new() { Name = "Brown I", OrderIndex = 9, MinClassesRequired = 12, MinMonthsRequired = 4, ColorHex = "#451A03" },
+        new() { Name = "Black 1st Dan", OrderIndex = 10, MinClassesRequired = 40, MinMonthsRequired = 12, ColorHex = "#0F172A" },
+        new() { Name = "Black 2nd Dan", OrderIndex = 11, MinClassesRequired = 80, MinMonthsRequired = 24, ColorHex = "#020617" }
+    ];
+
     public static async Task SeedAsync(IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
@@ -25,28 +40,13 @@ public static class DbSeeder
 
             if (!await dbContext.BeltRanks.AnyAsync())
             {
-                var defaultBelts = new List<BeltRank>
-                {
-                    new() { Name = "White", OrderIndex = 1, MinClassesRequired = 0, MinMonthsRequired = 0, ColorHex = "#F8FAFC" },
-                    new() { Name = "Yellow", OrderIndex = 2, MinClassesRequired = 24, MinMonthsRequired = 3, ColorHex = "#FACC15" },
-                    new() { Name = "Orange", OrderIndex = 3, MinClassesRequired = 24, MinMonthsRequired = 3, ColorHex = "#F97316" },
-                    new() { Name = "Green", OrderIndex = 4, MinClassesRequired = 36, MinMonthsRequired = 4, ColorHex = "#16A34A" },
-                    new() { Name = "Blue", OrderIndex = 5, MinClassesRequired = 48, MinMonthsRequired = 6, ColorHex = "#2563EB" },
-                    new() { Name = "Purple", OrderIndex = 6, MinClassesRequired = 48, MinMonthsRequired = 6, ColorHex = "#7E22CE" },
-                    new() { Name = "Brown III", OrderIndex = 7, MinClassesRequired = 48, MinMonthsRequired = 6, ColorHex = "#92400E" },
-                    new() { Name = "Brown II", OrderIndex = 8, MinClassesRequired = 60, MinMonthsRequired = 6, ColorHex = "#78350F" },
-                    new() { Name = "Brown I", OrderIndex = 9, MinClassesRequired = 60, MinMonthsRequired = 9, ColorHex = "#451A03" },
-                    new() { Name = "Black 1st Dan", OrderIndex = 10, MinClassesRequired = 96, MinMonthsRequired = 12, ColorHex = "#0F172A" },
-                    new() { Name = "Black 2nd Dan", OrderIndex = 11, MinClassesRequired = 120, MinMonthsRequired = 24, ColorHex = "#020617" }
-                };
-
-                dbContext.BeltRanks.AddRange(defaultBelts);
+                dbContext.BeltRanks.AddRange(GetCanonicalBeltRanks());
                 await dbContext.SaveChangesAsync();
-                logger.LogInformation("Seeded 11 default belt ranks (White to Black 2nd Dan).");
+                logger.LogInformation("Seeded 11 SIMAA belt ranks (White to Black 2nd Dan).");
             }
             else
             {
-                await ReconcileBeltHierarchyAsync(dbContext, logger);
+                await ReconcileAndSyncBeltRanksAsync(dbContext, logger);
             }
 
             if (!await dbContext.Users.AnyAsync())
@@ -119,78 +119,81 @@ public static class DbSeeder
     }
 
     /// <summary>
-    /// Upgrades an existing 9-step BeltRanks table in place to the 11-step hierarchy
-    /// (adding Purple after Blue and splitting Black into Black 1st Dan &amp; Black 2nd Dan)
-    /// without breaking Student foreign key references.
+    /// Upgrades legacy 9-step BeltRanks rows if needed and syncs SIMAA MinClassesRequired,
+    /// MinMonthsRequired, and ColorHex values by Name or OrderIndex on startup.
     /// </summary>
-    private static async Task ReconcileBeltHierarchyAsync(AppDbContext dbContext, ILogger logger)
+    private static async Task ReconcileAndSyncBeltRanksAsync(AppDbContext dbContext, ILogger logger)
     {
-        var hasPurple = await dbContext.BeltRanks.AnyAsync(b => b.Name == "Purple");
-        var hasBlack2 = await dbContext.BeltRanks.AnyAsync(b => b.Name == "Black 2nd Dan");
-        if (hasPurple && hasBlack2)
-        {
-            return;
-        }
-
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
 
-        var existingBelts = await dbContext.BeltRanks
-            .OrderByDescending(b => b.OrderIndex)
-            .ToListAsync();
+        var hasPurple = await dbContext.BeltRanks.AnyAsync(b => b.Name == "Purple");
+        var hasBlack2 = await dbContext.BeltRanks.AnyAsync(b => b.Name == "Black 2nd Dan");
 
-        // Shift upper belts in descending OrderIndex order so the unique OrderIndex constraint never collides.
-        foreach (var belt in existingBelts)
+        if (!hasPurple || !hasBlack2)
         {
-            if (belt.Name == "Black")
+            var existingBelts = await dbContext.BeltRanks
+                .OrderByDescending(b => b.OrderIndex)
+                .ToListAsync();
+
+            foreach (var belt in existingBelts)
             {
-                belt.Name = "Black 1st Dan";
-                belt.OrderIndex = 10;
-                await dbContext.SaveChangesAsync();
-            }
-            else if (belt.Name == "Brown I" && belt.OrderIndex == 8)
-            {
-                belt.OrderIndex = 9;
-                await dbContext.SaveChangesAsync();
-            }
-            else if (belt.Name == "Brown II" && belt.OrderIndex == 7)
-            {
-                belt.OrderIndex = 8;
-                await dbContext.SaveChangesAsync();
-            }
-            else if (belt.Name == "Brown III" && belt.OrderIndex == 6)
-            {
-                belt.OrderIndex = 7;
-                await dbContext.SaveChangesAsync();
+                if (belt.Name == "Black")
+                {
+                    belt.Name = "Black 1st Dan";
+                    belt.OrderIndex = 10;
+                    await dbContext.SaveChangesAsync();
+                }
+                else if (belt.Name == "Brown I" && belt.OrderIndex == 8)
+                {
+                    belt.OrderIndex = 9;
+                    await dbContext.SaveChangesAsync();
+                }
+                else if (belt.Name == "Brown II" && belt.OrderIndex == 7)
+                {
+                    belt.OrderIndex = 8;
+                    await dbContext.SaveChangesAsync();
+                }
+                else if (belt.Name == "Brown III" && belt.OrderIndex == 6)
+                {
+                    belt.OrderIndex = 7;
+                    await dbContext.SaveChangesAsync();
+                }
             }
         }
 
-        if (!hasPurple)
+        var currentBelts = await dbContext.BeltRanks.ToListAsync();
+        var updatedCount = 0;
+
+        foreach (var target in GetCanonicalBeltRanks())
         {
-            dbContext.BeltRanks.Add(new BeltRank
+            var existing = currentBelts.FirstOrDefault(b => b.Name == target.Name)
+                ?? currentBelts.FirstOrDefault(b => b.OrderIndex == target.OrderIndex);
+
+            if (existing is null)
             {
-                Name = "Purple",
-                OrderIndex = 6,
-                MinClassesRequired = 48,
-                MinMonthsRequired = 6,
-                ColorHex = "#7E22CE"
-            });
-            await dbContext.SaveChangesAsync();
+                dbContext.BeltRanks.Add(target);
+                updatedCount++;
+            }
+            else if (
+                existing.MinClassesRequired != target.MinClassesRequired ||
+                existing.MinMonthsRequired != target.MinMonthsRequired ||
+                existing.ColorHex != target.ColorHex ||
+                existing.Name != target.Name)
+            {
+                existing.Name = target.Name;
+                existing.MinClassesRequired = target.MinClassesRequired;
+                existing.MinMonthsRequired = target.MinMonthsRequired;
+                existing.ColorHex = target.ColorHex;
+                updatedCount++;
+            }
         }
 
-        if (!hasBlack2)
+        if (updatedCount > 0)
         {
-            dbContext.BeltRanks.Add(new BeltRank
-            {
-                Name = "Black 2nd Dan",
-                OrderIndex = 11,
-                MinClassesRequired = 120,
-                MinMonthsRequired = 24,
-                ColorHex = "#020617"
-            });
             await dbContext.SaveChangesAsync();
+            logger.LogInformation("Synced {Count} SIMAA BeltRank requirement(s).", updatedCount);
         }
 
         await transaction.CommitAsync();
-        logger.LogInformation("Upgraded BeltRanks table to 11-step hierarchy (Purple, Black 1st Dan, Black 2nd Dan).");
     }
 }

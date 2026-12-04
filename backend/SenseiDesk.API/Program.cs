@@ -2,8 +2,11 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using QuestPDF.Infrastructure;
 using SenseiDesk.API.Data;
 using SenseiDesk.API.Services;
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +23,8 @@ builder.Services.AddScoped<IBranchService, BranchService>();
 builder.Services.AddScoped<IStudentService, StudentService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IBeltRankService, BeltRankService>();
+builder.Services.AddScoped<IBeltGradingService, BeltGradingService>();
 
 // JWT Bearer Authentication
 var jwtKey = builder.Configuration["Jwt:Key"]

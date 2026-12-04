@@ -50,6 +50,9 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
             .HasColumnType("date")
             .IsRequired();
 
+        builder.Property(s => s.LastBeltPromotionDate)
+            .HasColumnType("date");
+
         builder.HasOne(s => s.Branch)
             .WithMany()
             .HasForeignKey(s => s.BranchId)

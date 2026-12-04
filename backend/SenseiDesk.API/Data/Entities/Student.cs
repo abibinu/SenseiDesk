@@ -21,4 +21,5 @@ public class Student
     public string? PhotoUrl { get; set; }
     public bool IsActive { get; set; } = true;
     public DateOnly JoinedDate { get; set; }
+    public DateOnly? LastBeltPromotionDate { get; set; }
 }

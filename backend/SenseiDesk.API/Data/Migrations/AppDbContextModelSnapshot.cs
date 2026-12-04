@@ -62,6 +62,121 @@ namespace SenseiDesk.API.Data.Migrations
                     b.ToTable("AttendanceRecords", (string)null);
                 });
 
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.BeltExam", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("ExamDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ExaminerName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.ToTable("BeltExams", (string)null);
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.BeltGradingResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BeltExamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CertificateNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<decimal>("FitnessScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<int>("FromBeltRankId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("GradedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<Guid>("GradedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("KataScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal>("KihonScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal>("KumiteScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<bool>("Passed")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TargetBeltRankId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CertificateNumber")
+                        .IsUnique();
+
+                    b.HasIndex("FromBeltRankId");
+
+                    b.HasIndex("GradedByUserId");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("TargetBeltRankId");
+
+                    b.HasIndex("BeltExamId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("BeltGradingResults", (string)null);
+                });
+
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.BeltRank", b =>
                 {
                     b.Property<int>("Id")
@@ -201,6 +316,9 @@ namespace SenseiDesk.API.Data.Migrations
                     b.Property<DateOnly>("JoinedDate")
                         .HasColumnType("date");
 
+                    b.Property<DateOnly?>("LastBeltPromotionDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("MedicalNotes")
                         .HasColumnType("text");
 
@@ -305,6 +423,67 @@ namespace SenseiDesk.API.Data.Migrations
                     b.Navigation("MarkedByUser");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.BeltExam", b =>
+                {
+                    b.HasOne("SenseiDesk.API.Data.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SenseiDesk.API.Data.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.BeltGradingResult", b =>
+                {
+                    b.HasOne("SenseiDesk.API.Data.Entities.BeltExam", "BeltExam")
+                        .WithMany()
+                        .HasForeignKey("BeltExamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SenseiDesk.API.Data.Entities.BeltRank", "FromBeltRank")
+                        .WithMany()
+                        .HasForeignKey("FromBeltRankId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SenseiDesk.API.Data.Entities.User", "GradedByUser")
+                        .WithMany()
+                        .HasForeignKey("GradedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SenseiDesk.API.Data.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SenseiDesk.API.Data.Entities.BeltRank", "TargetBeltRank")
+                        .WithMany()
+                        .HasForeignKey("TargetBeltRankId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BeltExam");
+
+                    b.Navigation("FromBeltRank");
+
+                    b.Navigation("GradedByUser");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("TargetBeltRank");
                 });
 
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.InstructorAssignment", b =>
