@@ -77,7 +77,7 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
             {
                 classesAttended = hasPromoted
                     ? dates.Count(d => d > baselineDate)
-                    : dates.Count(d => d >= baselineDate);
+                    : dates.Count;
             }
 
             var monthsCompleted = ComputeCompletedMonths(baselineDate, today);
@@ -431,6 +431,109 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
         var fileName = $"{result.CertificateNumber}.pdf";
 
         return (pdfBytes, fileName, false, false, null);
+    }
+
+    public async Task<(bool NotFound, bool Forbidden)> DeleteExamAsync(
+        CallerScope caller,
+        Guid examId,
+        CancellationToken cancellationToken = default)
+    {
+        var exam = await dbContext.BeltExams
+            .FirstOrDefaultAsync(e => e.Id == examId, cancellationToken);
+
+        if (exam is null)
+        {
+            return (true, false);
+        }
+
+        if (!caller.IsAdmin && (!exam.BranchId.HasValue || !caller.HasBranchAccess(exam.BranchId.Value)))
+        {
+            return (false, true);
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var results = await dbContext.BeltGradingResults
+            .Include(r => r.Student)
+            .Where(r => r.BeltExamId == examId)
+            .ToListAsync(cancellationToken);
+
+        foreach (var result in results)
+        {
+            await RevertPromotionIfApplicableAsync(result, cancellationToken);
+        }
+
+        if (results.Count > 0)
+        {
+            dbContext.BeltGradingResults.RemoveRange(results);
+        }
+
+        dbContext.BeltExams.Remove(exam);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return (false, false);
+    }
+
+    public async Task<(bool NotFound, bool Forbidden)> DeleteResultAsync(
+        CallerScope caller,
+        Guid resultId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await dbContext.BeltGradingResults
+            .Include(r => r.Student)
+            .FirstOrDefaultAsync(r => r.Id == resultId, cancellationToken);
+
+        if (result is null)
+        {
+            return (true, false);
+        }
+
+        if (!caller.HasBranchAccess(result.Student.BranchId))
+        {
+            return (false, true);
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        await RevertPromotionIfApplicableAsync(result, cancellationToken);
+
+        dbContext.BeltGradingResults.Remove(result);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return (false, false);
+    }
+
+    private async Task RevertPromotionIfApplicableAsync(
+        BeltGradingResult deletedResult,
+        CancellationToken cancellationToken)
+    {
+        if (!deletedResult.Passed || string.IsNullOrEmpty(deletedResult.CertificateNumber))
+        {
+            return;
+        }
+
+        var student = deletedResult.Student;
+        if (student.CurrentBeltRankId == deletedResult.TargetBeltRankId)
+        {
+            student.CurrentBeltRankId = deletedResult.FromBeltRankId;
+        }
+
+        var previousPromotionDate = await dbContext.BeltGradingResults
+            .AsNoTracking()
+            .Include(r => r.BeltExam)
+            .Where(r =>
+                r.StudentId == student.Id &&
+                r.Id != deletedResult.Id &&
+                r.BeltExamId != deletedResult.BeltExamId &&
+                r.Passed &&
+                r.CertificateNumber != null)
+            .OrderByDescending(r => r.BeltExam.ExamDate)
+            .Select(r => (DateOnly?)r.BeltExam.ExamDate)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        student.LastBeltPromotionDate = previousPromotionDate;
     }
 
     private async Task<string> GenerateNextCertificateNumberAsync(int year, CancellationToken cancellationToken)

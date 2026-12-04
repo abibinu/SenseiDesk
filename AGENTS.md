@@ -64,7 +64,7 @@ This is an individual MCA Main Project where the student must understand, own, a
 ## 6. Development Workflow (Vertical Slicing)
 Work strictly **one vertical slice at a time**. Do not scaffold all modules in a single pass.
 
-1. **Slice 1:** `AppDbContext`, core Entities & Initial Migration, Seed Data (Roles, ChiefInstructor, 11-step Belt Order, Branches), JWT Auth, and Branch CRUD.
+1. **Slice 1:** `AppDbContext`, core Entities & Initial Migration, Seed Data (Roles, ChiefInstructor, 12-step Belt Order, Branches), JWT Auth, and Branch CRUD.
 2. **Slice 2:** Student Profiles, QR Dojo ID Card PDF, One-Tap Attendance, QR Check-in, and Absentee Alerts.
 3. **Slice 3:** Belt Grading Eligibility, Digital Grading Sheet, Exam Finalization, and PDF Promotion Certificates.
 4. **Slice 4:** Monthly Fee Generator, Payment Recording, Instant PDF Receipts, and Optional Gear Inventory.

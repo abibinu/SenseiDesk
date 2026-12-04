@@ -51,7 +51,7 @@ Strict role-based and branch-scoped authorization must be enforced at the API le
 * **Core Features:**
   * Email/Phone + Password login returning JWT Access Token + Refresh Token.
   * Role-based route guards in React and `[Authorize(Roles = "...")]` + custom Branch-Scope Authorization Handlers in ASP.NET Core.
-  * Seed data script for initial `ChiefInstructor` account, default 11-step Belt Rank order, and sample branches (Main Dojo, Prakkanam).
+  * Seed data script for initial `ChiefInstructor` account, default 12-step Belt Rank order, and sample branches (Main Dojo, Prakkanam).
 * **Frontend Views:**
   * Login Page (responsive, clean branding with exact locked title).
   * Role-aware Dashboard Layout (Sidebar for desktop, bottom navigation bar for mobile instructors/parents).
@@ -115,8 +115,9 @@ Strict role-based and branch-scoped authorization must be enforced at the API le
   7. `Brown III` (Order: 7)
   8. `Brown II` (Order: 8)
   9. `Brown I` (Order: 9)
-  10. `Black 1st Dan` (Order: 10)
-  11. `Black 2nd Dan` (Order: 11, with support for higher Dan degrees)
+  10. `Black` (Order: 10)
+  11. `Black 1st Dan` (Order: 11)
+  12. `Black 2nd Dan` (Order: 12, with support for higher Dan degrees)
 * **Key Entities:**
   * `BeltRank`: `Id`, `Name`, `OrderIndex`, `MinClassesRequired`, `MinMonthsRequired`, `SyllabusMarkdown`, `ColorHex`.
   * `GradingExam`: `Id`, `Title`, `ExamDate`, `BranchId` (nullable if academy-wide), `Status` (`Scheduled`, `InProgress`, `Completed`).

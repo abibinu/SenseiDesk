@@ -177,6 +177,57 @@ public class GradingController(IBeltGradingService gradingService) : ControllerB
         return File(pdfBytes, "application/pdf", fileName);
     }
 
+    [HttpDelete("exams/{examId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteExam(Guid examId, CancellationToken cancellationToken)
+    {
+        var (notFound, forbidden) = await gradingService.DeleteExamAsync(
+            User.GetCallerScope(),
+            examId,
+            cancellationToken);
+
+        if (notFound)
+        {
+            return ExamNotFoundProblem(examId);
+        }
+
+        if (forbidden)
+        {
+            return ForbiddenBranchProblem();
+        }
+
+        return NoContent();
+    }
+
+    [HttpDelete("results/{resultId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteResult(Guid resultId, CancellationToken cancellationToken)
+    {
+        var (notFound, forbidden) = await gradingService.DeleteResultAsync(
+            User.GetCallerScope(),
+            resultId,
+            cancellationToken);
+
+        if (notFound)
+        {
+            return Problem(
+                title: "Grading result not found",
+                detail: $"No grading result with ID '{resultId}' was found.",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
+        if (forbidden)
+        {
+            return ForbiddenBranchProblem();
+        }
+
+        return NoContent();
+    }
+
     private ObjectResult ForbiddenBranchProblem() => Problem(
         title: "Forbidden",
         detail: "You are not authorized to access or grade students outside your assigned branch(es).",
