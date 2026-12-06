@@ -24,6 +24,7 @@ public class BranchService(AppDbContext dbContext) : IBranchService
                 Name = b.Name,
                 Address = b.Address,
                 ContactPhone = b.ContactPhone,
+                DefaultMonthlyFee = b.DefaultMonthlyFee,
                 IsActive = b.IsActive
             })
             .ToListAsync(cancellationToken);
@@ -40,6 +41,7 @@ public class BranchService(AppDbContext dbContext) : IBranchService
                 Name = b.Name,
                 Address = b.Address,
                 ContactPhone = b.ContactPhone,
+                DefaultMonthlyFee = b.DefaultMonthlyFee,
                 IsActive = b.IsActive
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -62,6 +64,7 @@ public class BranchService(AppDbContext dbContext) : IBranchService
             Name = name,
             Address = dto.Address.Trim(),
             ContactPhone = dto.ContactPhone.Trim(),
+            DefaultMonthlyFee = dto.DefaultMonthlyFee,
             IsActive = true
         };
 
@@ -91,6 +94,7 @@ public class BranchService(AppDbContext dbContext) : IBranchService
         branch.Name = name;
         branch.Address = dto.Address.Trim();
         branch.ContactPhone = dto.ContactPhone.Trim();
+        branch.DefaultMonthlyFee = dto.DefaultMonthlyFee;
         branch.IsActive = dto.IsActive;
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -118,6 +122,7 @@ public class BranchService(AppDbContext dbContext) : IBranchService
         Name = branch.Name,
         Address = branch.Address,
         ContactPhone = branch.ContactPhone,
+        DefaultMonthlyFee = branch.DefaultMonthlyFee,
         IsActive = branch.IsActive
     };
 }

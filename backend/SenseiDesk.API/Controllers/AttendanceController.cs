@@ -9,7 +9,7 @@ namespace SenseiDesk.API.Controllers;
 [ApiController]
 [Route("api/attendance")]
 [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
-public class AttendanceController(IAttendanceService attendanceService) : ControllerBase
+public class AttendanceController(IAttendanceService attendanceService, ICallerScopeService callerScopeService) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<AttendanceSheetItemDto>), StatusCodes.Status200OK)]
@@ -21,8 +21,9 @@ public class AttendanceController(IAttendanceService attendanceService) : Contro
         CancellationToken cancellationToken)
     {
         var targetDate = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (items, forbidden, error) = await attendanceService.GetDailySheetAsync(
-            User.GetCallerScope(),
+            caller,
             branchId,
             targetDate,
             cancellationToken);
@@ -51,8 +52,9 @@ public class AttendanceController(IAttendanceService attendanceService) : Contro
         [FromBody] BulkAttendanceRequestDto request,
         CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (result, forbidden, error) = await attendanceService.SaveBulkAsync(
-            User.GetCallerScope(),
+            caller,
             request,
             cancellationToken);
 
@@ -81,8 +83,9 @@ public class AttendanceController(IAttendanceService attendanceService) : Contro
         [FromQuery] int threshold = 3,
         CancellationToken cancellationToken = default)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (alerts, forbidden, error) = await attendanceService.GetAbsenteeAlertsAsync(
-            User.GetCallerScope(),
+            caller,
             branchId,
             threshold,
             cancellationToken);

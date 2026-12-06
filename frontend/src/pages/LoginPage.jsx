@@ -81,7 +81,7 @@ export default function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@senseidesk.local"
+                placeholder="Enter your email"
                 className="w-full min-h-11 pl-10 pr-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text placeholder:text-dojo-muted focus:outline-none focus:border-dojo-brass"
                 required
               />

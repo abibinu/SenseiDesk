@@ -9,7 +9,7 @@ namespace SenseiDesk.API.Controllers;
 [ApiController]
 [Route("api/students")]
 [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
-public class StudentsController(IStudentService studentService) : ControllerBase
+public class StudentsController(IStudentService studentService, ICallerScopeService callerScopeService) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<StudentDto>), StatusCodes.Status200OK)]
@@ -21,8 +21,9 @@ public class StudentsController(IStudentService studentService) : ControllerBase
         [FromQuery] bool? isActive,
         CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (students, forbidden) = await studentService.GetAllAsync(
-            User.GetCallerScope(),
+            caller,
             branchId,
             beltRankId,
             search,
@@ -43,8 +44,9 @@ public class StudentsController(IStudentService studentService) : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (student, notFound, forbidden) = await studentService.GetByIdAsync(
-            User.GetCallerScope(),
+            caller,
             id,
             cancellationToken);
 
@@ -67,8 +69,9 @@ public class StudentsController(IStudentService studentService) : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetQrCode(Guid id, CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (pngBytes, dojoIdCode, notFound, forbidden) = await studentService.GetQrCodePngAsync(
-            User.GetCallerScope(),
+            caller,
             id,
             cancellationToken);
 
@@ -91,8 +94,9 @@ public class StudentsController(IStudentService studentService) : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Create([FromBody] CreateStudentDto request, CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (student, forbidden, error) = await studentService.CreateAsync(
-            User.GetCallerScope(),
+            caller,
             request,
             cancellationToken);
 
@@ -119,8 +123,9 @@ public class StudentsController(IStudentService studentService) : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateStudentDto request, CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (student, notFound, forbidden, error) = await studentService.UpdateAsync(
-            User.GetCallerScope(),
+            caller,
             id,
             request,
             cancellationToken);
@@ -155,8 +160,9 @@ public class StudentsController(IStudentService studentService) : ControllerBase
         [FromBody] UpdateStudentStatusDto request,
         CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (student, notFound, forbidden) = await studentService.UpdateStatusAsync(
-            User.GetCallerScope(),
+            caller,
             id,
             request.IsActive,
             cancellationToken);

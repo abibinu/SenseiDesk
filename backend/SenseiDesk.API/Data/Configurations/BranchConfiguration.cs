@@ -26,6 +26,10 @@ public class BranchConfiguration : IEntityTypeConfiguration<Branch>
             .HasMaxLength(20)
             .IsRequired();
 
+        builder.Property(b => b.DefaultMonthlyFee)
+            .HasPrecision(10, 2)
+            .HasDefaultValue(600.00m);
+
         builder.Property(b => b.IsActive)
             .HasDefaultValue(true);
     }

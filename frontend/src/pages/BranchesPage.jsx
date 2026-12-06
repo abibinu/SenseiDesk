@@ -16,6 +16,7 @@ const EMPTY_FORM = {
   name: '',
   address: '',
   contactPhone: '',
+  defaultMonthlyFee: '600',
   isActive: true,
 };
 
@@ -100,6 +101,7 @@ export default function BranchesPage() {
       name: branch.name,
       address: branch.address,
       contactPhone: branch.contactPhone,
+      defaultMonthlyFee: String(branch.defaultMonthlyFee ?? 600),
       isActive: branch.isActive,
     });
     setFormError('');
@@ -127,6 +129,12 @@ export default function BranchesPage() {
       return;
     }
 
+    const feeAmount = Number(form.defaultMonthlyFee);
+    if (Number.isNaN(feeAmount) || feeAmount < 0) {
+      setFormError('Default monthly fee must be 0 or greater.');
+      return;
+    }
+
     setSaving(true);
     try {
       if (editingBranch) {
@@ -134,6 +142,7 @@ export default function BranchesPage() {
           name: form.name.trim(),
           address: form.address.trim(),
           contactPhone: form.contactPhone.trim(),
+          defaultMonthlyFee: feeAmount,
           isActive: form.isActive,
         });
       } else {
@@ -141,6 +150,7 @@ export default function BranchesPage() {
           name: form.name.trim(),
           address: form.address.trim(),
           contactPhone: form.contactPhone.trim(),
+          defaultMonthlyFee: feeAmount,
         });
       }
       setModalOpen(false);
@@ -252,6 +262,7 @@ export default function BranchesPage() {
                   <th className="py-3 px-4">Branch Name</th>
                   <th className="py-3 px-4">Address</th>
                   <th className="py-3 px-4">Contact Phone</th>
+                  <th className="py-3 px-4">Monthly Fee</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -265,6 +276,9 @@ export default function BranchesPage() {
                     <td className="py-3 px-4 text-dojo-muted">{branch.address}</td>
                     <td className="py-3 px-4 font-mono text-dojo-text">
                       {branch.contactPhone}
+                    </td>
+                    <td className="py-3 px-4 font-mono tabular-nums text-dojo-brass">
+                      ₹{Number(branch.defaultMonthlyFee ?? 600).toFixed(0)}
                     </td>
                     <td className="py-3 px-4">
                       <span
@@ -338,6 +352,9 @@ export default function BranchesPage() {
                     <Phone className="w-4 h-4 shrink-0 text-dojo-brass" />
                     <span className="font-mono text-dojo-text">{branch.contactPhone}</span>
                   </div>
+                  <p className="text-xs font-mono tabular-nums text-dojo-brass">
+                    Default Monthly Fee: ₹{Number(branch.defaultMonthlyFee ?? 600).toFixed(0)}
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-2 pt-2 border-t border-dojo-border">
@@ -444,6 +461,23 @@ export default function BranchesPage() {
                   onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
                   placeholder="e.g., +91 98765 43210"
                   className="w-full min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm font-mono text-dojo-text placeholder:text-dojo-muted focus:outline-none focus:border-dojo-brass"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="branch-monthly-fee" className="block text-sm font-medium text-dojo-text">
+                  Default Monthly Fee (₹)
+                </label>
+                <input
+                  id="branch-monthly-fee"
+                  type="number"
+                  min="0"
+                  max="100000"
+                  step="1"
+                  value={form.defaultMonthlyFee}
+                  onChange={(e) => setForm({ ...form, defaultMonthlyFee: e.target.value })}
+                  className="w-full min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm font-mono tabular-nums text-dojo-text focus:outline-none focus:border-dojo-brass"
                   required
                 />
               </div>

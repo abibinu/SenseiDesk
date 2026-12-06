@@ -26,6 +26,8 @@ builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IBeltRankService, BeltRankService>();
 builder.Services.AddScoped<IBeltGradingService, BeltGradingService>();
+builder.Services.AddScoped<IFeeService, FeeService>();
+builder.Services.AddScoped<ICallerScopeService, CallerScopeService>();
 
 // JWT Bearer Authentication
 var jwtKey = builder.Configuration["Jwt:Key"]

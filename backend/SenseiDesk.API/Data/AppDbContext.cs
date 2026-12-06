@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<InstructorAssignment> InstructorAssignments => Set<InstructorAssignment>();
     public DbSet<BeltExam> BeltExams => Set<BeltExam>();
     public DbSet<BeltGradingResult> BeltGradingResults => Set<BeltGradingResult>();
+    public DbSet<FeeRecord> FeeRecords => Set<FeeRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -9,6 +9,7 @@ public class Branch
     public string Name { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
     public string ContactPhone { get; set; } = string.Empty;
+    public decimal DefaultMonthlyFee { get; set; } = 600.00m;
     public bool IsActive { get; set; } = true;
 }
 

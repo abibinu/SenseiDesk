@@ -22,7 +22,6 @@ const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 const STAFF_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor'];
 
 const UPCOMING_MODULES = [
-  { label: 'Fees & Receipts', icon: CreditCard },
   { label: 'Tournaments', icon: Trophy },
 ];
 
@@ -111,6 +110,10 @@ export default function Layout() {
             <NavLink to="/grading" onClick={closeSidebar} className={navLinkClass}>
               <Award className="w-4 h-4 shrink-0" />
               <span>Belt Grading</span>
+            </NavLink>
+            <NavLink to="/fees" onClick={closeSidebar} className={navLinkClass}>
+              <CreditCard className="w-4 h-4 shrink-0" />
+              <span>Fees &amp; Receipts</span>
             </NavLink>
           </>
         )}

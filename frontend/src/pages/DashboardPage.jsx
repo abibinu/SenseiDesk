@@ -6,6 +6,7 @@ import {
   Award,
   Building2,
   CalendarCheck,
+  CreditCard,
   ShieldCheck,
   UserCog,
   Users,
@@ -140,6 +141,27 @@ export default function DashboardPage() {
                 className="min-h-11 px-4 inline-flex items-center justify-between rounded-md bg-dojo-elevated border border-dojo-border text-sm font-medium text-dojo-text hover:border-dojo-brass transition-colors"
               >
                 <span>Open Belt Grading</span>
+                <ArrowRight className="w-4 h-4 text-dojo-brass" />
+              </Link>
+            </div>
+
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2.5 text-dojo-brass">
+                  <CreditCard className="w-5 h-5 shrink-0" />
+                  <h3 className="text-base font-semibold text-dojo-text">
+                    Fees &amp; Receipts
+                  </h3>
+                </div>
+                <p className="text-sm text-dojo-muted">
+                  Generate monthly tuition dues, record payments, and download SIMAA PDF receipts.
+                </p>
+              </div>
+              <Link
+                to="/fees"
+                className="min-h-11 px-4 inline-flex items-center justify-between rounded-md bg-dojo-elevated border border-dojo-border text-sm font-medium text-dojo-text hover:border-dojo-brass transition-colors"
+              >
+                <span>Open Fee Ledger</span>
                 <ArrowRight className="w-4 h-4 text-dojo-brass" />
               </Link>
             </div>

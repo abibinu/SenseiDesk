@@ -9,6 +9,7 @@ import StudentsPage from './pages/StudentsPage';
 import AttendancePage from './pages/AttendancePage';
 import StaffPage from './pages/StaffPage';
 import BeltGradingPage from './pages/BeltGradingPage';
+import FeesPage from './pages/FeesPage';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 const STAFF_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor'];
@@ -66,6 +67,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={STAFF_ROLES}>
                   <BeltGradingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="fees"
+              element={
+                <ProtectedRoute allowedRoles={STAFF_ROLES}>
+                  <FeesPage />
                 </ProtectedRoute>
               }
             />

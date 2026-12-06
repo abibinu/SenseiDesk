@@ -9,7 +9,7 @@ namespace SenseiDesk.API.Controllers;
 [ApiController]
 [Route("api/grading")]
 [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
-public class GradingController(IBeltGradingService gradingService) : ControllerBase
+public class GradingController(IBeltGradingService gradingService, ICallerScopeService callerScopeService) : ControllerBase
 {
     [HttpGet("eligibility")]
     [ProducesResponseType(typeof(IReadOnlyList<EligibilityItemDto>), StatusCodes.Status200OK)]
@@ -18,8 +18,9 @@ public class GradingController(IBeltGradingService gradingService) : ControllerB
         [FromQuery] Guid? branchId,
         CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (items, forbidden) = await gradingService.GetEligibilityAsync(
-            User.GetCallerScope(),
+            caller,
             branchId,
             cancellationToken);
 
@@ -38,8 +39,9 @@ public class GradingController(IBeltGradingService gradingService) : ControllerB
         [FromQuery] Guid? branchId,
         CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (exams, forbidden) = await gradingService.GetExamsAsync(
-            User.GetCallerScope(),
+            caller,
             branchId,
             cancellationToken);
 
@@ -59,8 +61,9 @@ public class GradingController(IBeltGradingService gradingService) : ControllerB
         [FromBody] CreateBeltExamDto request,
         CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (exam, forbidden, error) = await gradingService.CreateExamAsync(
-            User.GetCallerScope(),
+            caller,
             request,
             cancellationToken);
 
@@ -86,8 +89,9 @@ public class GradingController(IBeltGradingService gradingService) : ControllerB
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetExamResults(Guid examId, CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (results, notFound, forbidden) = await gradingService.GetExamResultsAsync(
-            User.GetCallerScope(),
+            caller,
             examId,
             cancellationToken);
 
@@ -114,8 +118,9 @@ public class GradingController(IBeltGradingService gradingService) : ControllerB
         [FromBody] EvaluateStudentDto request,
         CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (result, notFound, forbidden, error) = await gradingService.EvaluateStudentAsync(
-            User.GetCallerScope(),
+            caller,
             examId,
             request,
             cancellationToken);
@@ -148,8 +153,9 @@ public class GradingController(IBeltGradingService gradingService) : ControllerB
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DownloadCertificate(Guid resultId, CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (pdfBytes, fileName, notFound, forbidden, error) = await gradingService.GenerateCertificatePdfAsync(
-            User.GetCallerScope(),
+            caller,
             resultId,
             cancellationToken);
 
@@ -183,8 +189,9 @@ public class GradingController(IBeltGradingService gradingService) : ControllerB
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteExam(Guid examId, CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (notFound, forbidden) = await gradingService.DeleteExamAsync(
-            User.GetCallerScope(),
+            caller,
             examId,
             cancellationToken);
 
@@ -207,8 +214,9 @@ public class GradingController(IBeltGradingService gradingService) : ControllerB
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteResult(Guid resultId, CancellationToken cancellationToken)
     {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (notFound, forbidden) = await gradingService.DeleteResultAsync(
-            User.GetCallerScope(),
+            caller,
             resultId,
             cancellationToken);
 

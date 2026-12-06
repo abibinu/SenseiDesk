@@ -46,6 +46,7 @@ SenseiDesk/
 │       │   ├── BeltRanksController.cs
 │       │   ├── BeltsController.cs
 │       │   ├── BranchesController.cs
+│       │   ├── FeesController.cs
 │       │   ├── GradingController.cs
 │       │   ├── StudentsController.cs
 │       │   └── UsersController.cs
@@ -56,13 +57,16 @@ SenseiDesk/
 │       │   ├── Entities/
 │       │   └── Migrations/
 │       ├── Documents/
+│       │   ├── FeeReceiptDocument.cs
 │       │   └── PromotionCertificateDocument.cs
 │       ├── Assets/
-│       │   └── Certificates/blank.png
+│       │   ├── Certificates/blank.png
+│       │   └── simaa_logo.png
 │       ├── DTOs/
 │       │   ├── Attendance/
 │       │   ├── Auth/
 │       │   ├── Branches/
+│       │   ├── Fees/
 │       │   ├── Grading/
 │       │   ├── Students/
 │       │   └── Users/
@@ -70,11 +74,15 @@ SenseiDesk/
 │       │   ├── BeltGradingService.cs / IBeltGradingService.cs
 │       │   ├── BeltRankService.cs / IBeltRankService.cs
 │       │   ├── CallerScope.cs
+│       │   ├── CallerScopeService.cs
+│       │   ├── FeeService.cs / IFeeService.cs
 │       │   ├── IAttendanceService.cs / AttendanceService.cs
 │       │   ├── IAuthService.cs / AuthService.cs
 │       │   ├── IBranchService.cs / BranchService.cs
 │       │   ├── IStudentService.cs / StudentService.cs
 │       │   └── IUserService.cs / UserService.cs
+│       ├── Utilities/
+│       │   └── NumberToWordsConverter.cs
 │       └── Program.cs
 └── frontend/
     ├── src/
@@ -90,6 +98,7 @@ SenseiDesk/
     │   │   ├── BeltGradingPage.jsx
     │   │   ├── BranchesPage.jsx
     │   │   ├── DashboardPage.jsx
+    │   │   ├── FeesPage.jsx
     │   │   ├── LoginPage.jsx
     │   │   ├── StaffPage.jsx
     │   │   └── StudentsPage.jsx
@@ -141,14 +150,21 @@ SenseiDesk/
 * **Frontend Belt Grading (Slice 3B):** Implemented `BeltGradingPage` (`/grading`) with 3 tabs (**Eligibility Tracker**, **Exam Sessions & Grading** with Create Exam, Digital Grading Sheet, PDF download, and Exam/Result delete modals, and **Belt Ranks & Syllabus** viewer/editor) plus Dashboard navigation.
 * **Pending in Slice 3:** xUnit tests for `BeltGradingService`.
 
+### Slice 4: Fee Management, Payment Recording & SIMAA Receipts — Completed (Backend & Frontend)
+* **Entities & Migration:** Added `FeeRecord` (`FeeTypes`: `Monthly`, `Admission`, `BeltExam`, `Tournament`, `Other`; `FeeStatuses`: `Pending`, `Paid`, `Overdue`; `PaymentMethods`: `Cash`, `UPI`; unique composite index on `(StudentId, BillingMonth)` for monthly tuition) and `Branch.DefaultMonthlyFee` via migration `20261206063001_AddFeeRecords` applied to `senseidesk_dev`.
+* **Caller Scope Service:** Extracted `ICallerScopeService` / `CallerScopeService` to resolve branch assignments from both JWT claims and live `InstructorAssignments` in the database so newly assigned branches take effect immediately.
+* **Monthly Fee Generator & CRUD:** Implemented `FeesController` (`GET /api/fees`, `GET /api/fees/summary`, `POST /api/fees/generate-monthly` with optional branch filter, `POST /api/fees`, `PUT /api/fees/{id}`, `PATCH /api/fees/{id}/pay` transactional payment recording with `SIMAA-RCP-{Year}-{Seq:D4}` receipt numbers, and `DELETE /api/fees/{id}`).
+* **Official SIMAA Receipt (PDF & PNG):** Implemented `FeeReceiptDocument` (QuestPDF) and `NumberToWordsConverter.ToIndianRupeesWords` matching the official SIMAA receipt layout with `Assets/simaa_logo.png`, serving both PDF and 300-DPI PNG via `GET /api/fees/{id}/receipt?format=pdf|png`.
+* **Frontend Fee Ledger (`FeesPage`):** Implemented `/fees` with KPI summary cards, previous-month default filter, branch/type/status/search filters, Generate Monthly Fees modal (per-branch or all accessible branches), Add Custom Fee modal (including Admission & BeltExam), Edit modal, Mark Paid modal (`Cash` / `UPI`), Delete confirmation, payment method badges on paid rows, and one-click PDF & PNG receipt downloads.
+* **Pending in Slice 4:** xUnit tests for `FeeService` and `NumberToWordsConverter`.
+
 ### Upcoming Slices
-* **Slice 4:** Monthly Fee Generator, Payment Recording, Instant PDF Receipts, and Optional Gear Inventory.
 * **Slice 5:** Tournament Categories, Auto-Bracket Generator, WKF Kata Calculator, SignalR Kumite Live Controller, and TV Display.
 * **Slice 6:** Parent/Student Portal, Announcements Notice Board, and Audit Logs.
 
 ---
 
-## Implemented API Endpoints (Slices 1, 2, 2.5 & 3)
+## Implemented API Endpoints (Slices 1, 2, 2.5, 3 & 4)
 
 | Method | Route | Access | Description |
 | :--- | :--- | :--- | :--- |
@@ -184,6 +200,14 @@ SenseiDesk/
 | `GET` | `/api/grading/results/{resultId}/certificate` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Downloads the QuestPDF A4 landscape SIMAA promotion certificate. |
 | `DELETE` | `/api/grading/exams/{examId}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Deletes an exam, its results/certificates, and reverts promotions. |
 | `DELETE` | `/api/grading/results/{resultId}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Deletes a grading result/certificate and reverts promotion if passed. |
+| `GET` | `/api/fees` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Lists fee records (filterable by `branchId`, `billingMonth`, `feeType`, `status`, `search`; branch-scoped). |
+| `GET` | `/api/fees/summary` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Returns collected, pending, and overdue totals and counts (branch-scoped). |
+| `POST` | `/api/fees/generate-monthly` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Generates monthly tuition invoices for active students (optionally scoped to a branch). |
+| `POST` | `/api/fees` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Creates a custom fee record (`Monthly`, `Admission`, `BeltExam`, `Tournament`, `Other`). |
+| `PUT` | `/api/fees/{id}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Updates amount, due date, or remarks on an unpaid fee record. |
+| `PATCH` | `/api/fees/{id}/pay` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Marks a fee as `Paid` (`Cash` or `UPI`) in a transaction and issues a receipt number. |
+| `GET` | `/api/fees/{id}/receipt` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Downloads the SIMAA receipt as PDF (`?format=pdf`) or 300-DPI PNG (`?format=png`). |
+| `DELETE` | `/api/fees/{id}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Deletes a fee record (branch-scoped). |
 
 ---
 
