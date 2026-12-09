@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import api from '../api/axios';
+import BeltFeeCalculator from '../components/BeltFeeCalculator';
 import { useAuth } from '../hooks/useAuth';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
@@ -522,7 +523,7 @@ export default function BeltGradingPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-dojo-border pb-3">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 border-b border-dojo-border pb-3">
         <button
           type="button"
           onClick={() => {
@@ -530,13 +531,14 @@ export default function BeltGradingPage() {
             setError('');
           }}
           className={[
-            'min-h-11 px-4 rounded-md text-sm font-medium border transition-colors cursor-pointer',
+            'min-h-11 px-2.5 sm:px-4 rounded-md text-xs sm:text-sm font-medium border transition-colors cursor-pointer text-center',
             activeTab === 'eligibility'
               ? 'bg-dojo-elevated border-dojo-brass text-dojo-brass'
               : 'bg-dojo-surface border-dojo-border text-dojo-muted hover:text-dojo-text',
           ].join(' ')}
         >
-          Eligibility Tracker
+          <span className="sm:hidden">Eligibility</span>
+          <span className="hidden sm:inline">Eligibility Tracker</span>
         </button>
 
         <button
@@ -546,13 +548,14 @@ export default function BeltGradingPage() {
             setError('');
           }}
           className={[
-            'min-h-11 px-4 rounded-md text-sm font-medium border transition-colors cursor-pointer',
+            'min-h-11 px-2.5 sm:px-4 rounded-md text-xs sm:text-sm font-medium border transition-colors cursor-pointer text-center',
             activeTab === 'exams'
               ? 'bg-dojo-elevated border-dojo-brass text-dojo-brass'
               : 'bg-dojo-surface border-dojo-border text-dojo-muted hover:text-dojo-text',
           ].join(' ')}
         >
-          Exam Sessions &amp; Grading
+          <span className="sm:hidden">Exams &amp; Grading</span>
+          <span className="hidden sm:inline">Exam Sessions &amp; Grading</span>
         </button>
 
         <button
@@ -562,13 +565,30 @@ export default function BeltGradingPage() {
             setError('');
           }}
           className={[
-            'min-h-11 px-4 rounded-md text-sm font-medium border transition-colors cursor-pointer',
+            'min-h-11 px-2.5 sm:px-4 rounded-md text-xs sm:text-sm font-medium border transition-colors cursor-pointer text-center',
             activeTab === 'syllabus'
               ? 'bg-dojo-elevated border-dojo-brass text-dojo-brass'
               : 'bg-dojo-surface border-dojo-border text-dojo-muted hover:text-dojo-text',
           ].join(' ')}
         >
-          Belt Ranks &amp; Syllabus
+          <span className="sm:hidden">Belts &amp; Syllabus</span>
+          <span className="hidden sm:inline">Belt Ranks &amp; Syllabus</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('calculator');
+            setError('');
+          }}
+          className={[
+            'min-h-11 px-2.5 sm:px-4 rounded-md text-xs sm:text-sm font-medium border transition-colors cursor-pointer text-center',
+            activeTab === 'calculator'
+              ? 'bg-dojo-elevated border-dojo-brass text-dojo-brass'
+              : 'bg-dojo-surface border-dojo-border text-dojo-muted hover:text-dojo-text',
+          ].join(' ')}
+        >
+          Fee Calculator
         </button>
       </div>
 
@@ -1140,6 +1160,9 @@ export default function BeltGradingPage() {
           )}
         </div>
       )}
+
+      {/* TAB 4: BELT TEST FEE CALCULATOR */}
+      {activeTab === 'calculator' && <BeltFeeCalculator />}
 
       {/* Create Exam Modal */}
       {createExamOpen && (

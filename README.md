@@ -88,6 +88,7 @@ SenseiDesk/
     ├── src/
     │   ├── api/axios.js
     │   ├── components/
+    │   │   ├── BeltFeeCalculator.jsx
     │   │   ├── DojoIdCardModal.jsx
     │   │   ├── Layout.jsx
     │   │   └── ProtectedRoute.jsx
@@ -147,7 +148,7 @@ SenseiDesk/
 * **Eligibility Engine:** Implemented `GET /api/grading/eligibility` (`BeltGradingService`) counting `Present` + `Late` attendance and completed months since `LastBeltPromotionDate ?? JoinedDate`, with strict branch isolation.
 * **Exam Sessions, Auto-Promotion & Delete:** Implemented `GET/POST/DELETE /api/grading/exams`, `GET /api/grading/exams/{examId}/results`, `POST /api/grading/exams/{examId}/evaluate` (auto-promoting passing students with serialized `SIMAA-{Year}-{Seq:D4}` certificate numbers), and `DELETE /api/grading/results/{resultId}` (reverting promoted belt ranks when deleted).
 * **QuestPDF Certificates:** Configured QuestPDF Community license and implemented `GET /api/grading/results/{resultId}/certificate` (`PromotionCertificateDocument`) overlaying student details onto the official SIMAA Certificate of Merit template (`Assets/Certificates/blank.png`).
-* **Frontend Belt Grading (Slice 3B):** Implemented `BeltGradingPage` (`/grading`) with 3 tabs (**Eligibility Tracker**, **Exam Sessions & Grading** with Create Exam, Digital Grading Sheet, PDF download, and Exam/Result delete modals, and **Belt Ranks & Syllabus** viewer/editor) plus Dashboard navigation.
+* **Frontend Belt Grading (Slice 3B):** Implemented `BeltGradingPage` (`/grading`) with a responsive 2×2 mobile tab grid (**Eligibility Tracker**, **Exam Sessions & Grading** with Create Exam, Digital Grading Sheet, PDF download, and Exam/Result delete modals, **Belt Ranks & Syllabus** viewer/editor, and **Fee Calculator** via `BeltFeeCalculator.jsx` calculating school-retained vs Chief Instructor payable amounts across the 8 Kyu belts) plus Dashboard navigation.
 * **Pending in Slice 3:** xUnit tests for `BeltGradingService`.
 
 ### Slice 4: Fee Management, Payment Recording & SIMAA Receipts — Completed (Backend & Frontend)

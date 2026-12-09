@@ -179,6 +179,7 @@ graph TD
     M3 --> M3b["Eligibility Calculator"]
     M3 --> M3c["Digital Grading Sheet"]
     M3 --> M3d["Certificate PDF Generator"]
+    M3 --> M3e["Belt Test Fee Calculator"]
 
     M4 --> M4a["Monthly Fee Scheduler"]
     M4 --> M4b["Payment & Receipt PDF"]

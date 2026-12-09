@@ -130,6 +130,7 @@ Strict role-based and branch-scoped authorization must be enforced at the API le
   * **Digital Grading Sheet:** Examiners input scores (e.g., out of 25 each, total 100, or configurable max marks) for **Kihon**, **Kata**, **Kumite**, and **Fitness**. System auto-calculates total and `Pass/Fail` based on passing threshold (e.g., $\ge 60\%$).
   * **Promotion & Certificate:** Finalizing an exam runs inside a database transaction that updates `Student.CurrentBeltId` and `Student.LastGradingDate` for all passing candidates and assigns a unique `CertificateSerialNumber` (e.g., `CERT-2026-0042`).
   * **Printable Certificates:** QuestPDF renders a landscape certificate featuring Student Name, New Belt Rank, Exam Date, Serial Number, Academy Logo, and Chief Instructor's uploaded digital signature image.
+  * **Belt Test Fee Calculator:** Interactive per-belt settlement calculator (Yellow through Brown I) computing Chief Instructor payable (`baseFee + max(testFee - baseFee, 0) / 2`) vs school-retained totals.
 * **API Endpoints:**
   * `GET /api/belts` & `PUT /api/belts/{id}` (edit requirements & syllabus)
   * `GET /api/grading/eligible-students`
@@ -141,6 +142,7 @@ Strict role-based and branch-scoped authorization must be enforced at the API le
   * Exam Eligibility Queue (filterable by branch/belt, one-click "Add to Exam").
   * Tablet/Phone-Friendly Digital Grading Sheet (fast numeric/slider inputs for Kihon, Kata, Kumite, Fitness).
   * Exam Results & Bulk/Single Certificate Download Screen.
+  * Belt Test Fee Calculator tab (responsive 2×2 mobile tab layout, editable base/belt fees and student counts, live school vs Chief Instructor split summary).
 
 ---
 
