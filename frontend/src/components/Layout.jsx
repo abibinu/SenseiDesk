@@ -20,10 +20,7 @@ import { useAuth } from '../hooks/useAuth';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 const STAFF_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor'];
-
-const UPCOMING_MODULES = [
-  { label: 'Tournaments', icon: Trophy },
-];
+const TOURNAMENT_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor', 'Judge'];
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -33,6 +30,7 @@ export default function Layout() {
 
   const isAdmin = user && ADMIN_ROLES.includes(user.role);
   const isStaff = user && STAFF_ROLES.includes(user.role);
+  const canAccessTournaments = user && TOURNAMENT_ROLES.includes(user.role);
 
   function handleLogout() {
     logout();
@@ -118,24 +116,17 @@ export default function Layout() {
           </>
         )}
 
-        <p className="px-3 pt-5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-dojo-muted">
-          Upcoming Modules
-        </p>
-        {UPCOMING_MODULES.map(({ label, icon: Icon }) => (
-          <div
-            key={label}
-            aria-disabled="true"
-            className="flex items-center justify-between min-h-11 px-3 rounded-md text-sm text-dojo-muted/60 cursor-not-allowed select-none"
-          >
-            <span className="flex items-center gap-3 min-w-0">
-              <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate">{label}</span>
-            </span>
-            <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border border-dojo-border bg-dojo-bg text-dojo-muted">
-              Soon
-            </span>
-          </div>
-        ))}
+        {canAccessTournaments && (
+          <>
+            <p className="px-3 pt-5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-dojo-muted">
+              Competitions
+            </p>
+            <NavLink to="/tournaments" onClick={closeSidebar} className={navLinkClass}>
+              <Trophy className="w-4 h-4 shrink-0" />
+              <span>Tournaments</span>
+            </NavLink>
+          </>
+        )}
       </nav>
 
       <div className="p-3 border-t border-dojo-border">

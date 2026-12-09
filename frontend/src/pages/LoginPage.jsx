@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { AlertCircle, Lock, Mail } from 'lucide-react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { AlertCircle, Calculator, Lock, Mail, Swords } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 
 export default function LoginPage() {
@@ -115,6 +115,28 @@ export default function LoginPage() {
             {submitting ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+
+        <div className="pt-5 border-t border-dojo-border space-y-3">
+          <p className="text-xs font-mono uppercase tracking-wider text-dojo-muted text-center">
+            Public Tools (No Login Required)
+          </p>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Link
+              to="/scoreboard/kumite"
+              className="min-h-11 px-3 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-elevated border border-dojo-border text-xs sm:text-sm font-medium text-dojo-text hover:border-dojo-brass hover:text-dojo-brass transition-colors"
+            >
+              <Swords className="w-4 h-4 text-dojo-crimson shrink-0" />
+              <span>Kumite Scoreboard</span>
+            </Link>
+            <Link
+              to="/scoreboard/kata"
+              className="min-h-11 px-3 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-elevated border border-dojo-border text-xs sm:text-sm font-medium text-dojo-text hover:border-dojo-brass hover:text-dojo-brass transition-colors"
+            >
+              <Calculator className="w-4 h-4 text-dojo-brass shrink-0" />
+              <span>Kata Calculator</span>
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

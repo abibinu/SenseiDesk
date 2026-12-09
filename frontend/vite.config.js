@@ -11,6 +11,11 @@ export default defineConfig({
         target: 'http://localhost:5041',
         changeOrigin: true,
       },
+      '/hubs': {
+        target: 'http://localhost:5041',
+        changeOrigin: true,
+        ws: true,
+      },
     },
   },
 })

@@ -8,6 +8,7 @@ import {
   CalendarCheck,
   CreditCard,
   ShieldCheck,
+  Trophy,
   UserCog,
   Users,
 } from 'lucide-react';
@@ -16,11 +17,15 @@ import { useAuth } from '../hooks/useAuth';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 const STAFF_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor'];
+const TOURNAMENT_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor', 'Judge'];
+const TOURNAMENT_EDITOR_ROLES = ['ChiefInstructor', 'Judge'];
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const isAdmin = user && ADMIN_ROLES.includes(user.role);
   const isStaff = user && STAFF_ROLES.includes(user.role);
+  const canViewTournaments = user && TOURNAMENT_ROLES.includes(user.role);
+  const canManageTournaments = user && TOURNAMENT_EDITOR_ROLES.includes(user.role);
 
   const [alertCount, setAlertCount] = useState(0);
 
@@ -166,6 +171,38 @@ export default function DashboardPage() {
               </Link>
             </div>
           </>
+        )}
+
+        {canViewTournaments && (
+          <div className="bg-dojo-surface border border-dojo-border rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 text-dojo-brass">
+                  <Trophy className="w-5 h-5 shrink-0" />
+                  <h3 className="text-base font-semibold text-dojo-text">
+                    Tournaments &amp; Live Scoring
+                  </h3>
+                </div>
+                {!canManageTournaments && (
+                  <span className="px-2 py-0.5 rounded border border-dojo-border bg-dojo-elevated text-[11px] font-mono text-dojo-muted">
+                    View Only
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-dojo-muted">
+                {canManageTournaments
+                  ? 'Manage tournaments, divisions, guest entries, brackets, and live Kata/Kumite scoreboards.'
+                  : 'View tournament divisions, brackets, and live Kata/Kumite scores.'}
+              </p>
+            </div>
+            <Link
+              to="/tournaments"
+              className="min-h-11 px-4 inline-flex items-center justify-between rounded-md bg-dojo-elevated border border-dojo-border text-sm font-medium text-dojo-text hover:border-dojo-brass transition-colors"
+            >
+              <span>{canManageTournaments ? 'Open Tournaments' : 'View Tournaments'}</span>
+              <ArrowRight className="w-4 h-4 text-dojo-brass" />
+            </Link>
+          </div>
         )}
 
         {isAdmin && (

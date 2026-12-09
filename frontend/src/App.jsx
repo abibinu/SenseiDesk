@@ -10,9 +10,13 @@ import AttendancePage from './pages/AttendancePage';
 import StaffPage from './pages/StaffPage';
 import BeltGradingPage from './pages/BeltGradingPage';
 import FeesPage from './pages/FeesPage';
+import TournamentsPage from './pages/TournamentsPage';
+import KumiteScoreboardPage from './pages/KumiteScoreboardPage';
+import KataScoreboardPage from './pages/KataScoreboardPage';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 const STAFF_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor'];
+const TOURNAMENT_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor', 'Judge'];
 
 export default function App() {
   return (
@@ -20,6 +24,12 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/scoreboard/kumite" element={<KumiteScoreboardPage standalone />} />
+          <Route path="/scoreboard/kata" element={<KataScoreboardPage standalone />} />
+          <Route
+            path="/tournaments/live/:matchId"
+            element={<KumiteScoreboardPage projectorOnly />}
+          />
 
           <Route
             path="/"
@@ -75,6 +85,30 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={STAFF_ROLES}>
                   <FeesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="tournaments"
+              element={
+                <ProtectedRoute allowedRoles={TOURNAMENT_ROLES}>
+                  <TournamentsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="tournaments/kumite/:matchId"
+              element={
+                <ProtectedRoute allowedRoles={TOURNAMENT_ROLES}>
+                  <KumiteScoreboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="tournaments/kata/:divisionId"
+              element={
+                <ProtectedRoute allowedRoles={TOURNAMENT_ROLES}>
+                  <KataScoreboardPage />
                 </ProtectedRoute>
               }
             />

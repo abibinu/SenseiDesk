@@ -17,6 +17,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<BeltExam> BeltExams => Set<BeltExam>();
     public DbSet<BeltGradingResult> BeltGradingResults => Set<BeltGradingResult>();
     public DbSet<FeeRecord> FeeRecords => Set<FeeRecord>();
+    public DbSet<Tournament> Tournaments => Set<Tournament>();
+    public DbSet<TournamentDivision> TournamentDivisions => Set<TournamentDivision>();
+    public DbSet<TournamentEntry> TournamentEntries => Set<TournamentEntry>();
+    public DbSet<KataPerformance> KataPerformances => Set<KataPerformance>();
+    public DbSet<KumiteMatch> KumiteMatches => Set<KumiteMatch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

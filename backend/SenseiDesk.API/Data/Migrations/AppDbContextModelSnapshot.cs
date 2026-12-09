@@ -17,7 +17,7 @@ namespace SenseiDesk.API.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -350,6 +350,170 @@ namespace SenseiDesk.API.Data.Migrations
                     b.ToTable("InstructorAssignments", (string)null);
                 });
 
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.KataPerformance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DivisionId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("DroppedHigh")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)");
+
+                    b.Property<decimal?>("DroppedLow")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)");
+
+                    b.Property<int>("EntryId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("FinalScore")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)");
+
+                    b.Property<decimal?>("Judge1Score")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)");
+
+                    b.Property<decimal?>("Judge2Score")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)");
+
+                    b.Property<decimal?>("Judge3Score")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)");
+
+                    b.Property<decimal?>("Judge4Score")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)");
+
+                    b.Property<decimal?>("Judge5Score")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)");
+
+                    b.Property<string>("KataName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("Rank")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DivisionId");
+
+                    b.HasIndex("EntryId");
+
+                    b.ToTable("KataPerformances", (string)null);
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.KumiteMatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AkaEntryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AkaName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("AkaPenalties")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AkaScore")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("AkaSenshu")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("AoEntryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AoName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("AoPenalties")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AoScore")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("AoSenshu")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("DivisionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DurationSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsTimerRunning")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MatchNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("MercyRuleTriggered")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("RemainingSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RoundNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("TimerStartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<string>("WinnerSide")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AkaEntryId");
+
+                    b.HasIndex("AoEntryId");
+
+                    b.HasIndex("DivisionId");
+
+                    b.ToTable("KumiteMatches", (string)null);
+                });
+
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.Student", b =>
                 {
                     b.Property<Guid>("Id")
@@ -421,6 +585,149 @@ namespace SenseiDesk.API.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Students", (string)null);
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.Tournament", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly>("TournamentDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.ToTable("Tournaments", (string)null);
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.TournamentDivision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BeltCategory")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("MaxAge")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("MaxWeightKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<int?>("MinAge")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("MinWeightKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("TournamentId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TournamentId");
+
+                    b.ToTable("TournamentDivisions", (string)null);
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.TournamentEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("Age")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BeltName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("ClubOrDojoName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("CompetitorName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("DivisionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Gender")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("SeedNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DivisionId");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("TournamentEntries", (string)null);
                 });
 
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.User", b =>
@@ -608,6 +915,49 @@ namespace SenseiDesk.API.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.KataPerformance", b =>
+                {
+                    b.HasOne("SenseiDesk.API.Data.Entities.TournamentDivision", "Division")
+                        .WithMany("KataPerformances")
+                        .HasForeignKey("DivisionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SenseiDesk.API.Data.Entities.TournamentEntry", "Entry")
+                        .WithMany()
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Division");
+
+                    b.Navigation("Entry");
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.KumiteMatch", b =>
+                {
+                    b.HasOne("SenseiDesk.API.Data.Entities.TournamentEntry", "AkaEntry")
+                        .WithMany()
+                        .HasForeignKey("AkaEntryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SenseiDesk.API.Data.Entities.TournamentEntry", "AoEntry")
+                        .WithMany()
+                        .HasForeignKey("AoEntryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SenseiDesk.API.Data.Entities.TournamentDivision", "Division")
+                        .WithMany("KumiteMatches")
+                        .HasForeignKey("DivisionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("AkaEntry");
+
+                    b.Navigation("AoEntry");
+
+                    b.Navigation("Division");
+                });
+
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.Student", b =>
                 {
                     b.HasOne("SenseiDesk.API.Data.Entities.Branch", "Branch")
@@ -627,6 +977,46 @@ namespace SenseiDesk.API.Data.Migrations
                     b.Navigation("CurrentBeltRank");
                 });
 
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.Tournament", b =>
+                {
+                    b.HasOne("SenseiDesk.API.Data.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.TournamentDivision", b =>
+                {
+                    b.HasOne("SenseiDesk.API.Data.Entities.Tournament", "Tournament")
+                        .WithMany("Divisions")
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tournament");
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.TournamentEntry", b =>
+                {
+                    b.HasOne("SenseiDesk.API.Data.Entities.TournamentDivision", "Division")
+                        .WithMany("Entries")
+                        .HasForeignKey("DivisionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SenseiDesk.API.Data.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Division");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.User", b =>
                 {
                     b.HasOne("SenseiDesk.API.Data.Entities.Branch", "Branch")
@@ -635,6 +1025,20 @@ namespace SenseiDesk.API.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Branch");
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.Tournament", b =>
+                {
+                    b.Navigation("Divisions");
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.TournamentDivision", b =>
+                {
+                    b.Navigation("Entries");
+
+                    b.Navigation("KataPerformances");
+
+                    b.Navigation("KumiteMatches");
                 });
 
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.User", b =>

@@ -21,8 +21,8 @@ SenseiDesk is a web-based dojo management and tournament scoring platform design
   * `QuestPDF` & `QRCoder` (installed for upcoming ID cards, receipts, and certificates)
 * **Frontend (`/frontend`):**
   * React 19 + Vite
-  * Tailwind CSS v4 (`@tailwindcss/vite`) with Sumi-e & Brass dark theme
-  * `react-router-dom`, `axios`, `lucide-react`
+  * Tailwind CSS v4 (`@tailwindcss/vite`) with Pitch Black AMOLED & Brass theme (`Inter`, `IBM Plex Mono`, `Barlow Condensed`)
+  * `react-router-dom`, `axios`, `@microsoft/signalr`, `lucide-react`
 * **Database:**
   * PostgreSQL
 
@@ -49,6 +49,7 @@ SenseiDesk/
 │       │   ├── FeesController.cs
 │       │   ├── GradingController.cs
 │       │   ├── StudentsController.cs
+│       │   ├── TournamentsController.cs
 │       │   └── UsersController.cs
 │       ├── Data/
 │       │   ├── AppDbContext.cs
@@ -69,7 +70,10 @@ SenseiDesk/
 │       │   ├── Fees/
 │       │   ├── Grading/
 │       │   ├── Students/
+│       │   ├── Tournaments/
 │       │   └── Users/
+│       ├── Hubs/
+│       │   └── TournamentHub.cs
 │       ├── Services/
 │       │   ├── BeltGradingService.cs / IBeltGradingService.cs
 │       │   ├── BeltRankService.cs / IBeltRankService.cs
@@ -80,13 +84,17 @@ SenseiDesk/
 │       │   ├── IAuthService.cs / AuthService.cs
 │       │   ├── IBranchService.cs / BranchService.cs
 │       │   ├── IStudentService.cs / StudentService.cs
-│       │   └── IUserService.cs / UserService.cs
+│       │   ├── ITournamentService.cs / TournamentService.cs
+│       │   ├── IUserService.cs / UserService.cs
+│       │   └── IWkfScoringService.cs / WkfScoringService.cs
 │       ├── Utilities/
 │       │   └── NumberToWordsConverter.cs
 │       └── Program.cs
 └── frontend/
     ├── src/
-    │   ├── api/axios.js
+    │   ├── api/
+    │   │   ├── axios.js
+    │   │   └── signalr.js
     │   ├── components/
     │   │   ├── BeltFeeCalculator.jsx
     │   │   ├── DojoIdCardModal.jsx
@@ -100,9 +108,12 @@ SenseiDesk/
     │   │   ├── BranchesPage.jsx
     │   │   ├── DashboardPage.jsx
     │   │   ├── FeesPage.jsx
+    │   │   ├── KataScoreboardPage.jsx
+    │   │   ├── KumiteScoreboardPage.jsx
     │   │   ├── LoginPage.jsx
     │   │   ├── StaffPage.jsx
-    │   │   └── StudentsPage.jsx
+    │   │   ├── StudentsPage.jsx
+    │   │   └── TournamentsPage.jsx
     │   └── utils/
     │       └── validation.js
     ├── public/
@@ -159,13 +170,22 @@ SenseiDesk/
 * **Frontend Fee Ledger (`FeesPage`):** Implemented `/fees` with KPI summary cards, previous-month default filter, branch/type/status/search filters, Generate Monthly Fees modal (per-branch or all accessible branches), Add Custom Fee modal (including Admission & BeltExam), Edit modal, Mark Paid modal (`Cash` / `UPI`), Delete confirmation, payment method badges on paid rows, and one-click PDF & PNG receipt downloads.
 * **Pending in Slice 4:** xUnit tests for `FeeService` and `NumberToWordsConverter`.
 
+### Slice 5: Tournament Engine, WKF Kata/Kumite Scoring & SignalR Live Sync — Completed (Backend & Frontend)
+* **Entities & Migration:** Added `Tournament`, `TournamentDivision`, `TournamentEntry` (supporting both enrolled SIMAA students and guest competitors), `KataPerformance`, and `KumiteMatch` (supporting division brackets and standalone Quick Kumite) via migration `20261209035724_AddTournamentsAndScoring` applied to `senseidesk_dev`.
+* **Pure WKF Scoring Engine:** Implemented `IWkfScoringService` / `WkfScoringService` for 5-judge Kata scoring (`5.0–10.0`, drop min/max, sum middle 3, tie-breaker ranking by `FinalScore → DroppedLow → DroppedHigh`) and Kumite rules (`Ippon +3`, `WazaAri +2`, `Yuko +1`, `Undo -1` floor 0, exclusive `Senshu` toggle, `0–5` penalties with Hansoku DQ at 5, 8-point `MercyRuleTriggered`, `Finish`, `TimerReset`, and `ResetAll`).
+* **SignalR Hub & API:** Mapped `TournamentHub` at `/hubs/tournament` (`JoinMatchGroup`, `LeaveMatchGroup`, `JoinDivisionGroup`, `LeaveDivisionGroup`, broadcasting `KumiteStateUpdated` and `KataLeaderboardUpdated`) with Vite `/hubs` WebSocket proxy (`ws: true`). Restricted tournament/scoring mutations strictly to `ChiefInstructor` and `Judge`, while allowing authenticated read-only access to divisions/leaderboards and `[AllowAnonymous]` access to `GET /api/kumite/{matchId}` for projector displays.
+* **Tournament Hub & Dual-Mode Scoreboards (Slice 5B):**
+  * Implemented `TournamentsPage` (`/tournaments`, plus Dashboard card and sidebar link) with Quick Launch Bar (**Quick Kumite Match** & **Quick Kata Calculator**), full CRUD (create/edit/delete) for tournaments, divisions, and entries, single-elimination Round 1 bracket generation with byes, and view-only gating for non-editor roles.
+  * Implemented `KumiteScoreboardPage` (`/tournaments/kumite/:matchId`, `/tournaments/live/:matchId`, and public standalone `/scoreboard/kumite`) in a Pitch Black AMOLED (`#000000`) & `Barlow Condensed` broadcast layout with interactive Fullscreen + TV Mode toggle, auto-finish on timeout, and Web Audio *Atoshi Baraku* (15s) & end-of-bout buzzer alerts.
+  * Implemented `KataScoreboardPage` (`/tournaments/kata/:divisionId` and public standalone `/scoreboard/kata`) with a 5-judge mobile row, two-digit auto-decimal UX (`75 → 7.5`, `100 → 10.0`), Technical (70%) / Athletic (30%) split, SVG progress ring, automatic full-screen score stage on 5th entry, and live SignalR Division Leaderboard, plus quick public links on `LoginPage` and Back navigation buttons.
+* **Pending in Slice 5:** xUnit tests for `WkfScoringService` and `TournamentService`.
+
 ### Upcoming Slices
-* **Slice 5:** Tournament Categories, Auto-Bracket Generator, WKF Kata Calculator, SignalR Kumite Live Controller, and TV Display.
 * **Slice 6:** Parent/Student Portal, Announcements Notice Board, and Audit Logs.
 
 ---
 
-## Implemented API Endpoints (Slices 1, 2, 2.5, 3 & 4)
+## Implemented API Endpoints (Slices 1, 2, 2.5, 3, 4 & 5)
 
 | Method | Route | Access | Description |
 | :--- | :--- | :--- | :--- |
@@ -209,6 +229,23 @@ SenseiDesk/
 | `PATCH` | `/api/fees/{id}/pay` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Marks a fee as `Paid` (`Cash` or `UPI`) in a transaction and issues a receipt number. |
 | `GET` | `/api/fees/{id}/receipt` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Downloads the SIMAA receipt as PDF (`?format=pdf`) or 300-DPI PNG (`?format=png`). |
 | `DELETE` | `/api/fees/{id}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Deletes a fee record (branch-scoped). |
+| `GET` | `/api/tournaments` | Authenticated | Lists all tournaments ordered by date. |
+| `GET` | `/api/tournaments/{id}` | Authenticated | Retrieves tournament details and division summaries. |
+| `POST` | `/api/tournaments` | `ChiefInstructor`, `Judge` | Creates a new tournament. |
+| `PUT` | `/api/tournaments/{id}` | `ChiefInstructor`, `Judge` | Updates tournament details and status (`Draft`, `Live`, `Completed`). |
+| `DELETE` | `/api/tournaments/{id}` | `ChiefInstructor`, `Judge` | Deletes a tournament and cascades to its divisions, entries, and matches. |
+| `POST` | `/api/tournaments/{id}/divisions` | `ChiefInstructor`, `Judge` | Adds a Kata or Kumite division to a tournament. |
+| `GET` | `/api/divisions/{divisionId}` | Authenticated | Retrieves division details, entries, Kata performances, and Kumite matches. |
+| `PUT` | `/api/divisions/{divisionId}` | `ChiefInstructor`, `Judge` | Updates a division's details and bounds. |
+| `DELETE` | `/api/divisions/{divisionId}` | `ChiefInstructor`, `Judge` | Deletes a division and its entries/matches. |
+| `POST` | `/api/divisions/{divisionId}/entries` | `ChiefInstructor`, `Judge` | Registers an enrolled SIMAA student or a guest competitor into a division. |
+| `PUT` | `/api/entries/{entryId}` | `ChiefInstructor`, `Judge` | Updates a competitor entry's details or seed number. |
+| `DELETE` | `/api/entries/{entryId}` | `ChiefInstructor`, `Judge` | Removes a competitor entry from a division. |
+| `POST` | `/api/divisions/{divisionId}/generate-bracket` | `ChiefInstructor`, `Judge` | Generates Round 1 Kumite matches (with byes) or Kata lineup. |
+| `POST` | `/api/tournaments/quick-kumite` | `ChiefInstructor`, `Judge` | Creates a standalone ad-hoc Kumite match for instant live scoring. |
+| `POST` | `/api/kata/{performanceId}/score` | `ChiefInstructor`, `Judge` | Computes 5-judge WKF Kata score, updates ranking, and broadcasts `KataLeaderboardUpdated`. |
+| `GET` | `/api/kumite/{matchId}` | Public (`[AllowAnonymous]`) | Retrieves live Kumite match state for controllers and projector displays. |
+| `POST` | `/api/kumite/{matchId}/action` | `ChiefInstructor`, `Judge` | Persists Kumite action (`Score`, `Senshu`, `Penalty`, `Timer*`, `Finish`, `ResetAll`) and broadcasts `KumiteStateUpdated`. |
 
 ---
 

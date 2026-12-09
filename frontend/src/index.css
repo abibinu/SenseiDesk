@@ -1,21 +1,23 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --color-dojo-bg: #0B0D10;
-  --color-dojo-surface: #14181F;
-  --color-dojo-elevated: #1C222B;
-  --color-dojo-border: #272F3B;
+  /* Pitch Black AMOLED Theme */
+  --color-dojo-bg: #000000;
+  --color-dojo-surface: #09090B;
+  --color-dojo-elevated: #111114;
+  --color-dojo-border: #1F1F24;
   --color-dojo-crimson: #D93829;
   --color-dojo-crimson-hover: #B92B1E;
   --color-dojo-brass: #D4A853;
-  --color-dojo-text: #F3F4F6;
-  --color-dojo-muted: #8B95A5;
+  --color-dojo-text: #FAFAFA;
+  --color-dojo-muted: #9CA3AF;
   --color-wkf-aka: #DC2626;
   --color-wkf-ao: #2563EB;
 
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Barlow Condensed", "Inter", system-ui, sans-serif;
 }
 
 @layer base {

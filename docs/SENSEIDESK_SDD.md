@@ -636,7 +636,7 @@ All endpoints (except `/api/auth/login` and `/api/auth/refresh`) require `Author
   * **Fee Receipt:** A5/A4 layout, academy letterhead, sequential `ReceiptNumber`, student name & branch, fee type, amount paid, payment method, date, and digital verification footer.
   * **Belt Promotion Certificate:** A4 Landscape, decorative border, student name, newly achieved Kyu/Dan belt rank, exam date, `CertificateSerialNumber`, and Chief Instructor's digital signature image.
 * **TV / Projector Output Design (`/tv/ring/{ringName}`):**
-  * Full-viewport (`100vw x 100vh`), dark charcoal background (`#0F172A`), zero navigation chrome, oversized tabular numerals (`tabular-nums`) for scores and countdown timer, and high-visibility Senshu and penalty indicators.
+  * Full-viewport (`100vw x 100vh`), pitch-black AMOLED background (`#000000`), zero navigation chrome, oversized tabular numerals (`Barlow Condensed`, `tabular-nums`) for scores and countdown timer, and high-visibility Senshu and penalty indicators.
 
 ---
 

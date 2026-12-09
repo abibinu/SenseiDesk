@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using QuestPDF.Infrastructure;
 using SenseiDesk.API.Data;
+using SenseiDesk.API.Hubs;
 using SenseiDesk.API.Services;
 
 QuestPDF.Settings.License = LicenseType.Community;
@@ -28,6 +29,9 @@ builder.Services.AddScoped<IBeltRankService, BeltRankService>();
 builder.Services.AddScoped<IBeltGradingService, BeltGradingService>();
 builder.Services.AddScoped<IFeeService, FeeService>();
 builder.Services.AddScoped<ICallerScopeService, CallerScopeService>();
+builder.Services.AddScoped<IWkfScoringService, WkfScoringService>();
+builder.Services.AddScoped<ITournamentService, TournamentService>();
+builder.Services.AddSignalR();
 
 // JWT Bearer Authentication
 var jwtKey = builder.Configuration["Jwt:Key"]
@@ -115,6 +119,7 @@ app.UseCors("FrontendCors");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<TournamentHub>("/hubs/tournament");
 
 await DbSeeder.SeedAsync(app.Services);
 
