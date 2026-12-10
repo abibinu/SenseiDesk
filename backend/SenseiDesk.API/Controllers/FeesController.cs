@@ -8,10 +8,11 @@ namespace SenseiDesk.API.Controllers;
 
 [ApiController]
 [Route("api/fees")]
-[Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+[Authorize]
 public class FeesController(IFeeService feeService, ICallerScopeService callerScopeService) : ControllerBase
 {
     [HttpGet]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(IReadOnlyList<FeeRecordDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetAll(
@@ -41,6 +42,7 @@ public class FeesController(IFeeService feeService, ICallerScopeService callerSc
     }
 
     [HttpGet("summary")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(FeeSummaryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetSummary(
@@ -64,6 +66,7 @@ public class FeesController(IFeeService feeService, ICallerScopeService callerSc
     }
 
     [HttpPost("generate-monthly")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(GenerateMonthlyFeesResultDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -94,6 +97,7 @@ public class FeesController(IFeeService feeService, ICallerScopeService callerSc
     }
 
     [HttpPost]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(FeeRecordDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -133,6 +137,7 @@ public class FeesController(IFeeService feeService, ICallerScopeService callerSc
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(FeeRecordDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -171,6 +176,7 @@ public class FeesController(IFeeService feeService, ICallerScopeService callerSc
     }
 
     [HttpPatch("{id:guid}/pay")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(FeeRecordDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -209,6 +215,7 @@ public class FeesController(IFeeService feeService, ICallerScopeService callerSc
     }
 
     [HttpGet("{id:guid}/receipt")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor},{UserRoles.Student}")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -247,6 +254,7 @@ public class FeesController(IFeeService feeService, ICallerScopeService callerSc
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

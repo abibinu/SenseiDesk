@@ -31,6 +31,8 @@ builder.Services.AddScoped<IFeeService, FeeService>();
 builder.Services.AddScoped<ICallerScopeService, CallerScopeService>();
 builder.Services.AddScoped<IWkfScoringService, WkfScoringService>();
 builder.Services.AddScoped<ITournamentService, TournamentService>();
+builder.Services.AddScoped<IPortalService, PortalService>();
+builder.Services.AddScoped<INoticeService, NoticeService>();
 builder.Services.AddSignalR();
 
 // JWT Bearer Authentication

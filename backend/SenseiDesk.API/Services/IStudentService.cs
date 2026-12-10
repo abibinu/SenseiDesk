@@ -33,6 +33,18 @@ public interface IStudentService
         UpdateStudentDto dto,
         CancellationToken cancellationToken = default);
 
+    Task<(PortalAccountDto? Account, bool NotFound, bool Forbidden, bool Conflict, string? Error)> CreatePortalAccountAsync(
+        CallerScope caller,
+        Guid studentId,
+        CreatePortalAccountDto dto,
+        CancellationToken cancellationToken = default);
+
+    Task<(PortalAccountDto? Account, bool NotFound, bool Forbidden, bool Conflict, string? Error)> UpdatePortalAccountAsync(
+        CallerScope caller,
+        Guid studentId,
+        UpdatePortalAccountDto dto,
+        CancellationToken cancellationToken = default);
+
     Task<(StudentDto? Student, bool NotFound, bool Forbidden)> UpdateStatusAsync(
         CallerScope caller,
         Guid id,

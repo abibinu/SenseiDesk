@@ -128,7 +128,7 @@ export default function DojoIdCardModal({ student, onClose }) {
                   </p>
                   <p className="font-mono text-dojo-text inline-flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-dojo-brass" />
-                    <span>{student.emergencyContact}</span>
+                    <span>{student.emergencyContact || 'On file'}</span>
                   </p>
                 </div>
               </div>

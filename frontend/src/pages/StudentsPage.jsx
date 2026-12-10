@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
+  KeyRound,
   Pencil,
   Phone,
   Plus,
@@ -62,6 +63,10 @@ export default function StudentsPage() {
 
   const [idCardStudent, setIdCardStudent] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
+  const [portalStudent, setPortalStudent] = useState(null);
+  const [portalForm, setPortalForm] = useState({ email: '', password: '' });
+  const [portalError, setPortalError] = useState('');
+  const [savingPortal, setSavingPortal] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -267,6 +272,63 @@ export default function StudentsPage() {
     }
   }
 
+  function openPortalModal(student) {
+    setPortalStudent(student);
+    setPortalForm({
+      email: student.hasPortalAccount ? student.portalEmail || '' : '',
+      password: '',
+    });
+    setPortalError('');
+  }
+
+  async function handleCreatePortalAccount(event) {
+    event.preventDefault();
+    if (!portalStudent) return;
+
+    const isEditing = Boolean(portalStudent.hasPortalAccount);
+
+    if (!portalForm.email.trim()) {
+      setPortalError('Please enter a valid email address.');
+      return;
+    }
+
+    if (!isEditing && portalForm.password.length < 6) {
+      setPortalError('Please enter a temporary password (min 6 characters).');
+      return;
+    }
+
+    if (isEditing && portalForm.password && portalForm.password.length < 6) {
+      setPortalError('New password must be at least 6 characters.');
+      return;
+    }
+
+    setSavingPortal(true);
+    setPortalError('');
+    try {
+      if (isEditing) {
+        await api.put(`/api/students/${portalStudent.id}/portal-account`, {
+          email: portalForm.email.trim(),
+          password: portalForm.password.trim() || null,
+        });
+      } else {
+        await api.post(`/api/students/${portalStudent.id}/portal-account`, {
+          email: portalForm.email.trim(),
+          password: portalForm.password,
+        });
+      }
+      setPortalStudent(null);
+      await fetchStudents();
+    } catch (err) {
+      setPortalError(
+        err.response?.data?.detail ||
+          err.response?.data?.title ||
+          'Failed to save student portal login.'
+      );
+    } finally {
+      setSavingPortal(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -405,11 +467,20 @@ export default function StudentsPage() {
                     <td className="py-3 px-4 font-mono text-dojo-brass whitespace-nowrap">
                       {student.dojoIdCode}
                     </td>
-                    <td className="py-3 px-4 font-semibold text-dojo-text">
-                      {student.fullName}
-                    </td>
-                    <td className="py-3 px-4 text-dojo-muted">{student.branchName}</td>
                     <td className="py-3 px-4">
+                      <div className="font-semibold text-dojo-text whitespace-nowrap">
+                        {student.fullName}
+                      </div>
+                      {student.hasPortalAccount && student.portalEmail && (
+                        <div className="text-[11px] font-mono text-dojo-brass mt-0.5 whitespace-nowrap">
+                          {student.portalEmail}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-dojo-muted whitespace-nowrap">
+                      {student.branchName}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
                       <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded border border-dojo-border bg-dojo-elevated text-xs font-medium text-dojo-text">
                         <span
                           className="w-2.5 h-2.5 rounded-sm border border-dojo-border shrink-0"
@@ -434,11 +505,29 @@ export default function StudentsPage() {
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => openPortalModal(student)}
+                          title={
+                            student.hasPortalAccount
+                              ? `Edit portal login (${student.portalEmail})`
+                              : 'Create portal login'
+                          }
+                          className={[
+                            'min-h-11 px-2.5 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border text-xs font-medium cursor-pointer',
+                            student.hasPortalAccount
+                              ? 'border-dojo-brass/50 text-dojo-brass hover:border-dojo-brass'
+                              : 'border-dojo-border text-dojo-brass hover:border-dojo-brass',
+                          ].join(' ')}
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                          <span>{student.hasPortalAccount ? 'Edit Login' : 'Portal'}</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => setIdCardStudent(student)}
-                          className="min-h-11 px-3 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-brass hover:border-dojo-brass cursor-pointer"
+                          className="min-h-11 px-2.5 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-brass hover:border-dojo-brass cursor-pointer"
                         >
                           <QrCode className="w-3.5 h-3.5" />
                           <span>ID Card</span>
@@ -446,7 +535,7 @@ export default function StudentsPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(student)}
-                          className="min-h-11 px-3 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-text hover:border-dojo-brass cursor-pointer"
+                          className="min-h-11 px-2.5 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-text hover:border-dojo-brass cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                           <span>Edit</span>
@@ -455,18 +544,18 @@ export default function StudentsPage() {
                           type="button"
                           disabled={togglingId === student.id}
                           onClick={() => handleToggleStatus(student)}
-                          className="min-h-11 px-3 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-muted hover:text-dojo-text hover:border-dojo-brass disabled:opacity-50 cursor-pointer"
+                          title={student.isActive ? 'Deactivate student' : 'Reactivate student'}
+                          aria-label={
+                            student.isActive
+                              ? `Deactivate ${student.fullName}`
+                              : `Reactivate ${student.fullName}`
+                          }
+                          className="min-h-11 min-w-11 px-2.5 inline-flex items-center justify-center rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-muted hover:text-dojo-text hover:border-dojo-brass disabled:opacity-50 cursor-pointer"
                         >
                           {student.isActive ? (
-                            <>
-                              <UserX className="w-3.5 h-3.5 text-dojo-crimson" />
-                              <span>Deactivate</span>
-                            </>
+                            <UserX className="w-4 h-4 text-dojo-crimson" />
                           ) : (
-                            <>
-                              <UserCheck className="w-3.5 h-3.5 text-dojo-brass" />
-                              <span>Reactivate</span>
-                            </>
+                            <UserCheck className="w-4 h-4 text-dojo-brass" />
                           )}
                         </button>
                       </div>
@@ -521,6 +610,34 @@ export default function StudentsPage() {
                     <Phone className="w-3.5 h-3.5 text-dojo-brass" />
                     <span>{student.parentPhone}</span>
                   </a>
+                </div>
+
+                <div className="pt-1 flex items-center justify-between gap-2">
+                  {student.hasPortalAccount ? (
+                    <>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-dojo-brass/50 bg-dojo-elevated text-xs font-mono text-dojo-brass truncate">
+                        <KeyRound className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{student.portalEmail || 'Portal Active'}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openPortalModal(student)}
+                        className="min-h-11 px-3 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-brass hover:border-dojo-brass cursor-pointer shrink-0"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Edit Login</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openPortalModal(student)}
+                      className="min-h-11 px-3 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-brass hover:border-dojo-brass cursor-pointer"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
+                      <span>Portal Login</span>
+                    </button>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-dojo-border">
@@ -795,6 +912,109 @@ export default function StudentsPage() {
           student={idCardStudent}
           onClose={() => setIdCardStudent(null)}
         />
+      )}
+
+      {/* Provision Student Portal Login Modal */}
+      {portalStudent && (
+        <div
+          className="fixed inset-0 z-50 bg-dojo-bg/80 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md bg-dojo-surface border border-dojo-border rounded-lg overflow-hidden">
+            <div className="px-5 py-4 border-b border-dojo-border flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-semibold text-dojo-text">
+                  {portalStudent.hasPortalAccount ? 'Edit Portal Login' : 'Create Portal Login'}
+                </h3>
+                <p className="text-xs font-mono text-dojo-brass mt-0.5">
+                  {portalStudent.fullName} · {portalStudent.dojoIdCode}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !savingPortal && setPortalStudent(null)}
+                aria-label="Close modal"
+                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md text-dojo-muted hover:text-dojo-text cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreatePortalAccount} className="p-5 space-y-4" noValidate>
+              {portalError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 p-3 rounded-md border border-dojo-crimson bg-dojo-crimson/10 text-sm text-dojo-text"
+                >
+                  <AlertCircle className="w-4 h-4 text-dojo-crimson shrink-0 mt-0.5" />
+                  <span>{portalError}</span>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label htmlFor="portal-email" className="block text-sm font-medium text-dojo-text">
+                  Student / Parent Email
+                </label>
+                <input
+                  id="portal-email"
+                  type="email"
+                  value={portalForm.email}
+                  onChange={(e) => setPortalForm({ ...portalForm, email: e.target.value })}
+                  placeholder="e.g., student@senseidesk.local"
+                  className="w-full min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="portal-password"
+                  className="block text-sm font-medium text-dojo-text"
+                >
+                  {portalStudent.hasPortalAccount
+                    ? 'New Password (Optional)'
+                    : 'Temporary Password'}
+                </label>
+                <input
+                  id="portal-password"
+                  type="password"
+                  value={portalForm.password}
+                  onChange={(e) => setPortalForm({ ...portalForm, password: e.target.value })}
+                  placeholder={
+                    portalStudent.hasPortalAccount
+                      ? 'Leave blank to keep current password'
+                      : 'Minimum 6 characters'
+                  }
+                  className="w-full min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
+                  required={!portalStudent.hasPortalAccount}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={savingPortal}
+                  onClick={() => setPortalStudent(null)}
+                  className="min-h-11 px-4 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPortal}
+                  className="min-h-11 px-4 rounded-md bg-dojo-crimson hover:bg-dojo-crimson-hover text-sm font-semibold text-dojo-text cursor-pointer"
+                >
+                  {savingPortal
+                    ? 'Saving...'
+                    : portalStudent.hasPortalAccount
+                    ? 'Save Login'
+                    : 'Create Login'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

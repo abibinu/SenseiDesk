@@ -31,21 +31,24 @@ public class CallerScopeService(AppDbContext dbContext) : ICallerScopeService
             {
                 u.Role,
                 u.BranchId,
+                u.StudentId,
+                StudentBranchId = u.Student != null ? u.Student.BranchId : (Guid?)null,
                 AssignedIds = u.InstructorAssignments.Select(a => a.BranchId).ToList()
             })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (dbUser is null)
         {
-            return new CallerScope(baseScope.UserId, false, []);
+            return new CallerScope(baseScope.UserId, false, [], null);
         }
 
         var isAdmin = dbUser.Role is UserRoles.ChiefInstructor or "Admin";
         var branchIds = dbUser.AssignedIds
             .Concat(dbUser.BranchId.HasValue ? [dbUser.BranchId.Value] : [])
+            .Concat(dbUser.StudentBranchId.HasValue ? [dbUser.StudentBranchId.Value] : [])
             .Distinct()
             .ToList();
 
-        return new CallerScope(baseScope.UserId, isAdmin, branchIds);
+        return new CallerScope(baseScope.UserId, isAdmin, branchIds, dbUser.StudentId);
     }
 }

@@ -38,6 +38,15 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasForeignKey(u => u.BranchId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne(u => u.Student)
+            .WithMany()
+            .HasForeignKey(u => u.StudentId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasIndex(u => u.StudentId)
+            .IsUnique()
+            .HasFilter("\"StudentId\" IS NOT NULL");
+
         builder.Property(u => u.IsActive)
             .HasDefaultValue(true);
 

@@ -13,7 +13,7 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   if (!loading && user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={user.role === 'Student' ? '/portal' : '/'} replace />;
   }
 
   async function handleSubmit(event) {
@@ -27,8 +27,8 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
-      navigate('/', { replace: true });
+      const loggedInUser = await login(email.trim(), password);
+      navigate(loggedInUser?.role === 'Student' ? '/portal' : '/', { replace: true });
     } catch (err) {
       const detail =
         err.response?.data?.detail ||

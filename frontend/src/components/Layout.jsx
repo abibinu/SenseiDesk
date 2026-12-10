@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  Megaphone,
   Menu,
   ShieldCheck,
   Trophy,
@@ -28,6 +29,7 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
+  const isStudent = user?.role === 'Student';
   const isAdmin = user && ADMIN_ROLES.includes(user.role);
   const isStaff = user && STAFF_ROLES.includes(user.role);
   const canAccessTournaments = user && TOURNAMENT_ROLES.includes(user.role);
@@ -74,57 +76,79 @@ export default function Layout() {
       </div>
 
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-dojo-muted">
-          Core
-        </p>
-        <NavLink to="/" end onClick={closeSidebar} className={navLinkClass}>
-          <LayoutDashboard className="w-4 h-4 shrink-0" />
-          <span>Dashboard</span>
-        </NavLink>
-
-        {isAdmin && (
+        {isStudent ? (
           <>
-            <NavLink to="/branches" onClick={closeSidebar} className={navLinkClass}>
-              <Building2 className="w-4 h-4 shrink-0" />
-              <span>Branches</span>
-            </NavLink>
-            <NavLink to="/staff" onClick={closeSidebar} className={navLinkClass}>
-              <UserCog className="w-4 h-4 shrink-0" />
-              <span>Staff</span>
-            </NavLink>
-          </>
-        )}
-
-        {isStaff && (
-          <>
-            <NavLink to="/students" onClick={closeSidebar} className={navLinkClass}>
-              <Users className="w-4 h-4 shrink-0" />
-              <span>Students</span>
-            </NavLink>
-            <NavLink to="/attendance" onClick={closeSidebar} className={navLinkClass}>
-              <CalendarCheck className="w-4 h-4 shrink-0" />
-              <span>Attendance</span>
-            </NavLink>
-            <NavLink to="/grading" onClick={closeSidebar} className={navLinkClass}>
-              <Award className="w-4 h-4 shrink-0" />
-              <span>Belt Grading</span>
-            </NavLink>
-            <NavLink to="/fees" onClick={closeSidebar} className={navLinkClass}>
-              <CreditCard className="w-4 h-4 shrink-0" />
-              <span>Fees &amp; Receipts</span>
-            </NavLink>
-          </>
-        )}
-
-        {canAccessTournaments && (
-          <>
-            <p className="px-3 pt-5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-dojo-muted">
-              Competitions
+            <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-dojo-muted">
+              Student Portal
             </p>
-            <NavLink to="/tournaments" onClick={closeSidebar} className={navLinkClass}>
-              <Trophy className="w-4 h-4 shrink-0" />
-              <span>Tournaments</span>
+            <NavLink to="/portal" onClick={closeSidebar} className={navLinkClass}>
+              <User className="w-4 h-4 shrink-0" />
+              <span>My Portal</span>
             </NavLink>
+            <NavLink to="/notices" onClick={closeSidebar} className={navLinkClass}>
+              <Megaphone className="w-4 h-4 shrink-0" />
+              <span>Notices</span>
+            </NavLink>
+          </>
+        ) : (
+          <>
+            <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-dojo-muted">
+              Core
+            </p>
+            <NavLink to="/" end onClick={closeSidebar} className={navLinkClass}>
+              <LayoutDashboard className="w-4 h-4 shrink-0" />
+              <span>Dashboard</span>
+            </NavLink>
+            <NavLink to="/notices" onClick={closeSidebar} className={navLinkClass}>
+              <Megaphone className="w-4 h-4 shrink-0" />
+              <span>Notices</span>
+            </NavLink>
+
+            {isAdmin && (
+              <>
+                <NavLink to="/branches" onClick={closeSidebar} className={navLinkClass}>
+                  <Building2 className="w-4 h-4 shrink-0" />
+                  <span>Branches</span>
+                </NavLink>
+                <NavLink to="/staff" onClick={closeSidebar} className={navLinkClass}>
+                  <UserCog className="w-4 h-4 shrink-0" />
+                  <span>Staff</span>
+                </NavLink>
+              </>
+            )}
+
+            {isStaff && (
+              <>
+                <NavLink to="/students" onClick={closeSidebar} className={navLinkClass}>
+                  <Users className="w-4 h-4 shrink-0" />
+                  <span>Students</span>
+                </NavLink>
+                <NavLink to="/attendance" onClick={closeSidebar} className={navLinkClass}>
+                  <CalendarCheck className="w-4 h-4 shrink-0" />
+                  <span>Attendance</span>
+                </NavLink>
+                <NavLink to="/grading" onClick={closeSidebar} className={navLinkClass}>
+                  <Award className="w-4 h-4 shrink-0" />
+                  <span>Belt Grading</span>
+                </NavLink>
+                <NavLink to="/fees" onClick={closeSidebar} className={navLinkClass}>
+                  <CreditCard className="w-4 h-4 shrink-0" />
+                  <span>Fees &amp; Receipts</span>
+                </NavLink>
+              </>
+            )}
+
+            {canAccessTournaments && (
+              <>
+                <p className="px-3 pt-5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-dojo-muted">
+                  Competitions
+                </p>
+                <NavLink to="/tournaments" onClick={closeSidebar} className={navLinkClass}>
+                  <Trophy className="w-4 h-4 shrink-0" />
+                  <span>Tournaments</span>
+                </NavLink>
+              </>
+            )}
           </>
         )}
       </nav>

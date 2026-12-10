@@ -514,6 +514,52 @@ namespace SenseiDesk.API.Data.Migrations
                     b.ToTable("KumiteMatches", (string)null);
                 });
 
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.Notice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.ToTable("Notices", (string)null);
+                });
+
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.Student", b =>
                 {
                     b.Property<Guid>("Id")
@@ -772,12 +818,19 @@ namespace SenseiDesk.API.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<Guid?>("StudentId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BranchId");
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("StudentId")
+                        .IsUnique()
+                        .HasFilter("\"StudentId\" IS NOT NULL");
 
                     b.ToTable("Users", (string)null);
                 });
@@ -958,6 +1011,24 @@ namespace SenseiDesk.API.Data.Migrations
                     b.Navigation("Division");
                 });
 
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.Notice", b =>
+                {
+                    b.HasOne("SenseiDesk.API.Data.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SenseiDesk.API.Data.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("CreatedByUser");
+                });
+
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.Student", b =>
                 {
                     b.HasOne("SenseiDesk.API.Data.Entities.Branch", "Branch")
@@ -1024,7 +1095,14 @@ namespace SenseiDesk.API.Data.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SenseiDesk.API.Data.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.Tournament", b =>

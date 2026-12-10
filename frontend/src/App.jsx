@@ -13,10 +13,22 @@ import FeesPage from './pages/FeesPage';
 import TournamentsPage from './pages/TournamentsPage';
 import KumiteScoreboardPage from './pages/KumiteScoreboardPage';
 import KataScoreboardPage from './pages/KataScoreboardPage';
+import NoticesPage from './pages/NoticesPage';
+import StudentPortalPage from './pages/StudentPortalPage';
+import { useAuth } from './hooks/useAuth';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 const STAFF_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor'];
 const TOURNAMENT_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor', 'Judge'];
+const STUDENT_ROLES = ['Student'];
+
+function HomeRedirect() {
+  const { user } = useAuth();
+  if (user?.role === 'Student') {
+    return <Navigate to="/portal" replace />;
+  }
+  return <DashboardPage />;
+}
 
 export default function App() {
   return (
@@ -39,7 +51,16 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<DashboardPage />} />
+            <Route index element={<HomeRedirect />} />
+            <Route
+              path="portal"
+              element={
+                <ProtectedRoute allowedRoles={STUDENT_ROLES}>
+                  <StudentPortalPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="notices" element={<NoticesPage />} />
             <Route
               path="branches"
               element={

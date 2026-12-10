@@ -22,6 +22,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TournamentEntry> TournamentEntries => Set<TournamentEntry>();
     public DbSet<KataPerformance> KataPerformances => Set<KataPerformance>();
     public DbSet<KumiteMatch> KumiteMatches => Set<KumiteMatch>();
+    public DbSet<Notice> Notices => Set<Notice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

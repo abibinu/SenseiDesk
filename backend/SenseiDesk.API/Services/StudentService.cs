@@ -71,7 +71,12 @@ public class StudentService(AppDbContext dbContext) : IStudentService
                 MedicalNotes = s.MedicalNotes,
                 PhotoUrl = s.PhotoUrl,
                 IsActive = s.IsActive,
-                JoinedDate = s.JoinedDate
+                JoinedDate = s.JoinedDate,
+                HasPortalAccount = dbContext.Users.Any(u => u.StudentId == s.Id),
+                PortalEmail = dbContext.Users
+                    .Where(u => u.StudentId == s.Id)
+                    .Select(u => u.Email)
+                    .FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
 
@@ -99,7 +104,13 @@ public class StudentService(AppDbContext dbContext) : IStudentService
             return (null, false, true);
         }
 
-        return (MapToDto(student), false, false);
+        var portalEmail = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.StudentId == id)
+            .Select(u => u.Email)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return (MapToDto(student, portalEmail), false, false);
     }
 
     public async Task<(byte[]? PngBytes, string? DojoIdCode, bool NotFound, bool Forbidden)> GetQrCodePngAsync(
@@ -118,7 +129,7 @@ public class StudentService(AppDbContext dbContext) : IStudentService
             return (null, null, true, false);
         }
 
-        if (!CanAccessBranch(caller, student.BranchId))
+        if (!caller.HasStudentAccess(id, student.BranchId))
         {
             return (null, null, false, true);
         }
@@ -332,7 +343,109 @@ public class StudentService(AppDbContext dbContext) : IStudentService
     private static bool CanAccessBranch(CallerScope caller, Guid targetBranchId) =>
         caller.HasBranchAccess(targetBranchId);
 
-    private static StudentDto MapToDto(Student student) => new()
+    public async Task<(PortalAccountDto? Account, bool NotFound, bool Forbidden, bool Conflict, string? Error)> CreatePortalAccountAsync(
+        CallerScope caller,
+        Guid studentId,
+        CreatePortalAccountDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var student = await dbContext.Students
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+
+        if (student is null)
+        {
+            return (null, true, false, false, null);
+        }
+
+        if (!CanAccessBranch(caller, student.BranchId))
+        {
+            return (null, false, true, false, null);
+        }
+
+        var alreadyLinked = await dbContext.Users
+            .AnyAsync(u => u.StudentId == studentId, cancellationToken);
+        if (alreadyLinked)
+        {
+            return (null, false, false, true, "This student already has a portal account.");
+        }
+
+        var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+        var emailTaken = await dbContext.Users
+            .AnyAsync(u => u.Email.ToLower() == normalizedEmail, cancellationToken);
+        if (emailTaken)
+        {
+            return (null, false, false, true, "A user with this email address already exists.");
+        }
+
+        var portalUser = new User
+        {
+            Id = Guid.NewGuid(),
+            FullName = student.FullName,
+            Email = dto.Email.Trim(),
+            PhoneNumber = student.ParentPhone,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+            Role = UserRoles.Student,
+            BranchId = student.BranchId,
+            StudentId = student.Id,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        dbContext.Users.Add(portalUser);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return (new PortalAccountDto(student.Id, portalUser.Email), false, false, false, null);
+    }
+
+    public async Task<(PortalAccountDto? Account, bool NotFound, bool Forbidden, bool Conflict, string? Error)> UpdatePortalAccountAsync(
+        CallerScope caller,
+        Guid studentId,
+        UpdatePortalAccountDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var student = await dbContext.Students
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+
+        if (student is null)
+        {
+            return (null, true, false, false, null);
+        }
+
+        if (!CanAccessBranch(caller, student.BranchId))
+        {
+            return (null, false, true, false, null);
+        }
+
+        var portalUser = await dbContext.Users
+            .FirstOrDefaultAsync(u => u.StudentId == studentId, cancellationToken);
+
+        if (portalUser is null)
+        {
+            return (null, false, false, false, "This student does not have a portal account yet.");
+        }
+
+        var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+        var emailTaken = await dbContext.Users
+            .AnyAsync(u => u.Id != portalUser.Id && u.Email.ToLower() == normalizedEmail, cancellationToken);
+        if (emailTaken)
+        {
+            return (null, false, false, true, "A user with this email address already exists.");
+        }
+
+        portalUser.Email = dto.Email.Trim();
+        if (!string.IsNullOrWhiteSpace(dto.Password))
+        {
+            portalUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return (new PortalAccountDto(student.Id, portalUser.Email), false, false, false, null);
+    }
+
+    private static StudentDto MapToDto(Student student, string? portalEmail = null) => new()
     {
         Id = student.Id,
         DojoIdCode = student.DojoIdCode,
@@ -350,6 +463,8 @@ public class StudentService(AppDbContext dbContext) : IStudentService
         MedicalNotes = student.MedicalNotes,
         PhotoUrl = student.PhotoUrl,
         IsActive = student.IsActive,
-        JoinedDate = student.JoinedDate
+        JoinedDate = student.JoinedDate,
+        HasPortalAccount = portalEmail is not null,
+        PortalEmail = portalEmail
     };
 }

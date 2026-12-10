@@ -8,6 +8,7 @@ public static class UserRoles
     public const string ChiefInstructor = "ChiefInstructor";
     public const string BranchInstructor = "BranchInstructor";
     public const string Judge = "Judge";
+    public const string Student = "Student";
     public const string StudentParent = "StudentParent";
 }
 
@@ -24,6 +25,8 @@ public class User
     public string Role { get; set; } = UserRoles.BranchInstructor;
     public Guid? BranchId { get; set; }
     public Branch? Branch { get; set; }
+    public Guid? StudentId { get; set; }
+    public Student? Student { get; set; }
     public ICollection<InstructorAssignment> InstructorAssignments { get; set; } = [];
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

@@ -7,6 +7,8 @@ import {
   Building2,
   CalendarCheck,
   CreditCard,
+  Megaphone,
+  Pin,
   ShieldCheck,
   Trophy,
   UserCog,
@@ -28,10 +30,25 @@ export default function DashboardPage() {
   const canManageTournaments = user && TOURNAMENT_EDITOR_ROLES.includes(user.role);
 
   const [alertCount, setAlertCount] = useState(0);
+  const [recentNotices, setRecentNotices] = useState([]);
 
   useEffect(() => {
-    if (!isStaff) return;
     let active = true;
+
+    api
+      .get('/api/notices')
+      .then(({ data }) => {
+        if (active && Array.isArray(data)) {
+          setRecentNotices(data.slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
+    if (!isStaff) {
+      return () => {
+        active = false;
+      };
+    }
 
     async function loadAlertCount() {
       try {
@@ -204,6 +221,52 @@ export default function DashboardPage() {
             </Link>
           </div>
         )}
+
+        <div className="bg-dojo-surface border border-dojo-border rounded-lg p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 text-dojo-brass">
+                <Megaphone className="w-5 h-5 shrink-0" />
+                <h3 className="text-base font-semibold text-dojo-text">
+                  Academy Notice Board
+                </h3>
+              </div>
+              <span className="px-2 py-0.5 rounded border border-dojo-border bg-dojo-elevated text-[11px] font-mono tabular-nums text-dojo-muted">
+                {recentNotices.length} Latest
+              </span>
+            </div>
+
+            {recentNotices.length === 0 ? (
+              <p className="text-sm text-dojo-muted">
+                No notices posted yet. Share grading dates, holidays, or tournament circulars.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {recentNotices.map((n) => (
+                  <li
+                    key={n.id}
+                    className="p-2.5 rounded-md bg-dojo-elevated border border-dojo-border flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0 flex items-center gap-2">
+                      {n.isPinned && <Pin className="w-3.5 h-3.5 text-dojo-brass shrink-0" />}
+                      <span className="text-xs font-medium text-dojo-text truncate">{n.title}</span>
+                    </div>
+                    <span className="px-1.5 py-0.5 rounded border border-dojo-border bg-dojo-bg text-[10px] font-mono text-dojo-brass shrink-0">
+                      {n.category}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <Link
+            to="/notices"
+            className="min-h-11 px-4 inline-flex items-center justify-between rounded-md bg-dojo-elevated border border-dojo-border text-sm font-medium text-dojo-text hover:border-dojo-brass transition-colors"
+          >
+            <span>Open Notice Board</span>
+            <ArrowRight className="w-4 h-4 text-dojo-brass" />
+          </Link>
+        </div>
 
         {isAdmin && (
           <>

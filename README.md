@@ -48,6 +48,8 @@ SenseiDesk/
 │       │   ├── BranchesController.cs
 │       │   ├── FeesController.cs
 │       │   ├── GradingController.cs
+│       │   ├── NoticesController.cs
+│       │   ├── PortalController.cs
 │       │   ├── StudentsController.cs
 │       │   ├── TournamentsController.cs
 │       │   └── UsersController.cs
@@ -69,6 +71,8 @@ SenseiDesk/
 │       │   ├── Branches/
 │       │   ├── Fees/
 │       │   ├── Grading/
+│       │   ├── Notices/
+│       │   ├── Portal/
 │       │   ├── Students/
 │       │   ├── Tournaments/
 │       │   └── Users/
@@ -83,6 +87,8 @@ SenseiDesk/
 │       │   ├── IAttendanceService.cs / AttendanceService.cs
 │       │   ├── IAuthService.cs / AuthService.cs
 │       │   ├── IBranchService.cs / BranchService.cs
+│       │   ├── INoticeService.cs / NoticeService.cs
+│       │   ├── IPortalService.cs / PortalService.cs
 │       │   ├── IStudentService.cs / StudentService.cs
 │       │   ├── ITournamentService.cs / TournamentService.cs
 │       │   ├── IUserService.cs / UserService.cs
@@ -99,7 +105,8 @@ SenseiDesk/
     │   │   ├── BeltFeeCalculator.jsx
     │   │   ├── DojoIdCardModal.jsx
     │   │   ├── Layout.jsx
-    │   │   └── ProtectedRoute.jsx
+    │   │   ├── ProtectedRoute.jsx
+    │   │   └── StudentAlertsBanner.jsx
     │   ├── context/
     │   ├── hooks/
     │   ├── pages/
@@ -111,13 +118,21 @@ SenseiDesk/
     │   │   ├── KataScoreboardPage.jsx
     │   │   ├── KumiteScoreboardPage.jsx
     │   │   ├── LoginPage.jsx
+    │   │   ├── NoticesPage.jsx
     │   │   ├── StaffPage.jsx
+    │   │   ├── StudentPortalPage.jsx
     │   │   ├── StudentsPage.jsx
     │   │   └── TournamentsPage.jsx
     │   └── utils/
+    │       ├── browserNotifications.js
+    │       ├── studentAlerts.js
     │       └── validation.js
     ├── public/
-    │   └── favicon.svg
+    │   ├── favicon.svg
+    │   ├── manifest.webmanifest
+    │   ├── pwa-192.png
+    │   ├── pwa-512.png
+    │   └── sw.js
     ├── .env.example
     ├── index.html
     ├── package.json
@@ -180,12 +195,19 @@ SenseiDesk/
   * Implemented `KataScoreboardPage` (`/tournaments/kata/:divisionId` and public standalone `/scoreboard/kata`) with a 5-judge mobile row, two-digit auto-decimal UX (`75 → 7.5`, `100 → 10.0`), Technical (70%) / Athletic (30%) split, SVG progress ring, automatic full-screen score stage on 5th entry, and live SignalR Division Leaderboard, plus quick public links on `LoginPage` and Back navigation buttons.
 * **Pending in Slice 5:** xUnit tests for `WkfScoringService` and `TournamentService`.
 
-### Upcoming Slices
-* **Slice 6:** Parent/Student Portal, Announcements Notice Board, and Audit Logs.
+### Slice 6: Parent/Student Portal, Academy Notice Board & PWA — Completed (Backend & Frontend)
+* **Entities & Migration:** Added nullable `User.StudentId` FK (with unique filtered index `"StudentId" IS NOT NULL`) and `Notice` (`General`, `Exam`, `Tournament`, `Holiday`; nullable `BranchId` for Academy-Wide vs branch-scoped; `IsPinned`) via migration `20261210032919_AddStudentPortalAndNotices` applied to `senseidesk_dev`.
+* **Portal Account Provisioning & JWT Claims:** Updated `AuthService` to emit `studentId` and linked `branchId` claims for `Student` logins; added `POST` & `PUT /api/students/{id}/portal-account` (`StudentsPage` **Portal** / **Edit Login** modal) and exposed `HasPortalAccount` / `PortalEmail` in `StudentDto`.
+* **Self-Service Portal & Ownership Security:** Implemented `PortalController` (`GET /api/portal/dashboard`) resolving the student strictly from JWT `studentId`, and enabled `Student` ownership-checked downloads (`CallerScope.HasStudentAccess`) on `GET /api/students/{id}/qr`, `GET /api/fees/{id}/receipt`, and `GET /api/grading/results/{resultId}/certificate` (`403 Forbidden` on other students' records).
+* **Frontend Portal, Notices, Alerts & PWA (Slice 6B):**
+  * Implemented `StudentPortalPage` (`/portal`) with simplified student navigation (`My Portal`, `Notices`) and 4 tabs (**Overview & Dojo ID** with progress bars & `DojoIdCardModal`, **Belt Syllabus** with `react-markdown` + `remark-gfm` tables, **Attendance History**, and **Fees & Certificates**).
+  * Implemented `NoticesPage` (`/notices`) and Staff Dashboard **Academy Notice Board** widget with dynamic auto-clearing student alerts (**Consecutive Absences**, **Overdue/Pending Fees**, **Belt Grading Eligibility**).
+  * Added **PWA Home Screen installation** (`manifest.webmanifest`, `pwa-192.png`, `pwa-512.png`, `sw.js`) and in-app Chrome browser notifications (`browserNotifications.js`).
+* **Pending in Slice 6:** xUnit tests for `PortalService` and `NoticeService`, plus optional Audit Logs.
 
 ---
 
-## Implemented API Endpoints (Slices 1, 2, 2.5, 3, 4 & 5)
+## Implemented API Endpoints (Slices 1–6)
 
 | Method | Route | Access | Description |
 | :--- | :--- | :--- | :--- |
@@ -199,10 +221,12 @@ SenseiDesk/
 | `DELETE` | `/api/branches/{id}` | `ChiefInstructor`, `Admin` | Soft-deletes a branch (`IsActive = false`). |
 | `GET` | `/api/students` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Lists students (filterable by `branchId`, `beltRankId`, `search`, `isActive`; branch-scoped). |
 | `GET` | `/api/students/{id}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Retrieves a single student by ID (branch-scoped). |
-| `GET` | `/api/students/{id}/qr` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Returns a PNG QR code encoding the student's `DojoIdCode`. |
+| `GET` | `/api/students/{id}/qr` | `ChiefInstructor`, `Admin`, `BranchInstructor`, `Student` (own) | Returns a PNG QR code encoding the student's `DojoIdCode`. |
 | `POST` | `/api/students` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Enrolls a student and auto-generates `DojoIdCode`. |
 | `PUT` | `/api/students/{id}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Updates student profile details (branch-scoped). |
 | `PATCH` | `/api/students/{id}/status` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Soft-deactivates or reactivates a student. |
+| `POST` | `/api/students/{id}/portal-account` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Creates a `Student` portal login linked to the student record. |
+| `PUT` | `/api/students/{id}/portal-account` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Updates a student's portal login email and optionally resets password. |
 | `GET` | `/api/attendance` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Returns active branch students and their status for a given date. |
 | `POST` | `/api/attendance/bulk` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Upserts daily attendance statuses (`Present`, `Absent`, `Late`) in a transaction. |
 | `GET` | `/api/attendance/absentee-alerts` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Lists active students with `>= threshold` consecutive absences and parent phone numbers. |
@@ -218,7 +242,7 @@ SenseiDesk/
 | `POST` | `/api/grading/exams` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Creates a new belt grading exam session. |
 | `GET` | `/api/grading/exams/{examId}/results` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Lists evaluated student results for an exam. |
 | `POST` | `/api/grading/exams/{examId}/evaluate` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Upserts Kihon/Kata/Kumite/Fitness scores and auto-promotes on pass. |
-| `GET` | `/api/grading/results/{resultId}/certificate` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Downloads the QuestPDF A4 landscape SIMAA promotion certificate. |
+| `GET` | `/api/grading/results/{resultId}/certificate` | `ChiefInstructor`, `Admin`, `BranchInstructor`, `Student` (own) | Downloads the QuestPDF A4 landscape SIMAA promotion certificate. |
 | `DELETE` | `/api/grading/exams/{examId}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Deletes an exam, its results/certificates, and reverts promotions. |
 | `DELETE` | `/api/grading/results/{resultId}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Deletes a grading result/certificate and reverts promotion if passed. |
 | `GET` | `/api/fees` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Lists fee records (filterable by `branchId`, `billingMonth`, `feeType`, `status`, `search`; branch-scoped). |
@@ -227,7 +251,7 @@ SenseiDesk/
 | `POST` | `/api/fees` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Creates a custom fee record (`Monthly`, `Admission`, `BeltExam`, `Tournament`, `Other`). |
 | `PUT` | `/api/fees/{id}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Updates amount, due date, or remarks on an unpaid fee record. |
 | `PATCH` | `/api/fees/{id}/pay` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Marks a fee as `Paid` (`Cash` or `UPI`) in a transaction and issues a receipt number. |
-| `GET` | `/api/fees/{id}/receipt` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Downloads the SIMAA receipt as PDF (`?format=pdf`) or 300-DPI PNG (`?format=png`). |
+| `GET` | `/api/fees/{id}/receipt` | `ChiefInstructor`, `Admin`, `BranchInstructor`, `Student` (own) | Downloads the SIMAA receipt as PDF (`?format=pdf`) or 300-DPI PNG (`?format=png`). |
 | `DELETE` | `/api/fees/{id}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Deletes a fee record (branch-scoped). |
 | `GET` | `/api/tournaments` | Authenticated | Lists all tournaments ordered by date. |
 | `GET` | `/api/tournaments/{id}` | Authenticated | Retrieves tournament details and division summaries. |
@@ -246,6 +270,10 @@ SenseiDesk/
 | `POST` | `/api/kata/{performanceId}/score` | `ChiefInstructor`, `Judge` | Computes 5-judge WKF Kata score, updates ranking, and broadcasts `KataLeaderboardUpdated`. |
 | `GET` | `/api/kumite/{matchId}` | Public (`[AllowAnonymous]`) | Retrieves live Kumite match state for controllers and projector displays. |
 | `POST` | `/api/kumite/{matchId}/action` | `ChiefInstructor`, `Judge` | Persists Kumite action (`Score`, `Senshu`, `Penalty`, `Timer*`, `Finish`, `ResetAll`) and broadcasts `KumiteStateUpdated`. |
+| `GET` | `/api/portal/dashboard` | `Student` | Returns the student's profile, next-belt eligibility, syllabus, attendance, fees, and passed certificates. |
+| `GET` | `/api/notices` | Authenticated | Lists Academy-Wide and branch-scoped notices (`IsPinned DESC, CreatedAt DESC`). |
+| `POST` | `/api/notices` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Publishes an Academy-Wide (`ChiefInstructor`/`Admin`) or branch-scoped notice. |
+| `DELETE` | `/api/notices/{id}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Deletes a notice (branch-scoped for `BranchInstructor`). |
 
 ---
 

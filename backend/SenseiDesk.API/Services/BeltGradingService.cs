@@ -407,7 +407,7 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
             return (null, null, true, false, null);
         }
 
-        if (!caller.HasBranchAccess(result.Student.BranchId))
+        if (!caller.HasStudentAccess(result.StudentId, result.Student.BranchId))
         {
             return (null, null, false, true, null);
         }

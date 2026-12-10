@@ -18,6 +18,8 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
         var user = await dbContext.Users
             .AsNoTracking()
             .Include(u => u.Branch)
+            .Include(u => u.Student)
+                .ThenInclude(s => s!.Branch)
             .Include(u => u.InstructorAssignments)
                 .ThenInclude(a => a.Branch)
             .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail && u.IsActive, cancellationToken);
@@ -43,6 +45,8 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
         var user = await dbContext.Users
             .AsNoTracking()
             .Include(u => u.Branch)
+            .Include(u => u.Student)
+                .ThenInclude(s => s!.Branch)
             .Include(u => u.InstructorAssignments)
                 .ThenInclude(a => a.Branch)
             .FirstOrDefaultAsync(u => u.Id == userId && u.IsActive, cancellationToken);
@@ -82,6 +86,11 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
             claims.Add(new Claim("branchId", branch.Id.ToString()));
         }
 
+        if (user.StudentId.HasValue)
+        {
+            claims.Add(new Claim("studentId", user.StudentId.Value.ToString()));
+        }
+
         var token = new JwtSecurityToken(
             issuer: issuer,
             audience: audience,
@@ -102,6 +111,11 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
         if (branches.Count == 0 && user.BranchId.HasValue && user.Branch is not null)
         {
             branches.Add(new AssignedBranchDto { Id = user.BranchId.Value, Name = user.Branch.Name });
+        }
+
+        if (user.Student is not null)
+        {
+            branches.Add(new AssignedBranchDto { Id = user.Student.BranchId, Name = user.Student.Branch.Name });
         }
 
         return branches

@@ -403,7 +403,7 @@ public class FeeService(AppDbContext dbContext) : IFeeService
             return (null, null, null, true, false, null);
         }
 
-        if (!caller.HasBranchAccess(fee.BranchId))
+        if (!caller.HasStudentAccess(fee.StudentId, fee.BranchId))
         {
             return (null, null, null, false, true, null);
         }

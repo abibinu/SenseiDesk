@@ -8,10 +8,11 @@ namespace SenseiDesk.API.Controllers;
 
 [ApiController]
 [Route("api/students")]
-[Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+[Authorize]
 public class StudentsController(IStudentService studentService, ICallerScopeService callerScopeService) : ControllerBase
 {
     [HttpGet]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(IReadOnlyList<StudentDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetAll(
@@ -39,6 +40,7 @@ public class StudentsController(IStudentService studentService, ICallerScopeServ
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(StudentDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -64,6 +66,7 @@ public class StudentsController(IStudentService studentService, ICallerScopeServ
     }
 
     [HttpGet("{id:guid}/qr")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor},{UserRoles.Student}")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -89,6 +92,7 @@ public class StudentsController(IStudentService studentService, ICallerScopeServ
     }
 
     [HttpPost]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(StudentDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -117,6 +121,7 @@ public class StudentsController(IStudentService studentService, ICallerScopeServ
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(StudentDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -152,6 +157,7 @@ public class StudentsController(IStudentService studentService, ICallerScopeServ
     }
 
     [HttpPatch("{id:guid}/status")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(StudentDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -178,6 +184,102 @@ public class StudentsController(IStudentService studentService, ICallerScopeServ
         }
 
         return Ok(student);
+    }
+
+    [HttpPost("{id:guid}/portal-account")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+    [ProducesResponseType(typeof(PortalAccountDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreatePortalAccount(
+        Guid id,
+        [FromBody] CreatePortalAccountDto request,
+        CancellationToken cancellationToken)
+    {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
+        var (account, notFound, forbidden, conflict, error) = await studentService.CreatePortalAccountAsync(
+            caller,
+            id,
+            request,
+            cancellationToken);
+
+        if (notFound)
+        {
+            return StudentNotFoundProblem(id);
+        }
+
+        if (forbidden)
+        {
+            return ForbiddenBranchProblem();
+        }
+
+        if (conflict)
+        {
+            return Problem(
+                title: "Portal account conflict",
+                detail: error,
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (error is not null || account is null)
+        {
+            return Problem(
+                title: "Invalid portal account request",
+                detail: error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Created($"/api/students/{id}", account);
+    }
+
+    [HttpPut("{id:guid}/portal-account")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+    [ProducesResponseType(typeof(PortalAccountDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdatePortalAccount(
+        Guid id,
+        [FromBody] UpdatePortalAccountDto request,
+        CancellationToken cancellationToken)
+    {
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
+        var (account, notFound, forbidden, conflict, error) = await studentService.UpdatePortalAccountAsync(
+            caller,
+            id,
+            request,
+            cancellationToken);
+
+        if (notFound)
+        {
+            return StudentNotFoundProblem(id);
+        }
+
+        if (forbidden)
+        {
+            return ForbiddenBranchProblem();
+        }
+
+        if (conflict)
+        {
+            return Problem(
+                title: "Portal account conflict",
+                detail: error,
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (error is not null || account is null)
+        {
+            return Problem(
+                title: "Invalid portal account request",
+                detail: error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Ok(account);
     }
 
     private ObjectResult ForbiddenBranchProblem() => Problem(

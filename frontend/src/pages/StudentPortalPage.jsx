@@ -1,0 +1,545 @@
+import { useEffect, useState } from 'react';
+import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import {
+  AlertCircle,
+  Award,
+  BookOpen,
+  CalendarCheck,
+  CheckCircle2,
+  CreditCard,
+  Download,
+  QrCode,
+  User,
+} from 'lucide-react';
+import api from '../api/axios';
+import DojoIdCardModal from '../components/DojoIdCardModal';
+import StudentAlertsBanner from '../components/StudentAlertsBanner';
+import { notifyUnseenItems } from '../utils/browserNotifications';
+import { buildStudentAlerts } from '../utils/studentAlerts';
+
+function formatInr(amount) {
+  return `₹${Number(amount ?? 0).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function triggerBlobDownload(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function feeStatusClass(status) {
+  switch (status) {
+    case 'Paid':
+      return 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400';
+    case 'Overdue':
+      return 'border-dojo-crimson/60 bg-dojo-crimson/15 text-dojo-crimson';
+    default:
+      return 'border-dojo-brass/50 bg-dojo-elevated text-dojo-brass';
+  }
+}
+
+export default function StudentPortalPage() {
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState('overview');
+  const [idCardOpen, setIdCardOpen] = useState(false);
+  const [downloadingKey, setDownloadingKey] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/api/portal/dashboard')
+      .then(({ data }) => {
+        if (!active) return;
+        setDashboard(data);
+        notifyUnseenItems([], buildStudentAlerts(data));
+      })
+      .catch((err) => {
+        if (active) setError(err.response?.data?.detail || 'Failed to load student portal.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleDownloadReceipt(fee, format) {
+    const key = `receipt:${fee.id}:${format}`;
+    setDownloadingKey(key);
+    setError('');
+    try {
+      const response = await api.get(`/api/fees/${fee.id}/receipt`, {
+        params: { format },
+        responseType: 'blob',
+      });
+      const fileName = `SIMAA_Receipt_${fee.receiptNumber || fee.id}.${format}`;
+      triggerBlobDownload(response.data, fileName);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Unable to download receipt.');
+    } finally {
+      setDownloadingKey('');
+    }
+  }
+
+  async function handleDownloadCertificate(promo) {
+    const key = `cert:${promo.resultId}`;
+    setDownloadingKey(key);
+    setError('');
+    try {
+      const response = await api.get(`/api/grading/results/${promo.resultId}/certificate`, {
+        responseType: 'blob',
+      });
+      const fileName = `${promo.certificateNumber || promo.resultId}.pdf`;
+      triggerBlobDownload(response.data, fileName);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Unable to download certificate.');
+    } finally {
+      setDownloadingKey('');
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="bg-dojo-surface border border-dojo-border rounded-lg p-8 text-center text-sm text-dojo-muted">
+        Loading your dojo portal...
+      </div>
+    );
+  }
+
+  if (!dashboard) {
+    return (
+      <div
+        role="alert"
+        className="flex items-start gap-2.5 p-4 rounded-md border border-dojo-crimson bg-dojo-crimson/10 text-sm text-dojo-text"
+      >
+        <AlertCircle className="w-4 h-4 text-dojo-crimson shrink-0 mt-0.5" />
+        <span>{error || 'Student profile could not be loaded.'}</span>
+      </div>
+    );
+  }
+
+  const { profile, eligibility, attendanceSummary, fees, promotions } = dashboard;
+  const alerts = buildStudentAlerts(dashboard);
+  const classPct = eligibility.minClassesRequired
+    ? Math.min(100, Math.round((eligibility.classesAttended / eligibility.minClassesRequired) * 100))
+    : 100;
+  const monthPct = eligibility.minMonthsRequired
+    ? Math.min(100, Math.round((eligibility.monthsCompleted / eligibility.minMonthsRequired) * 100))
+    : 100;
+
+  return (
+    <div className="space-y-6">
+      {/* Top Profile Banner */}
+      <div className="bg-dojo-surface border border-dojo-border rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <span
+            className="w-3.5 h-12 rounded-sm border border-dojo-border shrink-0"
+            style={{ backgroundColor: profile.currentBeltColorHex }}
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-mono text-dojo-brass">{profile.dojoIdCode}</p>
+            <h1 className="text-xl sm:text-2xl font-bold text-dojo-text truncate">
+              {profile.fullName}
+            </h1>
+            <p className="text-xs sm:text-sm text-dojo-muted">
+              {profile.branchName} · Current Belt:{' '}
+              <span className="text-dojo-brass font-medium">{profile.currentBeltName}</span>
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIdCardOpen(true)}
+          className="min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-elevated border border-dojo-brass/60 text-sm font-semibold text-dojo-brass hover:bg-dojo-brass/10 cursor-pointer shrink-0"
+        >
+          <QrCode className="w-4 h-4" />
+          <span>QR Dojo ID Card</span>
+        </button>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 p-3 rounded-md border border-dojo-crimson bg-dojo-crimson/10 text-sm text-dojo-text"
+        >
+          <AlertCircle className="w-4 h-4 text-dojo-crimson shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <StudentAlertsBanner alerts={alerts} />
+
+      {/* 4 Mobile-First Tabs */}
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 border-b border-dojo-border pb-3">
+        {[
+          { id: 'overview', label: 'Overview & Dojo ID', short: 'Overview', icon: User },
+          { id: 'syllabus', label: 'Belt Syllabus', short: 'Syllabus', icon: BookOpen },
+          { id: 'attendance', label: 'Attendance History', short: 'Attendance', icon: CalendarCheck },
+          { id: 'fees', label: 'Fees & Certificates', short: 'Fees & Certs', icon: CreditCard },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={[
+                'min-h-11 px-3 sm:px-4 inline-flex items-center justify-center gap-2 rounded-md border text-xs sm:text-sm font-medium cursor-pointer',
+                active
+                  ? 'bg-dojo-elevated border-dojo-brass text-dojo-brass'
+                  : 'bg-dojo-surface border-dojo-border text-dojo-muted hover:text-dojo-text',
+              ].join(' ')}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">{tab.short}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: OVERVIEW & DOJO ID */}
+      {activeTab === 'overview' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <section className="bg-dojo-surface border border-dojo-border rounded-lg p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-dojo-text">Next Belt Eligibility</h2>
+              {eligibility.nextBeltName ? (
+                <span
+                  className={[
+                    'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded border text-xs font-mono',
+                    eligibility.isEligible
+                      ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400'
+                      : 'border-dojo-border bg-dojo-elevated text-dojo-brass',
+                  ].join(' ')}
+                >
+                  {eligibility.isEligible && <CheckCircle2 className="w-3.5 h-3.5" />}
+                  <span>{eligibility.isEligible ? 'Eligible' : 'In Progress'}</span>
+                </span>
+              ) : null}
+            </div>
+
+            {eligibility.nextBeltName ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="w-3 h-6 rounded-sm border border-dojo-border"
+                    style={{ backgroundColor: eligibility.nextBeltColorHex }}
+                  />
+                  <span className="text-sm font-medium text-dojo-text">
+                    Target Rank: <strong className="text-dojo-brass">{eligibility.nextBeltName}</strong>
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-dojo-muted">Classes Attended</span>
+                    <span className="font-mono tabular-nums text-dojo-text">
+                      {eligibility.classesAttended} / {eligibility.minClassesRequired}
+                    </span>
+                  </div>
+                  <div className="h-2.5 rounded bg-dojo-bg border border-dojo-border overflow-hidden">
+                    <div
+                      className="h-full bg-dojo-brass"
+                      style={{ width: `${classPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-dojo-muted">Months Elapsed</span>
+                    <span className="font-mono tabular-nums text-dojo-text">
+                      {eligibility.monthsCompleted} / {eligibility.minMonthsRequired}
+                    </span>
+                  </div>
+                  <div className="h-2.5 rounded bg-dojo-bg border border-dojo-border overflow-hidden">
+                    <div
+                      className="h-full bg-dojo-crimson"
+                      style={{ width: `${monthPct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-dojo-muted">
+                You are at the highest configured belt rank in the academy.
+              </p>
+            )}
+          </section>
+
+          <section className="bg-dojo-surface border border-dojo-border rounded-lg p-5 space-y-3">
+            <h2 className="text-base font-semibold text-dojo-text">Student Details</h2>
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="text-xs text-dojo-muted">Dojo ID</dt>
+                <dd className="font-mono tabular-nums text-dojo-brass mt-0.5">{profile.dojoIdCode}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-dojo-muted">Branch</dt>
+                <dd className="text-dojo-text mt-0.5">{profile.branchName}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-dojo-muted">Joined Date</dt>
+                <dd className="font-mono tabular-nums text-dojo-text mt-0.5">{profile.joinedDate}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-dojo-muted">Last Promotion</dt>
+                <dd className="font-mono tabular-nums text-dojo-text mt-0.5">
+                  {profile.lastBeltPromotionDate || 'Initial Rank'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-dojo-muted">Parent Phone</dt>
+                <dd className="font-mono tabular-nums text-dojo-text mt-0.5">
+                  {profile.parentPhone || '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-dojo-muted">Emergency Contact</dt>
+                <dd className="font-mono tabular-nums text-dojo-text mt-0.5">
+                  {profile.emergencyContact || '—'}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      )}
+
+      {/* TAB 2: BELT SYLLABUS */}
+      {activeTab === 'syllabus' && (
+        <section className="bg-dojo-surface border border-dojo-border rounded-lg p-5 space-y-4">
+          <div className="border-b border-dojo-border pb-3">
+            <h2 className="text-base font-semibold text-dojo-text">
+              {eligibility.nextBeltName
+                ? `${eligibility.nextBeltName} Grading Syllabus`
+                : `${profile.currentBeltName} Syllabus`}
+            </h2>
+            <p className="text-xs text-dojo-muted mt-0.5">
+              Required Kihon, Kata, and Kumite techniques for your next grading examination.
+            </p>
+          </div>
+
+          {eligibility.syllabusMarkdown ? (
+            <div className="overflow-x-auto space-y-3 text-sm text-dojo-text leading-relaxed [&_h1]:text-lg [&_h1]:font-bold [&_h1]:text-dojo-brass [&_h2]:text-base [&_h2]:font-bold [&_h2]:text-dojo-brass [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-dojo-brass [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_strong]:text-dojo-brass [&_table]:w-full [&_table]:border-collapse [&_table]:border [&_table]:border-dojo-border [&_table]:text-xs [&_table]:sm:text-sm [&_thead]:bg-dojo-elevated [&_th]:border [&_th]:border-dojo-border [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold [&_th]:text-dojo-brass [&_td]:border [&_td]:border-dojo-border [&_td]:px-3 [&_td]:py-2 [&_td]:align-top">
+              <Markdown remarkPlugins={[remarkGfm]}>{eligibility.syllabusMarkdown}</Markdown>
+            </div>
+          ) : (
+            <p className="text-sm text-dojo-muted">
+              No syllabus details have been published for this belt rank yet.
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* TAB 3: ATTENDANCE HISTORY */}
+      {activeTab === 'attendance' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg p-4">
+              <p className="text-xs text-dojo-muted">Present</p>
+              <p className="text-2xl font-mono tabular-nums font-bold text-emerald-400 mt-1">
+                {attendanceSummary.presentCount}
+              </p>
+            </div>
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg p-4">
+              <p className="text-xs text-dojo-muted">Late</p>
+              <p className="text-2xl font-mono tabular-nums font-bold text-dojo-brass mt-1">
+                {attendanceSummary.lateCount}
+              </p>
+            </div>
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg p-4">
+              <p className="text-xs text-dojo-muted">Absent</p>
+              <p className="text-2xl font-mono tabular-nums font-bold text-dojo-crimson mt-1">
+                {attendanceSummary.absentCount}
+              </p>
+            </div>
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg p-4">
+              <p className="text-xs text-dojo-muted">Attendance Rate</p>
+              <p className="text-2xl font-mono tabular-nums font-bold text-dojo-text mt-1">
+                {attendanceSummary.attendanceRatePercent}%
+              </p>
+            </div>
+          </div>
+
+          <section className="bg-dojo-surface border border-dojo-border rounded-lg overflow-hidden">
+            <div className="px-4 py-3 border-b border-dojo-border">
+              <h2 className="text-sm font-semibold text-dojo-text">Recent Class Log</h2>
+            </div>
+            {attendanceSummary.recentRecords.length === 0 ? (
+              <p className="p-4 text-sm text-dojo-muted">No attendance records yet.</p>
+            ) : (
+              <div className="divide-y divide-dojo-border">
+                {attendanceSummary.recentRecords.map((rec) => (
+                  <div key={rec.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                    <span className="font-mono tabular-nums text-sm text-dojo-text">
+                      {rec.attendanceDate}
+                    </span>
+                    <span
+                      className={[
+                        'px-2.5 py-0.5 rounded border text-xs font-mono',
+                        rec.status === 'Present'
+                          ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400'
+                          : rec.status === 'Late'
+                          ? 'border-dojo-brass/50 bg-dojo-elevated text-dojo-brass'
+                          : 'border-dojo-crimson/50 bg-dojo-crimson/10 text-dojo-crimson',
+                      ].join(' ')}
+                    >
+                      {rec.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 4: FEES & CERTIFICATES */}
+      {activeTab === 'fees' && (
+        <div className="space-y-5">
+          {/* Fees */}
+          <section className="bg-dojo-surface border border-dojo-border rounded-lg overflow-hidden">
+            <div className="px-4 py-3 border-b border-dojo-border">
+              <h2 className="text-sm font-semibold text-dojo-text">Fee Records &amp; Receipts</h2>
+            </div>
+            {fees.length === 0 ? (
+              <p className="p-4 text-sm text-dojo-muted">No fee records found.</p>
+            ) : (
+              <div className="divide-y divide-dojo-border">
+                {fees.map((fee) => (
+                  <div
+                    key={fee.id}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-dojo-text">{fee.feeType}</span>
+                        {fee.billingMonth && (
+                          <span className="text-xs font-mono tabular-nums text-dojo-muted">
+                            ({fee.billingMonth})
+                          </span>
+                        )}
+                        <span
+                          className={[
+                            'px-2 py-0.5 rounded border text-xs font-mono',
+                            feeStatusClass(fee.status),
+                          ].join(' ')}
+                        >
+                          {fee.status}
+                        </span>
+                      </div>
+                      <p className="text-xs font-mono tabular-nums text-dojo-muted">
+                        <span className="text-dojo-text font-semibold">{formatInr(fee.amount)}</span> ·
+                        Due: {fee.dueDate}
+                        {fee.receiptNumber ? ` · ${fee.receiptNumber}` : ''}
+                      </p>
+                    </div>
+
+                    {fee.status === 'Paid' && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={downloadingKey === `receipt:${fee.id}:pdf`}
+                          onClick={() => handleDownloadReceipt(fee, 'pdf')}
+                          className="min-h-11 px-3 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-brass/60 text-xs font-medium text-dojo-brass hover:bg-dojo-brass/10 cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>{downloadingKey === `receipt:${fee.id}:pdf` ? '...' : 'PDF'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={downloadingKey === `receipt:${fee.id}:png`}
+                          onClick={() => handleDownloadReceipt(fee, 'png')}
+                          className="min-h-11 px-3 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-text hover:border-dojo-brass cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>{downloadingKey === `receipt:${fee.id}:png` ? '...' : 'PNG'}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Certificates */}
+          <section className="bg-dojo-surface border border-dojo-border rounded-lg overflow-hidden">
+            <div className="px-4 py-3 border-b border-dojo-border">
+              <h2 className="text-sm font-semibold text-dojo-text">Belt Promotion Certificates</h2>
+            </div>
+            {promotions.length === 0 ? (
+              <p className="p-4 text-sm text-dojo-muted">
+                No passed belt grading certificates yet.
+              </p>
+            ) : (
+              <div className="divide-y divide-dojo-border">
+                {promotions.map((promo) => (
+                  <div
+                    key={promo.resultId}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="w-3 h-9 rounded-sm border border-dojo-border shrink-0"
+                        style={{ backgroundColor: promo.promotedBeltColorHex }}
+                      />
+                      <div>
+                        <p className="text-sm font-semibold text-dojo-text flex items-center gap-1.5">
+                          <Award className="w-4 h-4 text-dojo-brass shrink-0" />
+                          <span>{promo.promotedBeltName}</span>
+                        </p>
+                        <p className="text-xs font-mono tabular-nums text-dojo-muted">
+                          {promo.examTitle} · {promo.examDate}
+                          {promo.certificateNumber ? ` · ${promo.certificateNumber}` : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={downloadingKey === `cert:${promo.resultId}`}
+                      onClick={() => handleDownloadCertificate(promo)}
+                      className="min-h-11 px-3.5 inline-flex items-center justify-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-brass/60 text-xs font-semibold text-dojo-brass hover:bg-dojo-brass/10 cursor-pointer shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>
+                        {downloadingKey === `cert:${promo.resultId}`
+                          ? 'Downloading...'
+                          : 'Download Certificate'}
+                      </span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* QR Dojo ID Modal */}
+      {idCardOpen && (
+        <DojoIdCardModal
+          student={profile}
+          onClose={() => setIdCardOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

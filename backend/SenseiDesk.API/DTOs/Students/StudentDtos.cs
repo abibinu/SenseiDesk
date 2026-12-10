@@ -21,7 +21,29 @@ public class StudentDto
     public string? PhotoUrl { get; set; }
     public bool IsActive { get; set; }
     public DateOnly JoinedDate { get; set; }
+    public bool HasPortalAccount { get; set; }
+    public string? PortalEmail { get; set; }
 }
+
+public class CreatePortalAccountDto
+{
+    [Required, EmailAddress, MaxLength(150)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required, MinLength(6), MaxLength(100)]
+    public string Password { get; set; } = string.Empty;
+}
+
+public class UpdatePortalAccountDto
+{
+    [Required, EmailAddress, MaxLength(150)]
+    public string Email { get; set; } = string.Empty;
+
+    [MinLength(6), MaxLength(100)]
+    public string? Password { get; set; }
+}
+
+public record PortalAccountDto(Guid StudentId, string Email);
 
 public class CreateStudentDto
 {
