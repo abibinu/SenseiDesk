@@ -4,11 +4,13 @@ import {
   AlertTriangle,
   CalendarCheck,
   CheckCircle2,
+  MessageCircle,
   Phone,
   Save,
 } from 'lucide-react';
 import api from '../api/axios';
 import { useAuth } from '../hooks/useAuth';
+import { absenteeAlertTemplate, dispatchWhatsAppNotification } from '../utils/whatsapp';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 const STATUS_OPTIONS = ['Present', 'Absent', 'Late'];
@@ -455,13 +457,41 @@ export default function AttendancePage() {
                 </p>
               </div>
 
-              <a
-                href={`tel:${alert.parentPhone}`}
-                className="min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-elevated border border-dojo-brass/60 text-sm font-mono text-dojo-brass hover:bg-dojo-brass/10 transition-colors shrink-0"
-              >
-                <Phone className="w-4 h-4 shrink-0" />
-                <span>Call {alert.parentPhone}</span>
-              </a>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={!alert.parentPhone}
+                  title={
+                    alert.parentPhone
+                      ? `Send WhatsApp alert to ${alert.parentPhone}`
+                      : 'No parent phone number saved'
+                  }
+                  onClick={() =>
+                    dispatchWhatsAppNotification(api, {
+                      studentId: alert.studentId,
+                      phone: alert.parentPhone,
+                      category: 'AbsenteeAlert',
+                      message: absenteeAlertTemplate(
+                        alert.fullName,
+                        alert.consecutiveAbsences,
+                        alert.branchName
+                      ),
+                    })
+                  }
+                  className="min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-elevated border border-emerald-500/60 text-sm font-medium text-emerald-400 hover:bg-emerald-500/10 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" />
+                  <span>WhatsApp</span>
+                </button>
+
+                <a
+                  href={`tel:${alert.parentPhone}`}
+                  className="min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-elevated border border-dojo-brass/60 text-sm font-mono text-dojo-brass hover:bg-dojo-brass/10 transition-colors shrink-0"
+                >
+                  <Phone className="w-4 h-4 shrink-0" />
+                  <span>Call {alert.parentPhone}</span>
+                </a>
+              </div>
             </div>
           ))}
         </div>

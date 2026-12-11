@@ -23,6 +23,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<KataPerformance> KataPerformances => Set<KataPerformance>();
     public DbSet<KumiteMatch> KumiteMatches => Set<KumiteMatch>();
     public DbSet<Notice> Notices => Set<Notice>();
+    public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
+    public DbSet<PushSubscriptionRecord> PushSubscriptions => Set<PushSubscriptionRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

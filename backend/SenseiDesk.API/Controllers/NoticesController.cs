@@ -9,7 +9,10 @@ namespace SenseiDesk.API.Controllers;
 [ApiController]
 [Route("api/notices")]
 [Authorize]
-public class NoticesController(INoticeService noticeService, ICallerScopeService callerScopeService) : ControllerBase
+public class NoticesController(
+    INoticeService noticeService,
+    IWebPushService webPushService,
+    ICallerScopeService callerScopeService) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<NoticeDto>), StatusCodes.Status200OK)]
@@ -49,6 +52,13 @@ public class NoticesController(INoticeService noticeService, ICallerScopeService
                 detail: error,
                 statusCode: StatusCodes.Status400BadRequest);
         }
+
+        await webPushService.SendNoticeBroadcastAsync(
+            notice.BranchId,
+            $"New Notice ({notice.Category}): {notice.Title}",
+            notice.Content.Length > 140 ? $"{notice.Content[..140]}..." : notice.Content,
+            "/notices",
+            cancellationToken);
 
         return Created($"/api/notices/{notice.Id}", notice);
     }

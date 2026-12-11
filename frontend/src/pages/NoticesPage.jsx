@@ -4,8 +4,11 @@ import {
   Bell,
   CheckCircle2,
   Megaphone,
+  MessageCircle,
   Pin,
+  Play,
   Plus,
+  RefreshCw,
   Trash2,
   X,
 } from 'lucide-react';
@@ -18,10 +21,14 @@ import {
   requestNotificationPermission,
 } from '../utils/browserNotifications';
 import { buildStudentAlerts } from '../utils/studentAlerts';
+import { isWebPushSupported, subscribeToWebPush } from '../utils/webPush';
 
 const CATEGORIES = ['General', 'Exam', 'Tournament', 'Holiday'];
+const LOG_CATEGORIES = ['AbsenteeAlert', 'FeeReminder', 'FeeReceipt', 'BeltExam', 'Notice', 'Custom'];
+const LOG_CHANNELS = ['WhatsApp', 'Email', 'WebPush'];
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 const POSTER_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor'];
+const LOG_VIEWER_ROLES = ['ChiefInstructor', 'BranchInstructor'];
 
 function categoryBadgeClass(category) {
   switch (category) {
@@ -46,19 +53,37 @@ function formatDateTime(iso) {
   });
 }
 
+function formatLogTimestamp(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export default function NoticesPage() {
   const { user } = useAuth();
   const isAdmin = user && ADMIN_ROLES.includes(user.role);
   const isStudent = user?.role === 'Student';
   const canPost = user && POSTER_ROLES.includes(user.role);
+  const canViewLogs = user && LOG_VIEWER_ROLES.includes(user.role);
   const assignedBranches = useMemo(
     () => user?.assignedBranches || [],
     [user?.assignedBranches]
   );
 
+  const [activeTab, setActiveTab] = useState('notices');
   const [notices, setNotices] = useState([]);
   const [studentAlerts, setStudentAlerts] = useState([]);
   const [branches, setBranches] = useState([]);
+  const [logs, setLogs] = useState([]);
+  const [logCategoryFilter, setLogCategoryFilter] = useState('');
+  const [logChannelFilter, setLogChannelFilter] = useState('');
+  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [runningReminders, setRunningReminders] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -84,6 +109,45 @@ export default function NoticesPage() {
       setError(err.response?.data?.detail || 'Failed to load notices.');
     }
   }, []);
+
+  const fetchLogs = useCallback(async (categoryOverride, channelOverride) => {
+    if (!canViewLogs) return;
+    setLoadingLogs(true);
+    try {
+      const cat = categoryOverride !== undefined ? categoryOverride : logCategoryFilter;
+      const chan = channelOverride !== undefined ? channelOverride : logChannelFilter;
+      const { data } = await api.get('/api/notifications/logs', {
+        params: {
+          ...(cat ? { category: cat } : {}),
+          ...(chan ? { channel: chan } : {}),
+          limit: 50,
+        },
+      });
+      setLogs(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to load notification log.');
+    } finally {
+      setLoadingLogs(false);
+    }
+  }, [canViewLogs, logCategoryFilter, logChannelFilter]);
+
+  async function handleRunReminders() {
+    if (!isAdmin || runningReminders) return;
+    setRunningReminders(true);
+    setError('');
+    setSuccessMessage('');
+    try {
+      const { data } = await api.post('/api/notifications/run-reminders');
+      setSuccessMessage(
+        `Auto-reminders complete: ${data.emailsSent} email(s) sent, ${data.pushSent} push notification(s) sent, ${data.skipped} skipped (no email/push subscription).`
+      );
+      await fetchLogs();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to run automated reminders.');
+    } finally {
+      setRunningReminders(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -122,12 +186,25 @@ export default function NoticesPage() {
     };
   }, [isAdmin, isStudent, assignedBranches]);
 
+  useEffect(() => {
+    if (isWebPushSupported() && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      subscribeToWebPush(api).catch(() => {});
+    }
+  }, []);
+
   async function handleEnableNotifications() {
     const result = await requestNotificationPermission();
     setNotifPermission(result);
     if (result === 'granted') {
+      if (isWebPushSupported()) {
+        try {
+          await subscribeToWebPush(api);
+        } catch {
+          // Non-fatal fallback to in-app notifications
+        }
+      }
       await notifyUnseenItems(notices, studentAlerts);
-      setSuccessMessage('Browser notifications enabled while SenseiDesk is open.');
+      setSuccessMessage('Push notifications enabled for new notices and alerts.');
     }
   }
 
@@ -271,7 +348,192 @@ export default function NoticesPage() {
 
       {isStudent && <StudentAlertsBanner alerts={studentAlerts} />}
 
-      {loading ? (
+      {canViewLogs && (
+        <div className="flex items-center gap-2 border-b border-dojo-border pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab('notices')}
+            className={[
+              'min-h-11 px-4 rounded-md border text-sm font-medium cursor-pointer',
+              activeTab === 'notices'
+                ? 'bg-dojo-elevated border-dojo-brass text-dojo-brass'
+                : 'bg-dojo-surface border-dojo-border text-dojo-muted hover:text-dojo-text',
+            ].join(' ')}
+          >
+            Notice Board
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('logs');
+              fetchLogs();
+            }}
+            className={[
+              'min-h-11 px-4 inline-flex items-center gap-2 rounded-md border text-sm font-medium cursor-pointer',
+              activeTab === 'logs'
+                ? 'bg-dojo-elevated border-dojo-brass text-dojo-brass'
+                : 'bg-dojo-surface border-dojo-border text-dojo-muted hover:text-dojo-text',
+            ].join(' ')}
+          >
+            <MessageCircle className="w-4 h-4" />
+            <span>Notification Log</span>
+          </button>
+        </div>
+      )}
+
+      {activeTab === 'logs' && canViewLogs ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-dojo-surface border border-dojo-border rounded-lg p-3.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <select
+                aria-label="Filter notification logs by channel"
+                value={logChannelFilter}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setLogChannelFilter(next);
+                  fetchLogs(logCategoryFilter, next);
+                }}
+                className="min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
+              >
+                <option value="">All Channels</option>
+                {LOG_CHANNELS.map((ch) => (
+                  <option key={ch} value={ch}>
+                    {ch}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter notification logs by category"
+                value={logCategoryFilter}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setLogCategoryFilter(next);
+                  fetchLogs(next, logChannelFilter);
+                }}
+                className="min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
+              >
+                <option value="">All Categories</option>
+                {LOG_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && (
+                <button
+                  type="button"
+                  disabled={runningReminders}
+                  onClick={handleRunReminders}
+                  className="min-h-11 px-3.5 inline-flex items-center gap-2 rounded-md bg-dojo-crimson hover:bg-dojo-crimson-hover disabled:opacity-50 text-sm font-semibold text-dojo-text cursor-pointer"
+                >
+                  <Play className="w-4 h-4" />
+                  <span>{runningReminders ? 'Running...' : 'Run Auto-Reminders Now'}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={loadingLogs}
+                onClick={() => fetchLogs()}
+                className="min-h-11 px-3.5 inline-flex items-center gap-2 rounded-md bg-dojo-elevated border border-dojo-border text-sm font-medium text-dojo-text hover:border-dojo-brass cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4 text-dojo-brass" />
+                <span>{loadingLogs ? 'Refreshing...' : 'Refresh'}</span>
+              </button>
+            </div>
+          </div>
+
+          {loadingLogs ? (
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg p-8 text-center text-sm text-dojo-muted">
+              Loading notification logs...
+            </div>
+          ) : logs.length === 0 ? (
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg p-8 text-center text-sm text-dojo-muted">
+              No notifications logged yet.
+            </div>
+          ) : (
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-dojo-border bg-dojo-elevated text-xs font-mono uppercase text-dojo-muted">
+                      <th className="py-3 px-4">Student</th>
+                      <th className="py-3 px-4">Channel</th>
+                      <th className="py-3 px-4">Category</th>
+                      <th className="py-3 px-4">Recipient</th>
+                      <th className="py-3 px-4">Message Preview</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4">Sent By</th>
+                      <th className="py-3 px-4 text-right">Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-dojo-border">
+                    {logs.map((log) => (
+                      <tr key={log.id} className="hover:bg-dojo-elevated/40">
+                        <td className="py-3 px-4">
+                          <div className="font-medium text-dojo-text whitespace-nowrap">
+                            {log.studentName}
+                          </div>
+                          <div className="text-xs font-mono text-dojo-brass whitespace-nowrap">
+                            {log.dojoIdCode} · {log.branchName}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span
+                            className={[
+                              'px-2 py-0.5 rounded border text-xs font-mono',
+                              log.channel === 'Email'
+                                ? 'border-dojo-brass/50 bg-dojo-elevated text-dojo-brass'
+                                : log.channel === 'WebPush'
+                                ? 'border-sky-500/50 bg-sky-500/10 text-sky-400'
+                                : 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400',
+                            ].join(' ')}
+                          >
+                            {log.channel}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded border border-dojo-border bg-dojo-elevated text-xs font-mono text-dojo-brass">
+                            {log.category}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 font-mono tabular-nums text-xs text-dojo-text whitespace-nowrap">
+                          {log.recipientPhone}
+                        </td>
+                        <td className="py-3 px-4 text-xs text-dojo-muted max-w-xs truncate" title={log.messagePreview}>
+                          {log.messagePreview}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span
+                            className={[
+                              'px-2 py-0.5 rounded border text-xs font-mono',
+                              log.status === 'Failed'
+                                ? 'border-dojo-crimson/60 bg-dojo-crimson/15 text-dojo-crimson'
+                                : 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400',
+                            ].join(' ')}
+                          >
+                            {log.status || 'Sent'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-xs text-dojo-text whitespace-nowrap">
+                          {log.sentByName}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums text-xs text-dojo-muted whitespace-nowrap">
+                          {formatLogTimestamp(log.sentAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : loading ? (
         <div className="bg-dojo-surface border border-dojo-border rounded-lg p-8 text-center text-sm text-dojo-muted">
           Loading notices...
         </div>

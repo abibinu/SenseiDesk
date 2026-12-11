@@ -8,6 +8,7 @@ public class FeeRecordDto
     public Guid StudentId { get; set; }
     public string DojoIdCode { get; set; } = string.Empty;
     public string StudentName { get; set; } = string.Empty;
+    public string? ParentPhone { get; set; }
     public Guid BranchId { get; set; }
     public string BranchName { get; set; } = string.Empty;
     public string FeeType { get; set; } = string.Empty;

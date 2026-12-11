@@ -4,6 +4,8 @@ import remarkGfm from 'remark-gfm';
 import {
   AlertCircle,
   Award,
+  Bell,
+  BellOff,
   BookOpen,
   CalendarCheck,
   CheckCircle2,
@@ -17,6 +19,12 @@ import DojoIdCardModal from '../components/DojoIdCardModal';
 import StudentAlertsBanner from '../components/StudentAlertsBanner';
 import { notifyUnseenItems } from '../utils/browserNotifications';
 import { buildStudentAlerts } from '../utils/studentAlerts';
+import {
+  getCurrentPushSubscription,
+  isWebPushSupported,
+  subscribeToWebPush,
+  unsubscribeFromWebPush,
+} from '../utils/webPush';
 
 function formatInr(amount) {
   return `₹${Number(amount ?? 0).toLocaleString('en-IN', {
@@ -54,6 +62,45 @@ export default function StudentPortalPage() {
   const [activeTab, setActiveTab] = useState('overview');
   const [idCardOpen, setIdCardOpen] = useState(false);
   const [downloadingKey, setDownloadingKey] = useState('');
+  const pushSupported = isWebPushSupported();
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+
+  useEffect(() => {
+    if (!pushSupported) return;
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      subscribeToWebPush(api)
+        .then((res) => setPushSubscribed(res.status === 'subscribed'))
+        .catch(() => setPushSubscribed(false));
+      return;
+    }
+    getCurrentPushSubscription()
+      .then((sub) => setPushSubscribed(Boolean(sub)))
+      .catch(() => setPushSubscribed(false));
+  }, [pushSupported]);
+
+  async function handleTogglePush() {
+    if (!pushSupported || pushBusy) return;
+    setPushBusy(true);
+    setError('');
+    try {
+      if (pushSubscribed) {
+        await unsubscribeFromWebPush(api);
+        setPushSubscribed(false);
+      } else {
+        const res = await subscribeToWebPush(api);
+        if (res.status === 'subscribed') {
+          setPushSubscribed(true);
+        } else {
+          setError('Browser notification permission was not granted.');
+        }
+      }
+    } catch (err) {
+      setError(err.response?.data?.detail || err.message || 'Unable to update push notifications.');
+    } finally {
+      setPushBusy(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -161,14 +208,50 @@ export default function StudentPortalPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIdCardOpen(true)}
-          className="min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-elevated border border-dojo-brass/60 text-sm font-semibold text-dojo-brass hover:bg-dojo-brass/10 cursor-pointer shrink-0"
-        >
-          <QrCode className="w-4 h-4" />
-          <span>QR Dojo ID Card</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={!pushSupported || pushBusy || (typeof Notification !== 'undefined' && Notification.permission === 'denied')}
+            title={
+              !pushSupported
+                ? 'Push notifications require HTTPS (or localhost) in a supported browser'
+                : typeof Notification !== 'undefined' && Notification.permission === 'denied'
+                ? 'Notifications are blocked in your browser settings'
+                : pushSubscribed
+                ? 'Click to disable push notifications'
+                : 'Enable background push notifications'
+            }
+            onClick={handleTogglePush}
+            className={[
+              'min-h-11 px-3.5 inline-flex items-center justify-center gap-2 rounded-md border text-sm font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+              pushSubscribed
+                ? 'bg-emerald-500/10 border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/20'
+                : 'bg-dojo-elevated border-dojo-border text-dojo-text hover:border-dojo-brass',
+            ].join(' ')}
+          >
+            {pushSubscribed ? (
+              <Bell className="w-4 h-4 shrink-0" />
+            ) : (
+              <BellOff className="w-4 h-4 shrink-0 text-dojo-muted" />
+            )}
+            <span>
+              {pushBusy
+                ? 'Updating...'
+                : pushSubscribed
+                ? 'Notifications Enabled'
+                : 'Enable Push Notifications'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIdCardOpen(true)}
+            className="min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-elevated border border-dojo-brass/60 text-sm font-semibold text-dojo-brass hover:bg-dojo-brass/10 cursor-pointer shrink-0"
+          >
+            <QrCode className="w-4 h-4" />
+            <span>QR Dojo ID Card</span>
+          </button>
+        </div>
       </div>
 
       {error && (

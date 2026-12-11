@@ -33,6 +33,12 @@ builder.Services.AddScoped<IWkfScoringService, WkfScoringService>();
 builder.Services.AddScoped<ITournamentService, TournamentService>();
 builder.Services.AddScoped<IPortalService, PortalService>();
 builder.Services.AddScoped<INoticeService, NoticeService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddSingleton<VapidRuntimeOptions>();
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+builder.Services.AddScoped<IWebPushService, WebPushService>();
+builder.Services.AddScoped<IReminderDispatcher, ReminderDispatcher>();
+builder.Services.AddHostedService<DailyReminderBackgroundService>();
 builder.Services.AddSignalR();
 
 // JWT Bearer Authentication
@@ -104,6 +110,9 @@ builder.Services.AddOpenApi(options =>
 });
 
 var app = builder.Build();
+
+// Ensure VAPID keys are initialized (or logged once in dev) on startup
+app.Services.GetRequiredService<VapidRuntimeOptions>();
 
 app.UseExceptionHandler();
 

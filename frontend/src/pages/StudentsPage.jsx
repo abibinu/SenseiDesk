@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   KeyRound,
+  MessageCircle,
   Pencil,
   Phone,
   Plus,
@@ -16,6 +17,7 @@ import api from '../api/axios';
 import { useAuth } from '../hooks/useAuth';
 import DojoIdCardModal from '../components/DojoIdCardModal';
 import { isValidPhoneNumber } from '../utils/validation';
+import { dispatchWhatsAppNotification } from '../utils/whatsapp';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 
@@ -67,6 +69,8 @@ export default function StudentsPage() {
   const [portalForm, setPortalForm] = useState({ email: '', password: '' });
   const [portalError, setPortalError] = useState('');
   const [savingPortal, setSavingPortal] = useState(false);
+  const [waStudent, setWaStudent] = useState(null);
+  const [waMessage, setWaMessage] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -448,26 +452,26 @@ export default function StudentsPage() {
       ) : (
         <>
           {/* Desktop Table */}
-          <div className="hidden lg:block bg-dojo-surface border border-dojo-border rounded-lg overflow-hidden">
+          <div className="hidden lg:block bg-dojo-surface border border-dojo-border rounded-lg overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-dojo-border bg-dojo-elevated text-xs font-mono uppercase tracking-wider text-dojo-muted">
-                  <th className="py-3 px-4">Dojo ID</th>
-                  <th className="py-3 px-4">Name</th>
-                  <th className="py-3 px-4">Branch</th>
-                  <th className="py-3 px-4">Current Belt</th>
-                  <th className="py-3 px-4">Parent Phone</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-3">Dojo ID</th>
+                  <th className="py-3 px-3">Name</th>
+                  <th className="py-3 px-3">Branch</th>
+                  <th className="py-3 px-3">Current Belt</th>
+                  <th className="py-3 px-3">Parent Phone</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-dojo-border text-sm">
                 {students.map((student) => (
                   <tr key={student.id} className="hover:bg-dojo-elevated/50 transition-colors">
-                    <td className="py-3 px-4 font-mono text-dojo-brass whitespace-nowrap">
+                    <td className="py-3 px-3 font-mono text-dojo-brass whitespace-nowrap">
                       {student.dojoIdCode}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-3">
                       <div className="font-semibold text-dojo-text whitespace-nowrap">
                         {student.fullName}
                       </div>
@@ -477,10 +481,10 @@ export default function StudentsPage() {
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-dojo-muted whitespace-nowrap">
+                    <td className="py-3 px-3 text-dojo-muted whitespace-nowrap">
                       {student.branchName}
                     </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-3 px-3 whitespace-nowrap">
                       <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded border border-dojo-border bg-dojo-elevated text-xs font-medium text-dojo-text">
                         <span
                           className="w-2.5 h-2.5 rounded-sm border border-dojo-border shrink-0"
@@ -489,10 +493,10 @@ export default function StudentsPage() {
                         <span>{student.currentBeltName}</span>
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono text-dojo-text whitespace-nowrap">
+                    <td className="py-3 px-3 font-mono text-dojo-text whitespace-nowrap">
                       {student.parentPhone}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-3">
                       <span
                         className={[
                           'inline-flex items-center px-2 py-0.5 rounded border text-xs font-mono',
@@ -504,7 +508,7 @@ export default function StudentsPage() {
                         {student.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-3">
                       <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                         <button
                           type="button"
@@ -523,6 +527,25 @@ export default function StudentsPage() {
                         >
                           <KeyRound className="w-3.5 h-3.5" />
                           <span>{student.hasPortalAccount ? 'Edit Login' : 'Portal'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!student.parentPhone}
+                          title={
+                            student.parentPhone
+                              ? `Send WhatsApp message to ${student.parentPhone}`
+                              : 'No parent phone number saved'
+                          }
+                          aria-label={`WhatsApp ${student.fullName}`}
+                          onClick={() => {
+                            setWaStudent(student);
+                            setWaMessage(
+                              `Namaste! This is from SenseiDesk (${student.branchName}) regarding ${student.fullName}. `
+                            );
+                          }}
+                          className="min-h-11 min-w-11 px-2.5 inline-flex items-center justify-center rounded-md bg-dojo-elevated border border-dojo-border text-emerald-400 hover:border-emerald-500/60 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          <MessageCircle className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
@@ -582,6 +605,12 @@ export default function StudentsPage() {
                       {student.fullName}
                     </h3>
                     <p className="text-xs text-dojo-muted">{student.branchName}</p>
+                    {student.hasPortalAccount && student.portalEmail && (
+                      <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-mono text-dojo-brass break-all">
+                        <KeyRound className="w-3 h-3 shrink-0" />
+                        <span>{student.portalEmail}</span>
+                      </p>
+                    )}
                   </div>
                   <span
                     className={[
@@ -612,32 +641,38 @@ export default function StudentsPage() {
                   </a>
                 </div>
 
-                <div className="pt-1 flex items-center justify-between gap-2">
-                  {student.hasPortalAccount ? (
-                    <>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-dojo-brass/50 bg-dojo-elevated text-xs font-mono text-dojo-brass truncate">
-                        <KeyRound className="w-3 h-3 shrink-0" />
-                        <span className="truncate">{student.portalEmail || 'Portal Active'}</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openPortalModal(student)}
-                        className="min-h-11 px-3 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-brass hover:border-dojo-brass cursor-pointer shrink-0"
-                      >
+                <div className="pt-1 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openPortalModal(student)}
+                    className="flex-1 min-h-11 px-3 inline-flex items-center justify-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-brass hover:border-dojo-brass cursor-pointer"
+                  >
+                    {student.hasPortalAccount ? (
+                      <>
                         <Pencil className="w-3.5 h-3.5" />
                         <span>Edit Login</span>
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => openPortalModal(student)}
-                      className="min-h-11 px-3 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-border text-xs font-medium text-dojo-brass hover:border-dojo-brass cursor-pointer"
-                    >
-                      <KeyRound className="w-3.5 h-3.5" />
-                      <span>Portal Login</span>
-                    </button>
-                  )}
+                      </>
+                    ) : (
+                      <>
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>Portal Login</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!student.parentPhone}
+                    onClick={() => {
+                      setWaStudent(student);
+                      setWaMessage(
+                        `Namaste! This is from SenseiDesk (${student.branchName}) regarding ${student.fullName}. `
+                      );
+                    }}
+                    className="flex-1 min-h-11 px-3 inline-flex items-center justify-center gap-1.5 rounded-md bg-dojo-elevated border border-emerald-500/50 text-xs font-medium text-emerald-400 hover:bg-emerald-500/10 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>WhatsApp</span>
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-dojo-border">
@@ -1010,6 +1045,79 @@ export default function StudentsPage() {
                     : portalStudent.hasPortalAccount
                     ? 'Save Login'
                     : 'Create Login'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Custom WhatsApp Message Modal */}
+      {waStudent && (
+        <div
+          className="fixed inset-0 z-50 bg-dojo-bg/80 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md bg-dojo-surface border border-dojo-border rounded-lg overflow-hidden">
+            <div className="px-5 py-4 border-b border-dojo-border flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-semibold text-dojo-text">Send WhatsApp Message</h3>
+                <p className="text-xs font-mono text-dojo-brass mt-0.5">
+                  {waStudent.fullName} · {waStudent.parentPhone}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWaStudent(null)}
+                aria-label="Close modal"
+                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md text-dojo-muted hover:text-dojo-text cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!waMessage.trim()) return;
+                dispatchWhatsAppNotification(api, {
+                  studentId: waStudent.id,
+                  phone: waStudent.parentPhone,
+                  category: 'Custom',
+                  message: waMessage.trim(),
+                });
+                setWaStudent(null);
+              }}
+              className="p-5 space-y-4"
+            >
+              <div className="space-y-1.5">
+                <label htmlFor="wa-custom-msg" className="block text-sm font-medium text-dojo-text">
+                  Message
+                </label>
+                <textarea
+                  id="wa-custom-msg"
+                  rows={4}
+                  maxLength={900}
+                  value={waMessage}
+                  onChange={(e) => setWaMessage(e.target.value)}
+                  className="w-full p-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setWaStudent(null)}
+                  className="min-h-11 px-4 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-11 px-4 inline-flex items-center gap-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Open WhatsApp</span>
                 </button>
               </div>
             </form>

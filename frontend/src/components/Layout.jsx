@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import api from '../api/axios';
+import { notifyUnseenItems } from '../utils/browserNotifications';
+import { buildStudentAlerts } from '../utils/studentAlerts';
+import { isWebPushSupported, subscribeToWebPush } from '../utils/webPush';
 import {
   Award,
   Building2,
@@ -33,6 +37,38 @@ export default function Layout() {
   const isAdmin = user && ADMIN_ROLES.includes(user.role);
   const isStaff = user && STAFF_ROLES.includes(user.role);
   const canAccessTournaments = user && TOURNAMENT_ROLES.includes(user.role);
+
+  useEffect(() => {
+    if (!user) return undefined;
+
+    if (isWebPushSupported() && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      subscribeToWebPush(api).catch(() => {});
+    }
+
+    let cancelled = false;
+    async function pollUpdates() {
+      if (cancelled) return;
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      try {
+        const [noticesRes, portalRes] = await Promise.all([
+          api.get('/api/notices').catch(() => ({ data: [] })),
+          isStudent ? api.get('/api/portal/dashboard').catch(() => ({ data: null })) : Promise.resolve({ data: null }),
+        ]);
+        if (cancelled) return;
+        const noticeList = Array.isArray(noticesRes.data) ? noticesRes.data : [];
+        const alerts = portalRes.data ? buildStudentAlerts(portalRes.data) : [];
+        await notifyUnseenItems(noticeList, alerts);
+      } catch {
+        // Ignore background poll errors
+      }
+    }
+
+    const intervalId = window.setInterval(pollUpdates, 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [user, isStudent]);
 
   function handleLogout() {
     logout();

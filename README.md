@@ -49,6 +49,7 @@ SenseiDesk/
 │       │   ├── FeesController.cs
 │       │   ├── GradingController.cs
 │       │   ├── NoticesController.cs
+│       │   ├── NotificationsController.cs
 │       │   ├── PortalController.cs
 │       │   ├── StudentsController.cs
 │       │   ├── TournamentsController.cs
@@ -72,6 +73,7 @@ SenseiDesk/
 │       │   ├── Fees/
 │       │   ├── Grading/
 │       │   ├── Notices/
+│       │   ├── Notifications/
 │       │   ├── Portal/
 │       │   ├── Students/
 │       │   ├── Tournaments/
@@ -83,15 +85,20 @@ SenseiDesk/
 │       │   ├── BeltRankService.cs / IBeltRankService.cs
 │       │   ├── CallerScope.cs
 │       │   ├── CallerScopeService.cs
+│       │   ├── DailyReminderBackgroundService.cs
 │       │   ├── FeeService.cs / IFeeService.cs
 │       │   ├── IAttendanceService.cs / AttendanceService.cs
 │       │   ├── IAuthService.cs / AuthService.cs
 │       │   ├── IBranchService.cs / BranchService.cs
+│       │   ├── IEmailService.cs / SmtpEmailService.cs
 │       │   ├── INoticeService.cs / NoticeService.cs
+│       │   ├── INotificationService.cs / NotificationService.cs
 │       │   ├── IPortalService.cs / PortalService.cs
+│       │   ├── IReminderDispatcher.cs / ReminderDispatcher.cs
 │       │   ├── IStudentService.cs / StudentService.cs
 │       │   ├── ITournamentService.cs / TournamentService.cs
 │       │   ├── IUserService.cs / UserService.cs
+│       │   ├── IWebPushService.cs / WebPushService.cs
 │       │   └── IWkfScoringService.cs / WkfScoringService.cs
 │       ├── Utilities/
 │       │   └── NumberToWordsConverter.cs
@@ -126,7 +133,9 @@ SenseiDesk/
     │   └── utils/
     │       ├── browserNotifications.js
     │       ├── studentAlerts.js
-    │       └── validation.js
+    │       ├── validation.js
+    │       ├── webPush.js
+    │       └── whatsapp.js
     ├── public/
     │   ├── favicon.svg
     │   ├── manifest.webmanifest
@@ -203,7 +212,14 @@ SenseiDesk/
   * Implemented `StudentPortalPage` (`/portal`) with simplified student navigation (`My Portal`, `Notices`) and 4 tabs (**Overview & Dojo ID** with progress bars & `DojoIdCardModal`, **Belt Syllabus** with `react-markdown` + `remark-gfm` tables, **Attendance History**, and **Fees & Certificates**).
   * Implemented `NoticesPage` (`/notices`) and Staff Dashboard **Academy Notice Board** widget with dynamic auto-clearing student alerts (**Consecutive Absences**, **Overdue/Pending Fees**, **Belt Grading Eligibility**).
   * Added **PWA Home Screen installation** (`manifest.webmanifest`, `pwa-192.png`, `pwa-512.png`, `sw.js`) and in-app Chrome browser notifications (`browserNotifications.js`).
-* **Pending in Slice 6:** xUnit tests for `PortalService` and `NoticeService`, plus optional Audit Logs.
+* **Slice 6.5: ₹0 WhatsApp (`wa.me`) Deep Links & Notification Audit Log — Completed:**
+  * Added `NotificationLog` entity & migration (`20261211031246_AddNotificationLogs`) and `NotificationsController` (`POST /api/notifications/log`, `GET /api/notifications/logs`) with strict branch isolation.
+  * Added `src/utils/whatsapp.js` (Indian phone normalization + SIMAA templates) and one-tap **WhatsApp** / **Remind** buttons in `AttendancePage` (Absentee Alerts), `FeesPage` (`FeeReminder` / `FeeReceipt`), and `StudentsPage` (Custom), plus the **Notification Log** tab in `NoticesPage`.
+* **Slice 6.6: Automated Email Reminders, VAPID Web Push & Daily Background Worker — Completed:**
+  * Installed `MailKit` and `WebPush` (1.0.13); added `PushSubscriptionRecord`, `Channel` (`WhatsApp`, `Email`, `WebPush`), and `Status` (`Sent`, `Failed`) via migration `20261211034407_AddPushSubscriptionsAndNotificationStatus`.
+  * Implemented `SmtpEmailService` (with safe dev console fallback when disabled), `WebPushService` (VAPID key management + `410 Gone` cleanup + Notice broadcast on `POST /api/notices`), `ReminderDispatcher` (overdue/due-soon fees and 3+ consecutive absences with 7-day cooldown), and `DailyReminderBackgroundService` scheduled daily at **09:00 AM IST**.
+  * Added `sw.js` push/click handlers, `src/utils/webPush.js` (with stale VAPID key re-subscription), **Enable Push Notifications** toggle in `StudentPortalPage`, app-wide sync & 30s background polling in `Layout.jsx`, and **Run Auto-Reminders Now** + Channel filter in `NoticesPage`.
+* **Pending in Slice 6:** xUnit tests for `PortalService` and `NoticeService`.
 
 ---
 
@@ -272,8 +288,14 @@ SenseiDesk/
 | `POST` | `/api/kumite/{matchId}/action` | `ChiefInstructor`, `Judge` | Persists Kumite action (`Score`, `Senshu`, `Penalty`, `Timer*`, `Finish`, `ResetAll`) and broadcasts `KumiteStateUpdated`. |
 | `GET` | `/api/portal/dashboard` | `Student` | Returns the student's profile, next-belt eligibility, syllabus, attendance, fees, and passed certificates. |
 | `GET` | `/api/notices` | Authenticated | Lists Academy-Wide and branch-scoped notices (`IsPinned DESC, CreatedAt DESC`). |
-| `POST` | `/api/notices` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Publishes an Academy-Wide (`ChiefInstructor`/`Admin`) or branch-scoped notice. |
+| `POST` | `/api/notices` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Publishes an Academy-Wide (`ChiefInstructor`/`Admin`) or branch-scoped notice and broadcasts Web Push notifications. |
 | `DELETE` | `/api/notices/{id}` | `ChiefInstructor`, `Admin`, `BranchInstructor` | Deletes a notice (branch-scoped for `BranchInstructor`). |
+| `POST` | `/api/notifications/log` | `ChiefInstructor`, `BranchInstructor` | Logs a WhatsApp or manual notification dispatch (branch-scoped). |
+| `GET` | `/api/notifications/logs` | `ChiefInstructor`, `BranchInstructor` | Lists recent notification logs (filterable by `branchId`, `studentId`, `category`, `channel`). |
+| `GET` | `/api/notifications/vapid-public-key` | Authenticated | Returns the active VAPID public key for browser Web Push registration. |
+| `POST` | `/api/notifications/push/subscribe` | Authenticated | Saves or updates the current user's browser Web Push subscription. |
+| `POST` | `/api/notifications/push/unsubscribe` | Authenticated | Removes a browser Web Push subscription for the current user. |
+| `POST` | `/api/notifications/run-reminders` | `ChiefInstructor`, `Admin` | Immediately runs the automated Email + Web Push fee/absentee reminder scan. |
 
 ---
 

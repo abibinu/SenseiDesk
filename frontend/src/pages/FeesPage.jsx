@@ -6,6 +6,7 @@ import {
   CreditCard,
   Download,
   IndianRupee,
+  MessageCircle,
   Pencil,
   Plus,
   Search,
@@ -14,6 +15,11 @@ import {
 } from 'lucide-react';
 import api from '../api/axios';
 import { useAuth } from '../hooks/useAuth';
+import {
+  dispatchWhatsAppNotification,
+  feeReceiptTemplate,
+  feeReminderTemplate,
+} from '../utils/whatsapp';
 
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 const FEE_TYPES = ['Monthly', 'Admission', 'BeltExam', 'Tournament', 'Other'];
@@ -704,9 +710,6 @@ export default function FeesPage() {
                       <div className="flex items-center justify-end gap-2">
                         {fee.status === 'Paid' ? (
                           <>
-                            <span className="text-xs font-mono text-dojo-brass">
-                              {fee.receiptNumber}
-                            </span>
                             <button
                               type="button"
                               disabled={downloadingKey === `${fee.id}:pdf`}
@@ -725,9 +728,67 @@ export default function FeesPage() {
                               <Download className="w-3.5 h-3.5" />
                               <span>{downloadingKey === `${fee.id}:png` ? '...' : 'PNG'}</span>
                             </button>
+                            <button
+                              type="button"
+                              disabled={!fee.parentPhone}
+                              title={
+                                fee.parentPhone
+                                  ? `Send receipt confirmation via WhatsApp (${fee.parentPhone})`
+                                  : 'No parent phone number saved'
+                              }
+                              onClick={() =>
+                                dispatchWhatsAppNotification(api, {
+                                  studentId: fee.studentId,
+                                  phone: fee.parentPhone,
+                                  category: 'FeeReceipt',
+                                  message: feeReceiptTemplate(
+                                    fee.studentName,
+                                    fee.receiptNumber || fee.id,
+                                    fee.amount,
+                                    fee.billingMonth
+                                      ? `${fee.feeType} (${fee.billingMonth})`
+                                      : fee.feeType,
+                                    fee.branchName
+                                  ),
+                                })
+                              }
+                              className="min-h-11 px-2.5 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-emerald-500/50 text-xs font-medium text-emerald-400 hover:bg-emerald-500/10 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>WhatsApp</span>
+                            </button>
                           </>
                         ) : (
                           <>
+                            <button
+                              type="button"
+                              disabled={!fee.parentPhone}
+                              title={
+                                fee.parentPhone
+                                  ? `Send fee reminder via WhatsApp (${fee.parentPhone})`
+                                  : 'No parent phone number saved'
+                              }
+                              onClick={() =>
+                                dispatchWhatsAppNotification(api, {
+                                  studentId: fee.studentId,
+                                  phone: fee.parentPhone,
+                                  category: 'FeeReminder',
+                                  message: feeReminderTemplate(
+                                    fee.studentName,
+                                    fee.amount,
+                                    fee.billingMonth
+                                      ? `${fee.feeType} (${fee.billingMonth})`
+                                      : fee.feeType,
+                                    fee.dueDate,
+                                    fee.branchName
+                                  ),
+                                })
+                              }
+                              className="min-h-11 px-2.5 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-emerald-500/50 text-xs font-medium text-emerald-400 hover:bg-emerald-500/10 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>Remind</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => openEditModal(fee)}
@@ -832,6 +893,34 @@ export default function FeesPage() {
                       </button>
                       <button
                         type="button"
+                        disabled={!fee.parentPhone}
+                        title={
+                          fee.parentPhone
+                            ? `Send receipt confirmation via WhatsApp`
+                            : 'No parent phone number saved'
+                        }
+                        onClick={() =>
+                          dispatchWhatsAppNotification(api, {
+                            studentId: fee.studentId,
+                            phone: fee.parentPhone,
+                            category: 'FeeReceipt',
+                            message: feeReceiptTemplate(
+                              fee.studentName,
+                              fee.receiptNumber || fee.id,
+                              fee.amount,
+                              fee.billingMonth
+                                ? `${fee.feeType} (${fee.billingMonth})`
+                                : fee.feeType,
+                              fee.branchName
+                            ),
+                          })
+                        }
+                        className="min-h-11 min-w-11 px-2.5 inline-flex items-center justify-center rounded-md bg-dojo-elevated border border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setConfirmDeleteFee(fee)}
                         aria-label={`Delete fee for ${fee.studentName}`}
                         className="min-h-11 min-w-11 px-2.5 inline-flex items-center justify-center rounded-md bg-dojo-elevated border border-dojo-border text-dojo-crimson hover:border-dojo-crimson cursor-pointer"
@@ -841,7 +930,36 @@ export default function FeesPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 pt-2 border-t border-dojo-border">
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-dojo-border">
+                    <button
+                      type="button"
+                      disabled={!fee.parentPhone}
+                      title={
+                        fee.parentPhone
+                          ? `Send fee reminder via WhatsApp`
+                          : 'No parent phone number saved'
+                      }
+                      onClick={() =>
+                        dispatchWhatsAppNotification(api, {
+                          studentId: fee.studentId,
+                          phone: fee.parentPhone,
+                          category: 'FeeReminder',
+                          message: feeReminderTemplate(
+                            fee.studentName,
+                            fee.amount,
+                            fee.billingMonth
+                              ? `${fee.feeType} (${fee.billingMonth})`
+                              : fee.feeType,
+                            fee.dueDate,
+                            fee.branchName
+                          ),
+                        })
+                      }
+                      className="min-h-11 px-3 inline-flex items-center justify-center gap-1.5 rounded-md bg-dojo-elevated border border-emerald-500/50 text-sm font-medium text-emerald-400 hover:bg-emerald-500/10 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Remind</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditModal(fee)}
