@@ -461,28 +461,27 @@ export default function NoticesPage() {
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-dojo-border bg-dojo-elevated text-xs font-mono uppercase text-dojo-muted">
-                      <th className="py-3 px-4">Student</th>
-                      <th className="py-3 px-4">Channel</th>
-                      <th className="py-3 px-4">Category</th>
-                      <th className="py-3 px-4">Recipient</th>
-                      <th className="py-3 px-4">Message Preview</th>
-                      <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4">Sent By</th>
-                      <th className="py-3 px-4 text-right">Timestamp</th>
+                      <th className="py-3 px-2.5">Student</th>
+                      <th className="py-3 px-2.5">Channel</th>
+                      <th className="py-3 px-2.5">Category</th>
+                      <th className="py-3 px-2.5">Recipient</th>
+                      <th className="py-3 px-2.5">Message</th>
+                      <th className="py-3 px-2.5">Status / By</th>
+                      <th className="py-3 px-2.5 text-right">Time</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-dojo-border">
                     {logs.map((log) => (
                       <tr key={log.id} className="hover:bg-dojo-elevated/40">
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-2.5">
                           <div className="font-medium text-dojo-text whitespace-nowrap">
                             {log.studentName}
                           </div>
-                          <div className="text-xs font-mono text-dojo-brass whitespace-nowrap">
+                          <div className="text-[11px] font-mono text-dojo-brass whitespace-nowrap">
                             {log.dojoIdCode} · {log.branchName}
                           </div>
                         </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
+                        <td className="py-3 px-2.5 whitespace-nowrap">
                           <span
                             className={[
                               'px-2 py-0.5 rounded border text-xs font-mono',
@@ -496,33 +495,41 @@ export default function NoticesPage() {
                             {log.channel}
                           </span>
                         </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
+                        <td className="py-3 px-2.5 whitespace-nowrap">
                           <span className="px-2 py-0.5 rounded border border-dojo-border bg-dojo-elevated text-xs font-mono text-dojo-brass">
                             {log.category}
                           </span>
                         </td>
-                        <td className="py-3 px-4 font-mono tabular-nums text-xs text-dojo-text whitespace-nowrap">
+                        <td
+                          className="py-3 px-2.5 font-mono tabular-nums text-xs text-dojo-text max-w-[150px] truncate"
+                          title={log.recipientPhone}
+                        >
                           {log.recipientPhone}
                         </td>
-                        <td className="py-3 px-4 text-xs text-dojo-muted max-w-xs truncate" title={log.messagePreview}>
+                        <td
+                          className="py-3 px-2.5 text-xs text-dojo-muted max-w-[190px] truncate"
+                          title={log.messagePreview}
+                        >
                           {log.messagePreview}
                         </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <span
-                            className={[
-                              'px-2 py-0.5 rounded border text-xs font-mono',
-                              log.status === 'Failed'
-                                ? 'border-dojo-crimson/60 bg-dojo-crimson/15 text-dojo-crimson'
-                                : 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400',
-                            ].join(' ')}
-                          >
-                            {log.status || 'Sent'}
-                          </span>
+                        <td className="py-3 px-2.5 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={[
+                                'px-2 py-0.5 rounded border text-[11px] font-mono',
+                                log.status === 'Failed'
+                                  ? 'border-dojo-crimson/60 bg-dojo-crimson/15 text-dojo-crimson'
+                                  : 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400',
+                              ].join(' ')}
+                            >
+                              {log.status || 'Sent'}
+                            </span>
+                            <span className="text-xs text-dojo-muted truncate max-w-[90px]" title={log.sentByName}>
+                              {log.sentByName}
+                            </span>
+                          </div>
                         </td>
-                        <td className="py-3 px-4 text-xs text-dojo-text whitespace-nowrap">
-                          {log.sentByName}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums text-xs text-dojo-muted whitespace-nowrap">
+                        <td className="py-3 px-2.5 text-right font-mono tabular-nums text-xs text-dojo-muted whitespace-nowrap">
                           {formatLogTimestamp(log.sentAt)}
                         </td>
                       </tr>

@@ -20,4 +20,10 @@ public interface IAttendanceService
         Guid? branchId,
         int threshold,
         CancellationToken cancellationToken = default);
+
+    Task<(int DeletedCount, bool Forbidden, string? Error)> DeleteByBranchAndDateAsync(
+        CallerScope caller,
+        Guid? branchId,
+        DateOnly date,
+        CancellationToken cancellationToken = default);
 }

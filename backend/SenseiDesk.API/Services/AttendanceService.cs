@@ -181,12 +181,16 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
         }
 
         var studentIds = students.Select(s => s.Id).ToList();
-        var recordsByStudent = await dbContext.AttendanceRecords
+        var rawRecords = await dbContext.AttendanceRecords
             .AsNoTracking()
             .Where(a => studentIds.Contains(a.StudentId))
             .OrderByDescending(a => a.AttendanceDate)
+            .ThenByDescending(a => a.MarkedAt)
+            .ToListAsync(cancellationToken);
+
+        var recordsByStudent = rawRecords
             .GroupBy(a => a.StudentId)
-            .ToDictionaryAsync(g => g.Key, g => g.ToList(), cancellationToken);
+            .ToDictionary(g => g.Key, g => g.ToList());
 
         var alerts = new List<AbsenteeAlertDto>();
 
@@ -233,6 +237,32 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
             .ToList();
 
         return (ordered, false, null);
+    }
+
+    public async Task<(int DeletedCount, bool Forbidden, string? Error)> DeleteByBranchAndDateAsync(
+        CallerScope caller,
+        Guid? branchId,
+        DateOnly date,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryResolveRequiredBranch(caller, branchId, out var targetBranchId, out var forbidden, out var error))
+        {
+            return (0, forbidden, error);
+        }
+
+        var records = await dbContext.AttendanceRecords
+            .Where(a => a.BranchId == targetBranchId && a.AttendanceDate == date)
+            .ToListAsync(cancellationToken);
+
+        if (records.Count == 0)
+        {
+            return (0, false, null);
+        }
+
+        dbContext.AttendanceRecords.RemoveRange(records);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return (records.Count, false, null);
     }
 
     private static bool TryResolveRequiredBranch(

@@ -79,9 +79,7 @@ public class ReminderDispatcher(
             var earliestDue = group.Min(f => f.DueDate);
             var count = group.Count();
 
-            var label = count == 1
-                ? (string.IsNullOrWhiteSpace(first.BillingMonth) ? first.FeeType : $"{first.FeeType} ({first.BillingMonth})")
-                : $"{count} pending fee(s)";
+            var label = FormatFeeLabels(group);
 
             portalUsersByStudent.TryGetValue(student.Id, out var portalUser);
             var hasEmail = portalUser is not null && !string.IsNullOrWhiteSpace(portalUser.Email);
@@ -276,6 +274,37 @@ public class ReminderDispatcher(
             skipped);
 
         return new ReminderRunSummaryDto(emailsSent, pushSent, skipped);
+    }
+
+    private static string FormatFeeLabels(IEnumerable<FeeRecord> fees)
+    {
+        var ordered = fees.OrderBy(f => f.DueDate).ThenBy(f => f.BillingMonth).ToList();
+        var allMonthlyWithMonth = ordered.All(f =>
+            f.FeeType == FeeTypes.Monthly && !string.IsNullOrWhiteSpace(f.BillingMonth));
+
+        if (allMonthlyWithMonth)
+        {
+            var months = ordered
+                .Select(f => FormatBillingMonth(f.BillingMonth!))
+                .Distinct();
+            return $"Monthly ({string.Join(", ", months)})";
+        }
+
+        var labels = ordered.Select(f =>
+            string.IsNullOrWhiteSpace(f.BillingMonth)
+                ? f.FeeType
+                : $"{f.FeeType} ({FormatBillingMonth(f.BillingMonth)})");
+        return string.Join(", ", labels);
+    }
+
+    private static string FormatBillingMonth(string billingMonth)
+    {
+        if (DateOnly.TryParseExact($"{billingMonth}-01", "yyyy-MM-dd", out var parsed))
+        {
+            return parsed.ToString("MMM yyyy");
+        }
+
+        return billingMonth;
     }
 
     private static string BuildFeeReminderHtml(

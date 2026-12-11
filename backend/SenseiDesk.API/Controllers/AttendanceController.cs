@@ -106,6 +106,39 @@ public class AttendanceController(IAttendanceService attendanceService, ICallerS
         return Ok(alerts);
     }
 
+    [HttpDelete]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> DeleteDailySheet(
+        [FromQuery] Guid? branchId,
+        [FromQuery] DateOnly? date,
+        CancellationToken cancellationToken = default)
+    {
+        var targetDate = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
+        var (deletedCount, forbidden, error) = await attendanceService.DeleteByBranchAndDateAsync(
+            caller,
+            branchId,
+            targetDate,
+            cancellationToken);
+
+        if (forbidden)
+        {
+            return ForbiddenBranchProblem();
+        }
+
+        if (error is not null)
+        {
+            return Problem(
+                title: "Invalid attendance reset query",
+                detail: error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Ok(new { deletedCount, date = targetDate });
+    }
+
     private ObjectResult ForbiddenBranchProblem() => Problem(
         title: "Forbidden",
         detail: "You are not authorized to access or record attendance outside your assigned branch.",

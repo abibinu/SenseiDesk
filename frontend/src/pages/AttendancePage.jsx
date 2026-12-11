@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   MessageCircle,
   Phone,
+  RotateCcw,
   Save,
 } from 'lucide-react';
 import api from '../api/axios';
@@ -39,6 +40,10 @@ export default function AttendancePage() {
 
   const [loadingSheet, setLoadingSheet] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [hasSavedRecords, setHasSavedRecords] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
   const [error, setError] = useState('');
   const [saveMessage, setSaveMessage] = useState('');
 
@@ -97,10 +102,17 @@ export default function AttendancePage() {
 
         setSheet(sheetRes.data);
         const initialMap = {};
+        let anySaved = false;
         for (const item of sheetRes.data) {
+          if (item.status) {
+            anySaved = true;
+          }
           initialMap[item.studentId] = item.status || 'Present';
         }
         setStatusMap(initialMap);
+        setHasSavedRecords(anySaved);
+        setIsDirty(false);
+        setConfirmReset(false);
         setAlerts(alertsRes.data);
         setError('');
       } catch (err) {
@@ -138,6 +150,8 @@ export default function AttendancePage() {
 
   function handleSetStatus(studentId, status) {
     setSaveMessage('');
+    setConfirmReset(false);
+    setIsDirty(true);
     setStatusMap((prev) => ({
       ...prev,
       [studentId]: status,
@@ -146,6 +160,8 @@ export default function AttendancePage() {
 
   function handleMarkAllPresent() {
     setSaveMessage('');
+    setConfirmReset(false);
+    setIsDirty(true);
     const nextMap = {};
     for (const item of sheet) {
       nextMap[item.studentId] = 'Present';
@@ -172,6 +188,9 @@ export default function AttendancePage() {
         entries,
       });
 
+      setHasSavedRecords(true);
+      setIsDirty(false);
+      setConfirmReset(false);
       setSaveMessage(
         `Saved attendance for ${data.recordsSaved} student${data.recordsSaved === 1 ? '' : 's'} on ${data.attendanceDate}.`
       );
@@ -184,6 +203,40 @@ export default function AttendancePage() {
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleResetAttendance() {
+    if (!effectiveBranchId || resetting) return;
+    setResetting(true);
+    setError('');
+    setSaveMessage('');
+
+    try {
+      const { data } = await api.delete('/api/attendance', {
+        params: { branchId: effectiveBranchId, date: selectedDate },
+      });
+
+      const resetMap = {};
+      for (const item of sheet) {
+        resetMap[item.studentId] = 'Present';
+      }
+      setStatusMap(resetMap);
+      setHasSavedRecords(false);
+      setIsDirty(false);
+      setConfirmReset(false);
+      setSaveMessage(
+        `Deleted ${data.deletedCount ?? 0} saved attendance record${data.deletedCount === 1 ? '' : 's'} for ${selectedDate}.`
+      );
+      await refreshAlerts();
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+          err.response?.data?.title ||
+          'Failed to reset attendance.'
+      );
+    } finally {
+      setResetting(false);
     }
   }
 
@@ -412,19 +465,86 @@ export default function AttendancePage() {
             })}
 
             {/* Sticky Save Bar */}
-            <div className="sticky bottom-4 z-20 bg-dojo-elevated border border-dojo-border rounded-lg p-3 flex items-center justify-between gap-3">
+            <div className="sticky bottom-4 z-20 bg-dojo-elevated border border-dojo-border rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs sm:text-sm text-dojo-muted">
-                Ready to save <span className="font-mono text-dojo-text">{sheet.length}</span> record{sheet.length === 1 ? '' : 's'}
+                {hasSavedRecords && !isDirty ? (
+                  <>
+                    Saved <span className="font-mono text-dojo-brass">{sheet.length}</span> record{sheet.length === 1 ? '' : 's'} for <span className="font-mono text-dojo-text">{selectedDate}</span>
+                  </>
+                ) : (
+                  <>
+                    Ready to {hasSavedRecords ? 'update' : 'save'}{' '}
+                    <span className="font-mono text-dojo-text">{sheet.length}</span> record{sheet.length === 1 ? '' : 's'}
+                  </>
+                )}
               </p>
-              <button
-                type="button"
-                onClick={handleSaveAttendance}
-                disabled={saving}
-                className="min-h-11 px-5 inline-flex items-center gap-2 rounded-md bg-dojo-crimson hover:bg-dojo-crimson-hover disabled:opacity-60 text-sm font-semibold text-dojo-text cursor-pointer"
-              >
-                <Save className="w-4 h-4 shrink-0" />
-                <span>{saving ? 'Saving...' : 'Save Attendance'}</span>
-              </button>
+
+              <div className="flex flex-wrap items-center gap-2 ml-auto">
+                {hasSavedRecords && (
+                  confirmReset ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleResetAttendance}
+                        disabled={resetting}
+                        className="min-h-11 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-dojo-crimson/15 border border-dojo-crimson text-xs sm:text-sm font-semibold text-dojo-crimson hover:bg-dojo-crimson/25 disabled:opacity-60 cursor-pointer"
+                      >
+                        <RotateCcw className="w-4 h-4 shrink-0" />
+                        <span>{resetting ? 'Deleting...' : 'Confirm Reset'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmReset(false)}
+                        disabled={resetting}
+                        className="min-h-11 px-3 rounded-md bg-dojo-surface border border-dojo-border text-xs sm:text-sm font-medium text-dojo-muted hover:text-dojo-text cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReset(true)}
+                      disabled={saving || resetting}
+                      title="Delete saved attendance records for this branch and date"
+                      className="min-h-11 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-dojo-surface border border-dojo-border text-xs sm:text-sm font-medium text-dojo-muted hover:text-dojo-crimson hover:border-dojo-crimson/60 disabled:opacity-50 cursor-pointer"
+                    >
+                      <RotateCcw className="w-4 h-4 shrink-0" />
+                      <span>Reset</span>
+                    </button>
+                  )
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleSaveAttendance}
+                  disabled={saving || resetting || (hasSavedRecords && !isDirty)}
+                  className={[
+                    'min-h-11 px-5 inline-flex items-center gap-2 rounded-md text-sm font-semibold transition-colors',
+                    hasSavedRecords && !isDirty
+                      ? 'bg-emerald-500/15 border border-emerald-500/50 text-emerald-400 cursor-default'
+                      : 'bg-dojo-crimson hover:bg-dojo-crimson-hover disabled:opacity-60 text-dojo-text cursor-pointer',
+                  ].join(' ')}
+                >
+                  {hasSavedRecords && !isDirty ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>Saved</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4 shrink-0" />
+                      <span>
+                        {saving
+                          ? 'Saving...'
+                          : hasSavedRecords
+                          ? 'Update Attendance'
+                          : 'Save Attendance'}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         )
