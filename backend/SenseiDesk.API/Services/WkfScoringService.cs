@@ -178,6 +178,25 @@ public class WkfScoringService : IWkfScoringService
                 PauseTimerInternal(match, utcNow);
                 break;
 
+            case "adjustseconds":
+                if (!action.DeltaSeconds.HasValue)
+                {
+                    return "DeltaSeconds is required for AdjustSeconds.";
+                }
+
+                if (match.IsTimerRunning && match.TimerStartedAtUtc.HasValue)
+                {
+                    var elapsed = Math.Max(0, (int)Math.Floor((utcNow - match.TimerStartedAtUtc.Value).TotalSeconds));
+                    var currentRemaining = Math.Max(0, match.RemainingSeconds - elapsed);
+                    match.RemainingSeconds = Math.Clamp(currentRemaining + action.DeltaSeconds.Value, 0, 600);
+                    match.TimerStartedAtUtc = utcNow;
+                }
+                else
+                {
+                    match.RemainingSeconds = Math.Clamp(match.RemainingSeconds + action.DeltaSeconds.Value, 0, 600);
+                }
+                break;
+
             case "timerreset":
                 match.IsTimerRunning = false;
                 match.TimerStartedAtUtc = null;

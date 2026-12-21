@@ -127,15 +127,21 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [ProducesResponseType(typeof(TournamentDivisionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateDivision(
         int divisionId,
         [FromBody] UpdateDivisionDto request,
         CancellationToken cancellationToken)
     {
-        var (division, notFound, error) = await tournamentService.UpdateDivisionAsync(divisionId, request, cancellationToken);
+        var (division, notFound, conflict, error) = await tournamentService.UpdateDivisionAsync(divisionId, request, cancellationToken);
         if (notFound)
         {
             return NotFoundProblem("Division", divisionId);
+        }
+
+        if (conflict)
+        {
+            return Problem(title: "Division update conflict", detail: error, statusCode: StatusCodes.Status409Conflict);
         }
 
         if (error is not null || division is null)
@@ -229,12 +235,18 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [ProducesResponseType(typeof(GenerateBracketResultDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> GenerateBracket(int divisionId, CancellationToken cancellationToken)
     {
-        var (result, notFound, error) = await tournamentService.GenerateBracketAsync(divisionId, cancellationToken);
+        var (result, notFound, conflict, error) = await tournamentService.GenerateBracketAsync(divisionId, cancellationToken);
         if (notFound)
         {
             return NotFoundProblem("Division", divisionId);
+        }
+
+        if (conflict)
+        {
+            return Problem(title: "Bracket regeneration conflict", detail: error, statusCode: StatusCodes.Status409Conflict);
         }
 
         if (error is not null || result is null)

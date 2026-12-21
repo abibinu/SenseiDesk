@@ -26,7 +26,7 @@ public class CallerScopeService(AppDbContext dbContext) : ICallerScopeService
 
         var dbUser = await dbContext.Users
             .AsNoTracking()
-            .Where(u => u.Id == baseScope.UserId && u.IsActive)
+            .Where(u => u.Id == baseScope.UserId && u.IsActive && (u.Student == null || u.Student.IsActive))
             .Select(u => new
             {
                 u.Role,

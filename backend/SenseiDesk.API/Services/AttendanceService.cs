@@ -66,7 +66,17 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
             }
         }
 
-        var requestedIds = dto.Entries.Select(e => e.StudentId).Distinct().ToList();
+        var duplicateIds = dto.Entries
+            .GroupBy(e => e.StudentId)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToList();
+        if (duplicateIds.Count > 0)
+        {
+            return (null, false, "Duplicate student entries are not allowed in the same attendance submission.");
+        }
+
+        var requestedIds = dto.Entries.Select(e => e.StudentId).ToList();
         var validStudentIds = await dbContext.Students
             .AsNoTracking()
             .Where(s => requestedIds.Contains(s.Id) && s.BranchId == targetBranchId && s.IsActive)

@@ -64,8 +64,8 @@ SenseiDesk/
 │       │   ├── FeeReceiptDocument.cs
 │       │   └── PromotionCertificateDocument.cs
 │       ├── Assets/
-│       │   ├── Certificates/blank.png
-│       │   └── simaa_logo.png
+│       │   ├── Certificates/blank.jpg
+│       │   └── simaa_logo.jpg
 │       ├── DTOs/
 │       │   ├── Attendance/
 │       │   ├── Auth/
@@ -131,6 +131,7 @@ SenseiDesk/
     │   │   ├── StudentsPage.jsx
     │   │   └── TournamentsPage.jsx
     │   └── utils/
+    │       ├── apiError.js
     │       ├── browserNotifications.js
     │       ├── studentAlerts.js
     │       ├── validation.js
@@ -182,7 +183,7 @@ SenseiDesk/
 * **Belt Ranks & Syllabus API:** Implemented `BeltRanksController` (`GET /api/belt-ranks`, `PUT /api/belt-ranks/{id}` for `ChiefInstructor`/`Admin`) to manage the 12-step SIMAA grading thresholds (`0/0`, `4m/12c`, `12m/40c`, `24m/80c`) and `SyllabusMarkdown`.
 * **Eligibility Engine:** Implemented `GET /api/grading/eligibility` (`BeltGradingService`) counting `Present` + `Late` attendance and completed months since `LastBeltPromotionDate ?? JoinedDate`, with strict branch isolation.
 * **Exam Sessions, Auto-Promotion & Delete:** Implemented `GET/POST/DELETE /api/grading/exams`, `GET /api/grading/exams/{examId}/results`, `POST /api/grading/exams/{examId}/evaluate` (auto-promoting passing students with serialized `SIMAA-{Year}-{Seq:D4}` certificate numbers), and `DELETE /api/grading/results/{resultId}` (reverting promoted belt ranks when deleted).
-* **QuestPDF Certificates:** Configured QuestPDF Community license and implemented `GET /api/grading/results/{resultId}/certificate` (`PromotionCertificateDocument`) overlaying student details onto the official SIMAA Certificate of Merit template (`Assets/Certificates/blank.png`).
+* **QuestPDF Certificates:** Configured QuestPDF Community license and implemented `GET /api/grading/results/{resultId}/certificate` (`PromotionCertificateDocument`) overlaying student details onto the official SIMAA Certificate of Merit template (`Assets/Certificates/blank.jpg`).
 * **Frontend Belt Grading (Slice 3B):** Implemented `BeltGradingPage` (`/grading`) with a responsive 2×2 mobile tab grid (**Eligibility Tracker**, **Exam Sessions & Grading** with Create Exam, Digital Grading Sheet, PDF download, and Exam/Result delete modals, **Belt Ranks & Syllabus** viewer/editor, and **Fee Calculator** via `BeltFeeCalculator.jsx` calculating school-retained vs Chief Instructor payable amounts across the 8 Kyu belts) plus Dashboard navigation.
 * **Pending in Slice 3:** xUnit tests for `BeltGradingService`.
 
@@ -190,7 +191,7 @@ SenseiDesk/
 * **Entities & Migration:** Added `FeeRecord` (`FeeTypes`: `Monthly`, `Admission`, `BeltExam`, `Tournament`, `Other`; `FeeStatuses`: `Pending`, `Paid`, `Overdue`; `PaymentMethods`: `Cash`, `UPI`; unique composite index on `(StudentId, BillingMonth)` for monthly tuition) and `Branch.DefaultMonthlyFee` via migration `20261206063001_AddFeeRecords` applied to `senseidesk_dev`.
 * **Caller Scope Service:** Extracted `ICallerScopeService` / `CallerScopeService` to resolve branch assignments from both JWT claims and live `InstructorAssignments` in the database so newly assigned branches take effect immediately.
 * **Monthly Fee Generator & CRUD:** Implemented `FeesController` (`GET /api/fees`, `GET /api/fees/summary`, `POST /api/fees/generate-monthly` with optional branch filter, `POST /api/fees`, `PUT /api/fees/{id}`, `PATCH /api/fees/{id}/pay` transactional payment recording with `SIMAA-RCP-{Year}-{Seq:D4}` receipt numbers, and `DELETE /api/fees/{id}`).
-* **Official SIMAA Receipt (PDF & PNG):** Implemented `FeeReceiptDocument` (QuestPDF) and `NumberToWordsConverter.ToIndianRupeesWords` matching the official SIMAA receipt layout with `Assets/simaa_logo.png`, serving both PDF and 300-DPI PNG via `GET /api/fees/{id}/receipt?format=pdf|png`.
+* **Official SIMAA Receipt (PDF & PNG):** Implemented `FeeReceiptDocument` (QuestPDF) and `NumberToWordsConverter.ToIndianRupeesWords` matching the official SIMAA receipt layout with `Assets/simaa_logo.jpg`, serving both PDF and 300-DPI PNG via `GET /api/fees/{id}/receipt?format=pdf|png`.
 * **Frontend Fee Ledger (`FeesPage`):** Implemented `/fees` with KPI summary cards, previous-month default filter, branch/type/status/search filters, Generate Monthly Fees modal (per-branch or all accessible branches), Add Custom Fee modal (including Admission & BeltExam), Edit modal, Mark Paid modal (`Cash` / `UPI`), Delete confirmation, payment method badges on paid rows, and one-click PDF & PNG receipt downloads.
 * **Pending in Slice 4:** xUnit tests for `FeeService` and `NumberToWordsConverter`.
 
@@ -219,6 +220,10 @@ SenseiDesk/
   * Installed `MailKit` and `WebPush` (1.0.13); added `PushSubscriptionRecord`, `Channel` (`WhatsApp`, `Email`, `WebPush`), and `Status` (`Sent`, `Failed`) via migration `20261211034407_AddPushSubscriptionsAndNotificationStatus`.
   * Implemented `SmtpEmailService` (with safe dev console fallback when disabled), `WebPushService` (VAPID key management + `410 Gone` cleanup + Notice broadcast on `POST /api/notices`), `ReminderDispatcher` (overdue/due-soon fees and 3+ consecutive absences with 7-day cooldown), and `DailyReminderBackgroundService` scheduled daily at **09:00 AM IST**.
   * Added `sw.js` push/click handlers, `src/utils/webPush.js` (with stale VAPID key re-subscription), **Enable Push Notifications** toggle in `StudentPortalPage`, app-wide sync & 30s background polling in `Layout.jsx`, and **Run Auto-Reminders Now** + Channel filter in `NoticesPage`.
+* **Pre-Demo Security & Robustness Hardening — Completed:**
+  * Synced soft-deleted student status (`IsActive`) to linked portal `User` logins and enforced immediate JWT revocation (`JwtBearerEvents.OnTokenValidated`) plus notice push filtering.
+  * Standardized `axios.js` / `.env.example` on `/api`, skipped `401` redirects on public scoreboard/projector routes, locked `/tournaments/live/:matchId` read-only even when logged in, added `AdjustSeconds` for live Kumite `-1/+1` timer tweaks, added SignalR reconnect handlers + auto-submit timer cleanup on `KataScoreboardPage`, added `extractApiError` for `Blob` downloads, hardened `sw.js`, and guarded `tel:` links.
+  * Filtered `ReminderDispatcher` cooldowns by `Status == Sent` per `(StudentId, Channel)` with per-student saves, rejected duplicate `StudentId`s in bulk attendance, protected `Live`/`Completed` tournament brackets from regeneration (`409 Conflict`), preserved custom 12-step belt thresholds on restart, enforced explicit `StartTls` warnings on port 587, broadened `.gitignore` to `**/appsettings.*.json`, and switched receipt/certificate assets to lightweight `.jpg` files.
 * **Pending in Slice 6:** xUnit tests for `PortalService` and `NoticeService`.
 
 ---

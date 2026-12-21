@@ -278,9 +278,17 @@ public class StudentService(AppDbContext dbContext) : IStudentService
         }
 
         student.IsActive = isActive;
+
+        var portalUser = await dbContext.Users
+            .FirstOrDefaultAsync(u => u.StudentId == id, cancellationToken);
+        if (portalUser is not null)
+        {
+            portalUser.IsActive = isActive;
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return (MapToDto(student), false, false);
+        return (MapToDto(student, portalUser?.Email), false, false);
     }
 
     private async Task<string> GenerateNextDojoIdCodeAsync(CancellationToken cancellationToken)
@@ -388,7 +396,7 @@ public class StudentService(AppDbContext dbContext) : IStudentService
             Role = UserRoles.Student,
             BranchId = student.BranchId,
             StudentId = student.Id,
-            IsActive = true,
+            IsActive = student.IsActive,
             CreatedAt = DateTime.UtcNow
         };
 

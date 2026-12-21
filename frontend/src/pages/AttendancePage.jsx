@@ -604,13 +604,15 @@ export default function AttendancePage() {
                   <span>WhatsApp</span>
                 </button>
 
-                <a
-                  href={`tel:${alert.parentPhone}`}
-                  className="min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-elevated border border-dojo-brass/60 text-sm font-mono text-dojo-brass hover:bg-dojo-brass/10 transition-colors shrink-0"
-                >
-                  <Phone className="w-4 h-4 shrink-0" />
-                  <span>Call {alert.parentPhone}</span>
-                </a>
+                {alert.parentPhone && (
+                  <a
+                    href={`tel:${alert.parentPhone}`}
+                    className="min-h-11 px-4 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-elevated border border-dojo-brass/60 text-sm font-mono text-dojo-brass hover:bg-dojo-brass/10 transition-colors shrink-0"
+                  >
+                    <Phone className="w-4 h-4 shrink-0" />
+                    <span>Call {alert.parentPhone}</span>
+                  </a>
+                )}
               </div>
             </div>
           ))}

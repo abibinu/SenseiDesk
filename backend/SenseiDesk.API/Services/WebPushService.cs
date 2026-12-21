@@ -163,7 +163,7 @@ public class WebPushService(
     {
         var query = dbContext.PushSubscriptions
             .AsNoTracking()
-            .AsQueryable();
+            .Where(p => p.User.IsActive && (p.Student == null || p.Student.IsActive));
 
         if (branchId.HasValue)
         {

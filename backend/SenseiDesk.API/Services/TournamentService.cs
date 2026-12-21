@@ -221,14 +221,14 @@ public class TournamentService(
         return (MapDivisionDto(division, 0, 0, 0), false, null);
     }
 
-    public async Task<(TournamentDivisionDto? Division, bool NotFound, string? Error)> UpdateDivisionAsync(
+    public async Task<(TournamentDivisionDto? Division, bool NotFound, bool Conflict, string? Error)> UpdateDivisionAsync(
         int divisionId,
         UpdateDivisionDto dto,
         CancellationToken cancellationToken = default)
     {
         if (!TournamentEventTypes.IsValid(dto.EventType))
         {
-            return (null, false, "EventType must be Kata or Kumite.");
+            return (null, false, false, "EventType must be Kata or Kumite.");
         }
 
         var division = await dbContext.TournamentDivisions
@@ -239,7 +239,13 @@ public class TournamentService(
 
         if (division is null)
         {
-            return (null, true, null);
+            return (null, true, false, null);
+        }
+
+        if (division.EventType != dto.EventType &&
+            (division.KumiteMatches.Count > 0 || division.KataPerformances.Count > 0))
+        {
+            return (null, false, true, "Cannot change EventType after matches or Kata performances have been generated.");
         }
 
         division.Name = dto.Name.Trim();
@@ -257,7 +263,7 @@ public class TournamentService(
             division,
             division.Entries.Count,
             division.KumiteMatches.Count,
-            division.KataPerformances.Count), false, null);
+            division.KataPerformances.Count), false, false, null);
     }
 
     public async Task<bool> DeleteDivisionAsync(int divisionId, CancellationToken cancellationToken = default)
@@ -403,7 +409,7 @@ public class TournamentService(
         return true;
     }
 
-    public async Task<(GenerateBracketResultDto? Result, bool NotFound, string? Error)> GenerateBracketAsync(
+    public async Task<(GenerateBracketResultDto? Result, bool NotFound, bool Conflict, string? Error)> GenerateBracketAsync(
         int divisionId,
         CancellationToken cancellationToken = default)
     {
@@ -415,7 +421,7 @@ public class TournamentService(
 
         if (division is null)
         {
-            return (null, true, null);
+            return (null, true, false, null);
         }
 
         var orderedEntries = division.Entries
@@ -427,7 +433,13 @@ public class TournamentService(
         {
             if (orderedEntries.Count == 0)
             {
-                return (null, false, "At least 1 entry is required to generate a Kata lineup.");
+                return (null, false, false, "At least 1 entry is required to generate a Kata lineup.");
+            }
+
+            if (division.KataPerformances.Any(p =>
+                p.Status == KataPerformanceStatuses.Live || p.Status == KataPerformanceStatuses.Completed))
+            {
+                return (null, false, true, "Cannot regenerate Kata lineup while performances are Live or Completed.");
             }
 
             dbContext.KataPerformances.RemoveRange(division.KataPerformances);
@@ -458,13 +470,19 @@ public class TournamentService(
                 perfDtos.Count,
                 0,
                 [],
-                perfDtos), false, null);
+                perfDtos), false, false, null);
         }
 
         // Kumite single-elimination Round 1 bracket with byes.
         if (orderedEntries.Count < 2)
         {
-            return (null, false, "At least 2 entries are required to generate a Kumite bracket.");
+            return (null, false, false, "At least 2 entries are required to generate a Kumite bracket.");
+        }
+
+        if (division.KumiteMatches.Any(m =>
+            m.Status == KumiteMatchStatuses.Live || m.Status == KumiteMatchStatuses.Completed))
+        {
+            return (null, false, true, "Cannot regenerate Kumite bracket while matches are Live or Completed.");
         }
 
         dbContext.KumiteMatches.RemoveRange(division.KumiteMatches);
@@ -510,7 +528,7 @@ public class TournamentService(
             matchDtos.Count,
             byeCount,
             matchDtos,
-            []), false, null);
+            []), false, false, null);
     }
 
     public async Task<KumiteMatchDto> CreateQuickKumiteAsync(

@@ -53,6 +53,21 @@ export default function KataScoreboardPage({ standalone = false }) {
 
   const inputRefs = useRef([]);
   const resetTimerRef = useRef(null);
+  const autoSubmitTimerRef = useRef(null);
+
+  const clearAutoSubmitTimer = useCallback(() => {
+    if (autoSubmitTimerRef.current) {
+      clearTimeout(autoSubmitTimerRef.current);
+      autoSubmitTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearTimeout(resetTimerRef.current);
+      clearAutoSubmitTimer();
+    };
+  }, [clearAutoSubmitTimer]);
 
   const applyDivisionData = useCallback((data) => {
     setDivision(data);
@@ -67,11 +82,23 @@ export default function KataScoreboardPage({ standalone = false }) {
     }
   }, []);
 
+  const fetchDivisionState = useCallback(async () => {
+    if (isStandalone || !divisionId) return;
+    try {
+      const { data } = await api.get(`/api/divisions/${divisionId}`);
+      applyDivisionData(data);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to load Kata division.');
+    } finally {
+      setLoading(false);
+    }
+  }, [isStandalone, divisionId, applyDivisionData]);
+
   useEffect(() => {
     if (isStandalone || !divisionId) return undefined;
     let active = true;
     api
-      .get(`/divisions/${divisionId}`)
+      .get(`/api/divisions/${divisionId}`)
       .then(({ data }) => {
         if (active) applyDivisionData(data);
       })
@@ -98,6 +125,25 @@ export default function KataScoreboardPage({ standalone = false }) {
       setPerformances(updatedLeaderboard);
     });
 
+    connection.onreconnecting(() => {
+      if (active) setSyncStatus('Reconnecting');
+    });
+
+    connection.onreconnected(async () => {
+      if (!active) return;
+      setSyncStatus('Live');
+      try {
+        await connection.invoke('JoinDivisionGroup', Number(divisionId));
+        await fetchDivisionState();
+      } catch {
+        // Ignore transient reconnect error.
+      }
+    });
+
+    connection.onclose(() => {
+      if (active) setSyncStatus('Offline');
+    });
+
     connection
       .start()
       .then(async () => {
@@ -116,7 +162,7 @@ export default function KataScoreboardPage({ standalone = false }) {
       }
       connection.stop().catch(() => {});
     };
-  }, [isStandalone, divisionId]);
+  }, [isStandalone, divisionId, fetchDivisionState]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -217,7 +263,7 @@ export default function KataScoreboardPage({ standalone = false }) {
     setSubmitting(true);
     setError('');
     try {
-      const { data } = await api.post(`/kata/${targetPerfId}/score`, {
+      const { data } = await api.post(`/api/kata/${targetPerfId}/score`, {
         kataName: kataName.trim() || null,
         judge1Score: calc.parsed[0],
         judge2Score: calc.parsed[1],
@@ -315,7 +361,9 @@ export default function KataScoreboardPage({ standalone = false }) {
         inputRefs.current[index]?.blur();
         const calc = computeFromScores(nextScores);
         if (calc.ready) {
-          setTimeout(() => {
+          clearAutoSubmitTimer();
+          autoSubmitTimerRef.current = setTimeout(() => {
+            autoSubmitTimerRef.current = null;
             presentAndSubmitScore(calc);
           }, 260);
         }
@@ -363,6 +411,7 @@ export default function KataScoreboardPage({ standalone = false }) {
     }
 
     clearTimeout(resetTimerRef.current);
+    clearAutoSubmitTimer();
     setResetArmed(false);
     setScores(EMPTY_SCORES);
     setStageOpen(false);
@@ -458,6 +507,7 @@ export default function KataScoreboardPage({ standalone = false }) {
               aria-label="Competitor in Lineup"
               value={selectedPerfId}
               onChange={(e) => {
+                clearAutoSubmitTimer();
                 setSelectedPerfId(e.target.value);
                 setScores(EMPTY_SCORES);
                 setStageOpen(false);

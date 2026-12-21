@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +63,33 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
             ClockSkew = TimeSpan.Zero
         };
+
+        options.Events = new JwtBearerEvents
+        {
+            // Immediately revoke existing JWTs when a user or linked student is deactivated.
+            OnTokenValidated = async context =>
+            {
+                var idClaim = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                    ?? context.Principal?.FindFirst("sub")?.Value;
+                if (!Guid.TryParse(idClaim, out var userId))
+                {
+                    context.Fail("Invalid user identifier claim.");
+                    return;
+                }
+
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var isActive = await db.Users
+                    .AsNoTracking()
+                    .AnyAsync(
+                        u => u.Id == userId && u.IsActive && (u.Student == null || u.Student.IsActive),
+                        context.HttpContext.RequestAborted);
+
+                if (!isActive)
+                {
+                    context.Fail("User account or linked student profile is inactive.");
+                }
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -125,7 +153,10 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseCors("FrontendCors");
 app.UseAuthentication();
 app.UseAuthorization();

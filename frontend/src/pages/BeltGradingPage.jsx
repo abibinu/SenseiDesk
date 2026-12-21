@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import api from '../api/axios';
+import { extractApiError } from '../utils/apiError';
 import BeltFeeCalculator from '../components/BeltFeeCalculator';
 import { useAuth } from '../hooks/useAuth';
 
@@ -395,11 +396,7 @@ export default function BeltGradingPage() {
       link.remove();
       URL.revokeObjectURL(blobUrl);
     } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-          err.response?.data?.title ||
-          'Failed to download PDF certificate.'
-      );
+      setError(await extractApiError(err, 'Failed to download PDF certificate.'));
     } finally {
       setDownloadingResultId(null);
     }

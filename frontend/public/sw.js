@@ -30,10 +30,19 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || '/portal';
+  const rawUrl = event.notification.data?.url || '/portal';
+  let targetUrl = '/portal';
+  try {
+    const parsed = new URL(rawUrl, self.location.origin);
+    if (parsed.origin === self.location.origin) {
+      targetUrl = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    targetUrl = '/portal';
+  }
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncached: true }).then((clientList) => {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if ('focus' in client) {
           client.navigate?.(targetUrl);

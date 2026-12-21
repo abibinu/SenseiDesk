@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import api from '../api/axios';
+import { extractApiError } from '../utils/apiError';
 import { useAuth } from '../hooks/useAuth';
 import {
   dispatchWhatsAppNotification,
@@ -425,9 +426,7 @@ export default function FeesPage() {
       URL.revokeObjectURL(blobUrl);
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-          err.response?.data?.title ||
-          `Failed to download receipt ${format.toUpperCase()}.`
+        await extractApiError(err, `Failed to download receipt ${format.toUpperCase()}.`)
       );
     } finally {
       setDownloadingKey(null);

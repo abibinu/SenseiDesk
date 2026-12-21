@@ -22,7 +22,9 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
                 .ThenInclude(s => s!.Branch)
             .Include(u => u.InstructorAssignments)
                 .ThenInclude(a => a.Branch)
-            .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail && u.IsActive, cancellationToken);
+            .FirstOrDefaultAsync(
+                u => u.Email.ToLower() == normalizedEmail && u.IsActive && (u.Student == null || u.Student.IsActive),
+                cancellationToken);
 
         if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
         {
@@ -49,7 +51,9 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
                 .ThenInclude(s => s!.Branch)
             .Include(u => u.InstructorAssignments)
                 .ThenInclude(a => a.Branch)
-            .FirstOrDefaultAsync(u => u.Id == userId && u.IsActive, cancellationToken);
+            .FirstOrDefaultAsync(
+                u => u.Id == userId && u.IsActive && (u.Student == null || u.Student.IsActive),
+                cancellationToken);
 
         if (user is null)
         {

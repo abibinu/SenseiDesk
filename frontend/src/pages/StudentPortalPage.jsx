@@ -15,6 +15,7 @@ import {
   User,
 } from 'lucide-react';
 import api from '../api/axios';
+import { extractApiError } from '../utils/apiError';
 import DojoIdCardModal from '../components/DojoIdCardModal';
 import StudentAlertsBanner from '../components/StudentAlertsBanner';
 import { notifyUnseenItems } from '../utils/browserNotifications';
@@ -135,7 +136,7 @@ export default function StudentPortalPage() {
       const fileName = `SIMAA_Receipt_${fee.receiptNumber || fee.id}.${format}`;
       triggerBlobDownload(response.data, fileName);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Unable to download receipt.');
+      setError(await extractApiError(err, 'Unable to download receipt.'));
     } finally {
       setDownloadingKey('');
     }
@@ -152,7 +153,7 @@ export default function StudentPortalPage() {
       const fileName = `${promo.certificateNumber || promo.resultId}.pdf`;
       triggerBlobDownload(response.data, fileName);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Unable to download certificate.');
+      setError(await extractApiError(err, 'Unable to download certificate.'));
     } finally {
       setDownloadingKey('');
     }

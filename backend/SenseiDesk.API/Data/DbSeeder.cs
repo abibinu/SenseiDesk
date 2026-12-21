@@ -131,6 +131,18 @@ public static class DbSeeder
             .OrderByDescending(b => b.OrderIndex)
             .ToListAsync();
 
+        var canonicalBelts = GetCanonicalBeltRanks();
+        var canonicalNames = canonicalBelts.Select(b => b.Name).ToHashSet();
+        var alreadyReconciled = existingBelts.Count == canonicalBelts.Count &&
+            existingBelts.All(b => canonicalNames.Contains(b.Name));
+
+        // Skip overwriting thresholds, names, order, or colors once the 12-step hierarchy is present.
+        if (alreadyReconciled)
+        {
+            await transaction.CommitAsync();
+            return;
+        }
+
         var hasBlack = existingBelts.Any(b => b.Name == "Black");
         var hasBlack1 = existingBelts.Any(b => b.Name == "Black 1st Dan");
         var hasBlack2 = existingBelts.Any(b => b.Name == "Black 2nd Dan");

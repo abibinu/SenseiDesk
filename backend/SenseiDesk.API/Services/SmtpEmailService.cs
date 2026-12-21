@@ -48,11 +48,28 @@ public class SmtpEmailService(
             message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
 
             using var client = new SmtpClient();
-            var socketOption = port == 465 && useSsl
-                ? SecureSocketOptions.SslOnConnect
-                : useSsl
-                    ? SecureSocketOptions.StartTls
-                    : SecureSocketOptions.Auto;
+            SecureSocketOptions socketOption;
+            if (port == 465 && useSsl)
+            {
+                socketOption = SecureSocketOptions.SslOnConnect;
+            }
+            else if (port == 587 && useSsl)
+            {
+                socketOption = SecureSocketOptions.StartTls;
+            }
+            else if (useSsl)
+            {
+                socketOption = SecureSocketOptions.StartTls;
+            }
+            else
+            {
+                if (port == 587)
+                {
+                    logger.LogWarning(
+                        "SmtpSettings:UseSsl is false on port 587; falling back to SecureSocketOptions.Auto. Set UseSsl=true to enforce STARTTLS.");
+                }
+                socketOption = SecureSocketOptions.Auto;
+            }
 
             await client.ConnectAsync(host, port, socketOption, cancellationToken);
             await client.AuthenticateAsync(username, password, cancellationToken);

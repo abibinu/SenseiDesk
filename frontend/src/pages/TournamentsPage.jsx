@@ -150,8 +150,8 @@ export default function TournamentsPage() {
     setError('');
     try {
       const [tRes, sRes] = await Promise.all([
-        api.get('/tournaments'),
-        api.get('/students', { params: { isActive: true } }).catch(() => ({ data: [] })),
+        api.get('/api/tournaments'),
+        api.get('/api/students', { params: { isActive: true } }).catch(() => ({ data: [] })),
       ]);
       const list = Array.isArray(tRes.data) ? tRes.data : [];
       setTournaments(list);
@@ -173,7 +173,7 @@ export default function TournamentsPage() {
     }
     setLoadingDetail(true);
     try {
-      const { data } = await api.get(`/tournaments/${id}`);
+      const { data } = await api.get(`/api/tournaments/${id}`);
       setTournamentDetail(data);
       const divisions = data?.divisions || [];
       setSelectedDivisionId((prev) =>
@@ -193,7 +193,7 @@ export default function TournamentsPage() {
     }
     setLoadingDivision(true);
     try {
-      const { data } = await api.get(`/divisions/${divisionId}`);
+      const { data } = await api.get(`/api/divisions/${divisionId}`);
       setDivisionDetail(data);
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to load division details.');
@@ -205,8 +205,8 @@ export default function TournamentsPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      api.get('/tournaments'),
-      api.get('/students', { params: { isActive: true } }).catch(() => ({ data: [] })),
+      api.get('/api/tournaments'),
+      api.get('/api/students', { params: { isActive: true } }).catch(() => ({ data: [] })),
     ])
       .then(([tRes, sRes]) => {
         if (!active) return;
@@ -283,7 +283,7 @@ export default function TournamentsPage() {
     setLaunchingQuick(true);
     setError('');
     try {
-      const { data } = await api.post('/tournaments/quick-kumite', {
+      const { data } = await api.post('/api/tournaments/quick-kumite', {
         akaName: quickForm.akaName.trim(),
         aoName: quickForm.aoName.trim(),
         durationSeconds: Number(quickForm.durationSeconds) || 120,
@@ -307,7 +307,7 @@ export default function TournamentsPage() {
     setSavingTournament(true);
     setError('');
     try {
-      const { data } = await api.post('/tournaments', {
+      const { data } = await api.post('/api/tournaments', {
         name: tournamentForm.name.trim(),
         tournamentDate: tournamentForm.tournamentDate,
         location: tournamentForm.location.trim(),
@@ -351,7 +351,7 @@ export default function TournamentsPage() {
     setSavingEditTournament(true);
     setError('');
     try {
-      const { data } = await api.put(`/tournaments/${editTournamentForm.id}`, {
+      const { data } = await api.put(`/api/tournaments/${editTournamentForm.id}`, {
         name: editTournamentForm.name.trim(),
         tournamentDate: editTournamentForm.tournamentDate,
         location: editTournamentForm.location.trim(),
@@ -376,7 +376,7 @@ export default function TournamentsPage() {
     setDeletingTournament(true);
     setError('');
     try {
-      await api.delete(`/tournaments/${targetId}`);
+      await api.delete(`/api/tournaments/${targetId}`);
       setConfirmDeleteTournament(null);
       setDivisionDetail(null);
       setSelectedDivisionId(null);
@@ -395,7 +395,7 @@ export default function TournamentsPage() {
     if (!tournamentDetail) return;
     setError('');
     try {
-      await api.put(`/tournaments/${tournamentDetail.id}`, {
+      await api.put(`/api/tournaments/${tournamentDetail.id}`, {
         name: tournamentDetail.name,
         tournamentDate: tournamentDetail.tournamentDate,
         location: tournamentDetail.location,
@@ -419,7 +419,7 @@ export default function TournamentsPage() {
     setSavingDivision(true);
     setError('');
     try {
-      const { data } = await api.post(`/tournaments/${selectedTournamentId}/divisions`, {
+      const { data } = await api.post(`/api/tournaments/${selectedTournamentId}/divisions`, {
         name: divisionForm.name.trim(),
         eventType: divisionForm.eventType,
         gender: divisionForm.gender,
@@ -477,7 +477,7 @@ export default function TournamentsPage() {
     setSavingEditDivision(true);
     setError('');
     try {
-      const { data } = await api.put(`/divisions/${editDivisionForm.id}`, {
+      const { data } = await api.put(`/api/divisions/${editDivisionForm.id}`, {
         name: editDivisionForm.name.trim(),
         eventType: editDivisionForm.eventType,
         gender: editDivisionForm.gender,
@@ -506,7 +506,7 @@ export default function TournamentsPage() {
     setDeletingDivision(true);
     setError('');
     try {
-      await api.delete(`/divisions/${targetId}`);
+      await api.delete(`/api/divisions/${targetId}`);
       setConfirmDeleteDivision(null);
       setDivisionDetail(null);
       setSelectedDivisionId(null);
@@ -544,7 +544,7 @@ export default function TournamentsPage() {
     setSavingEditEntry(true);
     setError('');
     try {
-      await api.put(`/entries/${editEntryForm.id}`, {
+      await api.put(`/api/entries/${editEntryForm.id}`, {
         competitorName: editEntryForm.competitorName.trim(),
         clubOrDojoName: editEntryForm.clubOrDojoName.trim(),
         age: editEntryForm.age !== '' ? Number(editEntryForm.age) : null,
@@ -571,7 +571,7 @@ export default function TournamentsPage() {
     setDeletingEntry(true);
     setError('');
     try {
-      await api.delete(`/entries/${targetId}`);
+      await api.delete(`/api/entries/${targetId}`);
       setConfirmDeleteEntry(null);
       await loadDivisionDetail(selectedDivisionId);
       await loadTournamentDetail(selectedTournamentId);
@@ -615,7 +615,7 @@ export default function TournamentsPage() {
     setSavingEntry(true);
     setError('');
     try {
-      await api.post(`/divisions/${selectedDivisionId}/entries`, payload);
+      await api.post(`/api/divisions/${selectedDivisionId}/entries`, payload);
       setAddEntryOpen(false);
       setEntryForm({
         studentId: '',
@@ -643,7 +643,7 @@ export default function TournamentsPage() {
     setError('');
     setSuccessMessage('');
     try {
-      const { data } = await api.post(`/divisions/${selectedDivisionId}/generate-bracket`);
+      const { data } = await api.post(`/api/divisions/${selectedDivisionId}/generate-bracket`);
       setBracketInfo(data);
       await loadDivisionDetail(selectedDivisionId);
       await loadTournamentDetail(selectedTournamentId);

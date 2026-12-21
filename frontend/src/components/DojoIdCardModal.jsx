@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, Phone, Printer, QrCode, X } from 'lucide-react';
 import api from '../api/axios';
+import { extractApiError } from '../utils/apiError';
 
 export default function DojoIdCardModal({ student, onClose }) {
   const [qrUrl, setQrUrl] = useState(null);
@@ -21,11 +22,7 @@ export default function DojoIdCardModal({ student, onClose }) {
         }
       } catch (err) {
         if (active) {
-          setError(
-            err.response?.data?.detail ||
-              err.response?.data?.title ||
-              'Failed to load QR code.'
-          );
+          setError(await extractApiError(err, 'Failed to load QR code.'));
         }
       }
     }

@@ -24,7 +24,7 @@ public sealed class FeeReceiptDocument(
     private static readonly string LogoPath = Path.Combine(
         AppContext.BaseDirectory,
         "Assets",
-        "simaa_logo.png");
+        "simaa_logo.jpg");
 
     private static readonly string DottedBaselineText = new('.', 400);
 

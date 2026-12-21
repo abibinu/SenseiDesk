@@ -2,7 +2,7 @@ import axios from 'axios';
 
 export const TOKEN_STORAGE_KEY = 'senseidesk_token';
 
-const rawBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5041';
+const rawBaseUrl = import.meta.env.VITE_API_URL || '/api';
 const baseURL = rawBaseUrl.replace(/\/+$/, '');
 
 const api = axios.create({
@@ -37,7 +37,10 @@ api.interceptors.response.use(
 
     if (status === 401 && !isLoginRequest) {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
-      if (window.location.pathname !== '/login') {
+      const path = window.location.pathname;
+      const isPublicScoreboard =
+        path.startsWith('/scoreboard/') || path.startsWith('/tournaments/live/');
+      if (path !== '/login' && !isPublicScoreboard) {
         window.location.assign('/login');
       }
     }

@@ -137,6 +137,7 @@ export default function KumiteScoreboardPage({ standalone = false, projectorOnly
   const [syncStatus, setSyncStatus] = useState(isStandalone ? 'Local' : 'Sync...');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hideControls, setHideControls] = useState(projectorOnly || !canControlConnected);
+  const controlsHidden = projectorOnly || hideControls;
   const [busyAction, setBusyAction] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -149,7 +150,7 @@ export default function KumiteScoreboardPage({ standalone = false, projectorOnly
     if (isStandalone || !matchId) return;
     setError('');
     try {
-      const { data } = await api.get(`/kumite/${matchId}`);
+      const { data } = await api.get(`/api/kumite/${matchId}`);
       setMatch(data);
       setDisplayMs(computeRemainingMs(data));
     } catch (err) {
@@ -163,7 +164,7 @@ export default function KumiteScoreboardPage({ standalone = false, projectorOnly
     if (isStandalone || !matchId) return undefined;
     let active = true;
     api
-      .get(`/kumite/${matchId}`)
+      .get(`/api/kumite/${matchId}`)
       .then(({ data }) => {
         if (!active) return;
         setMatch(data);
@@ -206,6 +207,10 @@ export default function KumiteScoreboardPage({ standalone = false, projectorOnly
       } catch {
         // Ignore transient reconnect error.
       }
+    });
+
+    connection.onclose(() => {
+      if (active) setSyncStatus('Offline');
     });
 
     connection
@@ -388,7 +393,7 @@ export default function KumiteScoreboardPage({ standalone = false, projectorOnly
   }
 
   async function dispatchAction(payload) {
-    if (hideControls) return;
+    if (controlsHidden) return;
     getAudioContext();
 
     if (isStandalone) {
@@ -396,16 +401,10 @@ export default function KumiteScoreboardPage({ standalone = false, projectorOnly
       return;
     }
 
-    if (payload.action === 'AdjustSeconds') {
-      const currentSec = Math.round(computeRemainingMs(match) / 1000);
-      const nextSec = Math.max(30, Math.min(600, currentSec + (payload.deltaSeconds || 0)));
-      payload = { action: 'TimerReset', durationSeconds: nextSec };
-    }
-
     setBusyAction(true);
     setError('');
     try {
-      const { data } = await api.post(`/kumite/${matchId}/action`, payload);
+      const { data } = await api.post(`/api/kumite/${matchId}/action`, payload);
       setMatch(data);
       setDisplayMs(computeRemainingMs(data));
     } catch (err) {
@@ -508,7 +507,7 @@ export default function KumiteScoreboardPage({ standalone = false, projectorOnly
               </button>
             )}
 
-            {canControlConnected && (isStandalone || user || !projectorOnly) && (
+            {!projectorOnly && canControlConnected && (
               <button
                 type="button"
                 onClick={() => setHideControls((prev) => !prev)}

@@ -632,13 +632,15 @@ export default function StudentsPage() {
                     />
                     <span>{student.currentBeltName}</span>
                   </span>
-                  <a
-                    href={`tel:${student.parentPhone}`}
-                    className="inline-flex items-center gap-1.5 font-mono text-xs text-dojo-text hover:text-dojo-brass"
-                  >
-                    <Phone className="w-3.5 h-3.5 text-dojo-brass" />
-                    <span>{student.parentPhone}</span>
-                  </a>
+                  {student.parentPhone && (
+                    <a
+                      href={`tel:${student.parentPhone}`}
+                      className="inline-flex items-center gap-1.5 font-mono text-xs text-dojo-text hover:text-dojo-brass"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-dojo-brass" />
+                      <span>{student.parentPhone}</span>
+                    </a>
+                  )}
                 </div>
 
                 <div className="pt-1 flex items-center gap-2">

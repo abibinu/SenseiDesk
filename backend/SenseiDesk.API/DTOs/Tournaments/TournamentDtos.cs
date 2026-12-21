@@ -250,6 +250,9 @@ public class KumiteActionDto
 
     [Range(30, 600)]
     public int? DurationSeconds { get; set; }
+
+    [Range(-60, 60)]
+    public int? DeltaSeconds { get; set; }
 }
 
 public record GenerateBracketResultDto(

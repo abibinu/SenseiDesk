@@ -29,20 +29,36 @@ public class ReminderDispatcher(
         var pushSent = 0;
         var skipped = 0;
 
-        // Track students who already received an automated reminder in the last 7 days per category
-        var recentFeeReminderStudents = await dbContext.NotificationLogs
+        // Track (StudentId, Channel) pairs that already received a SENT automated reminder in the last 7 days
+        var recentSentFeeLogs = await dbContext.NotificationLogs
             .AsNoTracking()
-            .Where(n => n.SentByUserId == null && n.Category == NotificationCategories.FeeReminder && n.SentAt >= cooldownStart)
-            .Select(n => n.StudentId)
+            .Where(n =>
+                n.SentByUserId == null &&
+                n.Status == NotificationStatuses.Sent &&
+                n.Category == NotificationCategories.FeeReminder &&
+                n.SentAt >= cooldownStart)
+            .Select(n => new { n.StudentId, n.Channel })
             .Distinct()
-            .ToHashSetAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
 
-        var recentAbsenteeStudents = await dbContext.NotificationLogs
+        var recentFeeCooldown = recentSentFeeLogs
+            .Select(x => (x.StudentId, x.Channel))
+            .ToHashSet();
+
+        var recentSentAbsenteeLogs = await dbContext.NotificationLogs
             .AsNoTracking()
-            .Where(n => n.SentByUserId == null && n.Category == NotificationCategories.AbsenteeAlert && n.SentAt >= cooldownStart)
-            .Select(n => n.StudentId)
+            .Where(n =>
+                n.SentByUserId == null &&
+                n.Status == NotificationStatuses.Sent &&
+                n.Category == NotificationCategories.AbsenteeAlert &&
+                n.SentAt >= cooldownStart)
+            .Select(n => new { n.StudentId, n.Channel })
             .Distinct()
-            .ToHashSetAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
+
+        var recentAbsenteeCooldown = recentSentAbsenteeLogs
+            .Select(x => (x.StudentId, x.Channel))
+            .ToHashSet();
 
         // 1. Scan overdue or due-soon (within 2 days) unpaid fees
         var unpaidFees = await dbContext.FeeRecords
@@ -54,7 +70,6 @@ public class ReminderDispatcher(
             .ToListAsync(cancellationToken);
 
         var feeGroups = unpaidFees
-            .Where(f => !recentFeeReminderStudents.Contains(f.StudentId))
             .GroupBy(f => f.StudentId)
             .ToList();
 
@@ -84,6 +99,8 @@ public class ReminderDispatcher(
             portalUsersByStudent.TryGetValue(student.Id, out var portalUser);
             var hasEmail = portalUser is not null && !string.IsNullOrWhiteSpace(portalUser.Email);
             var hasPush = portalUser is not null && subscribedUserIds.Contains(portalUser.Id);
+            var sendEmail = hasEmail && !recentFeeCooldown.Contains((student.Id, NotificationChannels.Email));
+            var sendPush = hasPush && !recentFeeCooldown.Contains((student.Id, NotificationChannels.WebPush));
 
             if (!hasEmail && !hasPush)
             {
@@ -91,9 +108,15 @@ public class ReminderDispatcher(
                 continue;
             }
 
-            var preview = $"Fee Reminder: Rs.{totalDue:0.##} due ({label}, due {earliestDue:yyyy-MM-dd}) for {student.FullName} at {branchName}.";
+            if (!sendEmail && !sendPush)
+            {
+                continue;
+            }
 
-            if (hasEmail && portalUser is not null)
+            var preview = $"Fee Reminder: Rs.{totalDue:0.##} due ({label}, due {earliestDue:yyyy-MM-dd}) for {student.FullName} at {branchName}.".Truncate(1000);
+            var wroteAnyLog = false;
+
+            if (sendEmail && portalUser is not null)
             {
                 var subject = $"Fee Reminder – {student.FullName} ({branchName})";
                 var html = BuildFeeReminderHtml(student.FullName, branchName, totalDue, label, earliestDue);
@@ -104,7 +127,11 @@ public class ReminderDispatcher(
                     html,
                     cancellationToken);
 
-                if (ok) emailsSent++;
+                if (ok)
+                {
+                    emailsSent++;
+                    recentFeeCooldown.Add((student.Id, NotificationChannels.Email));
+                }
 
                 dbContext.NotificationLogs.Add(new NotificationLog
                 {
@@ -119,9 +146,10 @@ public class ReminderDispatcher(
                     SentByUserId = null,
                     SentAt = DateTime.UtcNow
                 });
+                wroteAnyLog = true;
             }
 
-            if (hasPush && portalUser is not null)
+            if (sendPush && portalUser is not null)
             {
                 var sent = await webPushService.SendToUserAsync(
                     portalUser.Id,
@@ -130,7 +158,11 @@ public class ReminderDispatcher(
                     "/portal",
                     cancellationToken);
 
-                if (sent > 0) pushSent++;
+                if (sent > 0)
+                {
+                    pushSent++;
+                    recentFeeCooldown.Add((student.Id, NotificationChannels.WebPush));
+                }
 
                 dbContext.NotificationLogs.Add(new NotificationLog
                 {
@@ -145,6 +177,12 @@ public class ReminderDispatcher(
                     SentByUserId = null,
                     SentAt = DateTime.UtcNow
                 });
+                wroteAnyLog = true;
+            }
+
+            if (wroteAnyLog)
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
             }
         }
 
@@ -169,11 +207,6 @@ public class ReminderDispatcher(
 
         foreach (var student in activeStudents)
         {
-            if (recentAbsenteeStudents.Contains(student.Id))
-            {
-                continue;
-            }
-
             if (!attendanceByStudent.TryGetValue(student.Id, out var records) || records.Count < AbsenteeThreshold)
             {
                 continue;
@@ -200,6 +233,8 @@ public class ReminderDispatcher(
             portalUsersByStudent.TryGetValue(student.Id, out var portalUser);
             var hasEmail = portalUser is not null && !string.IsNullOrWhiteSpace(portalUser.Email);
             var hasPush = portalUser is not null && subscribedUserIds.Contains(portalUser.Id);
+            var sendEmail = hasEmail && !recentAbsenteeCooldown.Contains((student.Id, NotificationChannels.Email));
+            var sendPush = hasPush && !recentAbsenteeCooldown.Contains((student.Id, NotificationChannels.WebPush));
 
             if (!hasEmail && !hasPush)
             {
@@ -207,10 +242,16 @@ public class ReminderDispatcher(
                 continue;
             }
 
-            var branchName = student.Branch.Name;
-            var preview = $"Absentee Alert: {student.FullName} has missed {consecutiveAbsences} consecutive classes at {branchName}.";
+            if (!sendEmail && !sendPush)
+            {
+                continue;
+            }
 
-            if (hasEmail && portalUser is not null)
+            var branchName = student.Branch.Name;
+            var preview = $"Absentee Alert: {student.FullName} has missed {consecutiveAbsences} consecutive classes at {branchName}.".Truncate(1000);
+            var wroteAnyLog = false;
+
+            if (sendEmail && portalUser is not null)
             {
                 var subject = $"Attendance Check-In – {student.FullName} ({branchName})";
                 var html = BuildAbsenteeHtml(student.FullName, branchName, consecutiveAbsences);
@@ -221,7 +262,11 @@ public class ReminderDispatcher(
                     html,
                     cancellationToken);
 
-                if (ok) emailsSent++;
+                if (ok)
+                {
+                    emailsSent++;
+                    recentAbsenteeCooldown.Add((student.Id, NotificationChannels.Email));
+                }
 
                 dbContext.NotificationLogs.Add(new NotificationLog
                 {
@@ -236,9 +281,10 @@ public class ReminderDispatcher(
                     SentByUserId = null,
                     SentAt = DateTime.UtcNow
                 });
+                wroteAnyLog = true;
             }
 
-            if (hasPush && portalUser is not null)
+            if (sendPush && portalUser is not null)
             {
                 var sent = await webPushService.SendToUserAsync(
                     portalUser.Id,
@@ -247,7 +293,11 @@ public class ReminderDispatcher(
                     "/portal",
                     cancellationToken);
 
-                if (sent > 0) pushSent++;
+                if (sent > 0)
+                {
+                    pushSent++;
+                    recentAbsenteeCooldown.Add((student.Id, NotificationChannels.WebPush));
+                }
 
                 dbContext.NotificationLogs.Add(new NotificationLog
                 {
@@ -262,10 +312,14 @@ public class ReminderDispatcher(
                     SentByUserId = null,
                     SentAt = DateTime.UtcNow
                 });
+                wroteAnyLog = true;
+            }
+
+            if (wroteAnyLog)
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
             }
         }
-
-        await dbContext.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation(
             "Daily reminder run complete: EmailsSent={EmailsSent}, PushSent={PushSent}, Skipped={Skipped}",

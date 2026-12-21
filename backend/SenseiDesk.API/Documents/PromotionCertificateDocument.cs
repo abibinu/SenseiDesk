@@ -6,7 +6,7 @@ namespace SenseiDesk.API.Documents;
 
 /// <summary>
 /// Renders an A4 Landscape SIMAA Certificate of Merit by overlaying student details
-/// onto the official blank certificate template (Assets/Certificates/blank.png).
+/// onto the official blank certificate template (Assets/Certificates/blank.jpg).
 /// </summary>
 public sealed class PromotionCertificateDocument(
     string studentName,
@@ -22,7 +22,7 @@ public sealed class PromotionCertificateDocument(
         AppContext.BaseDirectory,
         "Assets",
         "Certificates",
-        "blank.png");
+        "blank.jpg");
 
     public DocumentMetadata GetMetadata() => new()
     {

@@ -25,7 +25,7 @@ public class PortalService(AppDbContext dbContext) : IPortalService
             .AsNoTracking()
             .Include(s => s.Branch)
             .Include(s => s.CurrentBeltRank)
-            .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+            .FirstOrDefaultAsync(s => s.Id == studentId && s.IsActive, cancellationToken);
 
         if (student is null)
         {
