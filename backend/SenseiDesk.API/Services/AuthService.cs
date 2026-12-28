@@ -82,7 +82,8 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.FullName),
-            new(ClaimTypes.Role, user.Role)
+            new(ClaimTypes.Role, user.Role),
+            new("tokenVersion", user.TokenVersion.ToString())
         };
 
         foreach (var branch in assignedBranches)
@@ -107,6 +108,11 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
 
     private static List<AssignedBranchDto> ResolveAssignedBranches(User user)
     {
+        if (user.Student is not null)
+        {
+            return [new AssignedBranchDto { Id = user.Student.BranchId, Name = user.Student.Branch.Name }];
+        }
+
         var branches = user.InstructorAssignments
             .Where(a => a.Branch is not null)
             .Select(a => new AssignedBranchDto { Id = a.BranchId, Name = a.Branch.Name })
@@ -115,11 +121,6 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
         if (branches.Count == 0 && user.BranchId.HasValue && user.Branch is not null)
         {
             branches.Add(new AssignedBranchDto { Id = user.BranchId.Value, Name = user.Branch.Name });
-        }
-
-        if (user.Student is not null)
-        {
-            branches.Add(new AssignedBranchDto { Id = user.Student.BranchId, Name = user.Student.Branch.Name });
         }
 
         return branches

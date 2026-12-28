@@ -3,12 +3,16 @@ import {
   AlertCircle,
   Bell,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Megaphone,
   MessageCircle,
+  MessageSquareText,
   Pin,
   Play,
   Plus,
   RefreshCw,
+  Save,
   Trash2,
   X,
 } from 'lucide-react';
@@ -26,9 +30,22 @@ import { isWebPushSupported, subscribeToWebPush } from '../utils/webPush';
 const CATEGORIES = ['General', 'Exam', 'Tournament', 'Holiday'];
 const LOG_CATEGORIES = ['AbsenteeAlert', 'FeeReminder', 'FeeReceipt', 'BeltExam', 'Notice', 'Custom'];
 const LOG_CHANNELS = ['WhatsApp', 'Email', 'WebPush'];
+const SUGGESTION_STATUSES = ['Open', 'Reviewed', 'Resolved'];
+const SUGGESTION_CATEGORIES = ['Training', 'Schedule', 'Facility', 'Other'];
 const ADMIN_ROLES = ['ChiefInstructor', 'Admin'];
 const POSTER_ROLES = ['ChiefInstructor', 'Admin', 'BranchInstructor'];
 const LOG_VIEWER_ROLES = ['ChiefInstructor', 'BranchInstructor'];
+
+function suggestionStatusClass(status) {
+  switch (status) {
+    case 'Resolved':
+      return 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400';
+    case 'Reviewed':
+      return 'border-dojo-brass/60 bg-dojo-elevated text-dojo-brass';
+    default:
+      return 'border-dojo-crimson/60 bg-dojo-crimson/15 text-dojo-crimson';
+  }
+}
 
 function categoryBadgeClass(category) {
   switch (category) {
@@ -99,6 +116,17 @@ export default function NoticesPage() {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [notifPermission, setNotifPermission] = useState(getNotificationPermission);
+  const pushSupported = isWebPushSupported();
+
+  const [suggestions, setSuggestions] = useState([]);
+  const [openSuggestionsCount, setOpenSuggestionsCount] = useState(0);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [suggestionStatusFilter, setSuggestionStatusFilter] = useState('');
+  const [suggestionCategoryFilter, setSuggestionCategoryFilter] = useState('');
+  const [suggestionBranchFilter, setSuggestionBranchFilter] = useState('');
+  const [expandedSuggestionId, setExpandedSuggestionId] = useState(null);
+  const [replyDrafts, setReplyDrafts] = useState({});
+  const [savingReplyId, setSavingReplyId] = useState(null);
 
   const refreshNotices = useCallback(async () => {
     setError('');
@@ -131,6 +159,88 @@ export default function NoticesPage() {
     }
   }, [canViewLogs, logCategoryFilter, logChannelFilter]);
 
+  const fetchSuggestions = useCallback(async (statusOverride, categoryOverride, branchOverride) => {
+    if (!canViewLogs) return;
+    setLoadingSuggestions(true);
+    try {
+      const status = statusOverride !== undefined ? statusOverride : suggestionStatusFilter;
+      const category = categoryOverride !== undefined ? categoryOverride : suggestionCategoryFilter;
+      const branchId = branchOverride !== undefined ? branchOverride : suggestionBranchFilter;
+      const { data } = await api.get('/api/suggestions', {
+        params: {
+          ...(status ? { status } : {}),
+          ...(category ? { category } : {}),
+          ...(isAdmin && branchId ? { branchId } : {}),
+        },
+      });
+      const list = Array.isArray(data) ? data : [];
+      setSuggestions(list);
+      if (!status && !category && !branchId) {
+        setOpenSuggestionsCount(list.filter((s) => s.status === 'Open').length);
+      }
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to load suggestions.');
+    } finally {
+      setLoadingSuggestions(false);
+    }
+  }, [canViewLogs, isAdmin, suggestionStatusFilter, suggestionCategoryFilter, suggestionBranchFilter]);
+
+  function toggleRespondPanel(item) {
+    if (expandedSuggestionId === item.id) {
+      setExpandedSuggestionId(null);
+      return;
+    }
+    setExpandedSuggestionId(item.id);
+    setReplyDrafts((prev) => ({
+      ...prev,
+      [item.id]: prev[item.id] ?? {
+        status: item.status === 'Open' ? 'Reviewed' : item.status,
+        instructorReply: item.instructorReply || '',
+      },
+    }));
+  }
+
+  async function handleSaveReply(item) {
+    const draft = replyDrafts[item.id];
+    if (!draft) return;
+
+    setSavingReplyId(item.id);
+    setError('');
+    setSuccessMessage('');
+    try {
+      const { data } = await api.patch(`/api/suggestions/${item.id}/respond`, {
+        status: draft.status,
+        instructorReply: draft.instructorReply.trim() || null,
+      });
+
+      const wasOpen = item.status === 'Open';
+      const isNowOpen = data.status === 'Open';
+      if (wasOpen && !isNowOpen) {
+        setOpenSuggestionsCount((c) => Math.max(0, c - 1));
+      } else if (!wasOpen && isNowOpen) {
+        setOpenSuggestionsCount((c) => c + 1);
+      }
+
+      setSuggestions((prev) => {
+        const updated = prev.map((s) => (s.id === data.id ? data : s));
+        if (suggestionStatusFilter && data.status !== suggestionStatusFilter) {
+          return updated.filter((s) => s.id !== data.id);
+        }
+        return updated.sort((a, b) => {
+          const openDiff = Number(b.status === 'Open') - Number(a.status === 'Open');
+          if (openDiff !== 0) return openDiff;
+          return new Date(b.createdAt) - new Date(a.createdAt);
+        });
+      });
+      setExpandedSuggestionId(null);
+      setSuccessMessage('Reply saved and student suggestion updated.');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to save reply.');
+    } finally {
+      setSavingReplyId(null);
+    }
+  }
+
   async function handleRunReminders() {
     if (!isAdmin || runningReminders) return;
     setRunningReminders(true);
@@ -157,14 +267,20 @@ export default function NoticesPage() {
     const portalPromise = isStudent
       ? api.get('/api/portal/dashboard').catch(() => ({ data: null }))
       : Promise.resolve({ data: null });
+    const suggestionsPromise = canViewLogs
+      ? api.get('/api/suggestions').catch(() => ({ data: [] }))
+      : Promise.resolve({ data: [] });
 
-    Promise.all([api.get('/api/notices'), branchPromise, portalPromise])
-      .then(([nRes, bRes, pRes]) => {
+    Promise.all([api.get('/api/notices'), branchPromise, portalPromise, suggestionsPromise])
+      .then(([nRes, bRes, pRes, sRes]) => {
         if (!active) return;
         const noticeList = Array.isArray(nRes.data) ? nRes.data : [];
         setNotices(noticeList);
         const branchList = Array.isArray(bRes.data) ? bRes.data : [];
         setBranches(branchList);
+        const suggestionList = Array.isArray(sRes.data) ? sRes.data : [];
+        setSuggestions(suggestionList);
+        setOpenSuggestionsCount(suggestionList.filter((s) => s.status === 'Open').length);
         const computedAlerts = pRes.data ? buildStudentAlerts(pRes.data) : [];
         if (pRes.data) {
           setStudentAlerts(computedAlerts);
@@ -184,27 +300,31 @@ export default function NoticesPage() {
     return () => {
       active = false;
     };
-  }, [isAdmin, isStudent, assignedBranches]);
-
-  useEffect(() => {
-    if (isWebPushSupported() && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      subscribeToWebPush(api).catch(() => {});
-    }
-  }, []);
+  }, [isAdmin, isStudent, canViewLogs, assignedBranches]);
 
   async function handleEnableNotifications() {
+    setError('');
+    setSuccessMessage('');
     const result = await requestNotificationPermission();
     setNotifPermission(result);
-    if (result === 'granted') {
-      if (isWebPushSupported()) {
-        try {
-          await subscribeToWebPush(api);
-        } catch {
-          // Non-fatal fallback to in-app notifications
-        }
+    if (result !== 'granted') return;
+
+    await notifyUnseenItems(notices, studentAlerts);
+
+    if (!pushSupported) {
+      setError('Browser alerts allowed, but background Web Push requires HTTPS (or localhost) in a supported browser.');
+      return;
+    }
+
+    try {
+      const res = await subscribeToWebPush(api);
+      if (res?.status === 'subscribed') {
+        setSuccessMessage('Push notifications enabled for new notices and alerts.');
+      } else {
+        setError('Unable to enable background push notifications.');
       }
-      await notifyUnseenItems(notices, studentAlerts);
-      setSuccessMessage('Push notifications enabled for new notices and alerts.');
+    } catch (err) {
+      setError(err.response?.data?.detail || err.message || 'Unable to enable background push notifications.');
     }
   }
 
@@ -287,6 +407,7 @@ export default function NoticesPage() {
           </p>
         </div>
 
+        <div className="flex flex-col items-start sm:items-end gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           {notifPermission !== 'unsupported' && (
             <button
@@ -324,6 +445,12 @@ export default function NoticesPage() {
             </button>
           )}
         </div>
+        {!pushSupported && (
+          <p className="text-xs text-dojo-muted">
+            Push notifications require HTTPS (or localhost) in a supported browser.
+          </p>
+        )}
+        </div>
       </div>
 
       {error && (
@@ -349,7 +476,7 @@ export default function NoticesPage() {
       {isStudent && <StudentAlertsBanner alerts={studentAlerts} />}
 
       {canViewLogs && (
-        <div className="flex items-center gap-2 border-b border-dojo-border pb-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-dojo-border pb-3">
           <button
             type="button"
             onClick={() => setActiveTab('notices')}
@@ -378,10 +505,289 @@ export default function NoticesPage() {
             <MessageCircle className="w-4 h-4" />
             <span>Notification Log</span>
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('suggestions');
+              fetchSuggestions();
+            }}
+            className={[
+              'min-h-11 px-4 inline-flex items-center gap-2 rounded-md border text-sm font-medium cursor-pointer',
+              activeTab === 'suggestions'
+                ? 'bg-dojo-elevated border-dojo-brass text-dojo-brass'
+                : 'bg-dojo-surface border-dojo-border text-dojo-muted hover:text-dojo-text',
+            ].join(' ')}
+          >
+            <MessageSquareText className="w-4 h-4" />
+            <span>Suggestions</span>
+            {openSuggestionsCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full border border-dojo-brass/60 bg-dojo-brass/15 text-[11px] font-mono tabular-nums text-dojo-brass leading-none">
+                {openSuggestionsCount}
+              </span>
+            )}
+          </button>
         </div>
       )}
 
-      {activeTab === 'logs' && canViewLogs ? (
+      {activeTab === 'suggestions' && canViewLogs ? (
+        <div className="space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-dojo-surface border border-dojo-border rounded-lg p-3.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {['', ...SUGGESTION_STATUSES].map((st) => {
+                const label = st || 'All';
+                const active = suggestionStatusFilter === st;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => {
+                      setSuggestionStatusFilter(st);
+                      fetchSuggestions(st, suggestionCategoryFilter, suggestionBranchFilter);
+                    }}
+                    className={[
+                      'min-h-11 px-3.5 rounded-md border text-xs sm:text-sm font-medium cursor-pointer',
+                      active
+                        ? 'bg-dojo-elevated border-dojo-brass text-dojo-brass'
+                        : 'bg-dojo-bg border-dojo-border text-dojo-muted hover:text-dojo-text',
+                    ].join(' ')}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && (
+                <select
+                  aria-label="Filter suggestions by branch"
+                  value={suggestionBranchFilter}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setSuggestionBranchFilter(next);
+                    fetchSuggestions(suggestionStatusFilter, suggestionCategoryFilter, next);
+                  }}
+                  className="min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
+                >
+                  <option value="">All Branches</option>
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <select
+                aria-label="Filter suggestions by category"
+                value={suggestionCategoryFilter}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSuggestionCategoryFilter(next);
+                  fetchSuggestions(suggestionStatusFilter, next, suggestionBranchFilter);
+                }}
+                className="min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
+              >
+                <option value="">All Categories</option>
+                {SUGGESTION_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                disabled={loadingSuggestions}
+                onClick={() => fetchSuggestions()}
+                className="min-h-11 px-3.5 inline-flex items-center gap-2 rounded-md bg-dojo-elevated border border-dojo-border text-sm font-medium text-dojo-text hover:border-dojo-brass cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4 text-dojo-brass" />
+                <span>{loadingSuggestions ? 'Refreshing...' : 'Refresh'}</span>
+              </button>
+            </div>
+          </div>
+
+          {loadingSuggestions ? (
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg p-8 text-center text-sm text-dojo-muted">
+              Loading suggestions...
+            </div>
+          ) : suggestions.length === 0 ? (
+            <div className="bg-dojo-surface border border-dojo-border rounded-lg p-8 text-center text-sm text-dojo-muted">
+              No student suggestions match the current filter.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {suggestions.map((item) => {
+                const expanded = expandedSuggestionId === item.id;
+                const draft = replyDrafts[item.id] || {
+                  status: item.status === 'Open' ? 'Reviewed' : item.status,
+                  instructorReply: item.instructorReply || '',
+                };
+
+                return (
+                  <article
+                    key={item.id}
+                    className={[
+                      'bg-dojo-surface border rounded-lg p-5 space-y-3',
+                      item.status === 'Open' ? 'border-dojo-brass/50' : 'border-dojo-border',
+                    ].join(' ')}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-dojo-text">
+                            {item.studentName}
+                          </span>
+                          <span className="text-xs font-mono tabular-nums text-dojo-brass">
+                            {item.dojoIdCode}
+                          </span>
+                          <span className="px-2 py-0.5 rounded border border-dojo-border bg-dojo-bg text-[11px] font-mono text-dojo-muted">
+                            {item.branchName}
+                          </span>
+                          <span className="px-2 py-0.5 rounded border border-dojo-border bg-dojo-elevated text-[11px] font-mono text-dojo-brass">
+                            {item.category}
+                          </span>
+                          <span
+                            className={[
+                              'px-2 py-0.5 rounded border text-[11px] font-mono',
+                              suggestionStatusClass(item.status),
+                            ].join(' ')}
+                          >
+                            {item.status}
+                          </span>
+                        </div>
+
+                        <h2 className="text-base sm:text-lg font-bold text-dojo-text">
+                          {item.subject}
+                        </h2>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs font-mono tabular-nums text-dojo-muted whitespace-nowrap">
+                          {formatLogTimestamp(item.createdAt)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleRespondPanel(item)}
+                          className="min-h-11 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-dojo-elevated border border-dojo-brass/60 text-xs sm:text-sm font-medium text-dojo-brass hover:bg-dojo-brass/10 cursor-pointer"
+                        >
+                          <span>{expanded ? 'Hide' : 'Respond'}</span>
+                          {expanded ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="text-sm text-dojo-text whitespace-pre-line leading-relaxed">
+                      {item.message}
+                    </p>
+
+                    {item.instructorReply && !expanded && (
+                      <div className="rounded-md border border-dojo-border bg-dojo-elevated p-3.5 space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-dojo-brass">
+                            Reply by {item.repliedByName || 'Instructor'}
+                          </span>
+                          {item.repliedAt && (
+                            <span className="font-mono tabular-nums text-dojo-muted">
+                              {formatLogTimestamp(item.repliedAt)}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-dojo-text whitespace-pre-line leading-relaxed">
+                          {item.instructorReply}
+                        </p>
+                      </div>
+                    )}
+
+                    {expanded && (
+                      <div className="rounded-md border border-dojo-border bg-dojo-elevated p-4 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                          <label
+                            htmlFor={`status-${item.id}`}
+                            className="text-xs font-medium text-dojo-muted shrink-0"
+                          >
+                            Update Status
+                          </label>
+                          <select
+                            id={`status-${item.id}`}
+                            value={draft.status}
+                            onChange={(e) =>
+                              setReplyDrafts((prev) => ({
+                                ...prev,
+                                [item.id]: { ...draft, status: e.target.value },
+                              }))
+                            }
+                            className="min-h-11 px-3 rounded-md bg-dojo-surface border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass sm:w-48"
+                          >
+                            {SUGGESTION_STATUSES.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <label
+                              htmlFor={`reply-${item.id}`}
+                              className="text-xs font-medium text-dojo-muted"
+                            >
+                              Instructor Reply (optional)
+                            </label>
+                            <span className="text-xs font-mono tabular-nums text-dojo-muted">
+                              {draft.instructorReply.length} / 1500
+                            </span>
+                          </div>
+                          <textarea
+                            id={`reply-${item.id}`}
+                            rows={3}
+                            maxLength={1500}
+                            value={draft.instructorReply}
+                            onChange={(e) =>
+                              setReplyDrafts((prev) => ({
+                                ...prev,
+                                [item.id]: { ...draft, instructorReply: e.target.value },
+                              }))
+                            }
+                            placeholder="Write your reply to the student..."
+                            className="w-full p-3 rounded-md bg-dojo-surface border border-dojo-border text-sm text-dojo-text placeholder:text-dojo-muted focus:outline-none focus:border-dojo-brass"
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={savingReplyId === item.id}
+                            onClick={() => setExpandedSuggestionId(null)}
+                            className="min-h-11 px-4 rounded-md bg-dojo-surface border border-dojo-border text-sm text-dojo-text cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingReplyId === item.id}
+                            onClick={() => handleSaveReply(item)}
+                            className="min-h-11 px-4 inline-flex items-center gap-2 rounded-md bg-dojo-crimson hover:bg-dojo-crimson-hover disabled:opacity-50 text-sm font-semibold text-dojo-text cursor-pointer"
+                          >
+                            <Save className="w-4 h-4" />
+                            <span>{savingReplyId === item.id ? 'Saving...' : 'Save Reply'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : activeTab === 'logs' && canViewLogs ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-dojo-surface border border-dojo-border rounded-lg p-3.5">
             <div className="flex flex-wrap items-center gap-2.5">

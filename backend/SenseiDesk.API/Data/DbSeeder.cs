@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using SenseiDesk.API.Data.Entities;
 
 namespace SenseiDesk.API.Data;
@@ -29,7 +30,22 @@ public static class DbSeeder
         using var scope = serviceProvider.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        var environment = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbSeeder");
+
+        var isDevelopment = environment.IsDevelopment();
+        var configuredAdminPassword = configuration["Seed:AdminPassword"];
+        var includeSecondaryAdmin = isDevelopment || configuration.GetValue<bool>("Seed:IncludeSecondaryAdmin");
+
+        string? ResolveAdminPassword()
+        {
+            if (!string.IsNullOrWhiteSpace(configuredAdminPassword))
+            {
+                return configuredAdminPassword;
+            }
+
+            return isDevelopment ? "SenseiDesk@2026!" : null;
+        }
 
         try
         {
@@ -52,8 +68,14 @@ public static class DbSeeder
 
             if (!await dbContext.Users.AnyAsync())
             {
+                var adminPassword = ResolveAdminPassword();
+                if (string.IsNullOrWhiteSpace(adminPassword))
+                {
+                    throw new InvalidOperationException(
+                        "Configuration value 'Seed:AdminPassword' is required in non-Development environments to seed the initial Chief Instructor account.");
+                }
+
                 var adminEmail = configuration["Seed:AdminEmail"] ?? "admin@senseidesk.local";
-                var adminPassword = configuration["Seed:AdminPassword"] ?? "SenseiDesk@2026!";
 
                 var chiefInstructor = new User
                 {
@@ -63,6 +85,7 @@ public static class DbSeeder
                     PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword),
                     Role = UserRoles.ChiefInstructor,
                     IsActive = true,
+                    TokenVersion = 1,
                     CreatedAt = DateTime.UtcNow
                 };
 
@@ -71,24 +94,34 @@ public static class DbSeeder
                 logger.LogInformation("Seeded default Chief Instructor account ({Email}).", chiefInstructor.Email);
             }
 
-            const string hanshiEmail = "hanshi.shaju@senseidesk.local";
-            if (!await dbContext.Users.AnyAsync(u => u.Email.ToLower() == hanshiEmail))
+            if (includeSecondaryAdmin)
             {
-                var defaultPassword = configuration["Seed:AdminPassword"] ?? "SenseiDesk@2026!";
-                var hanshi = new User
+                const string hanshiEmail = "hanshi.shaju@senseidesk.local";
+                if (!await dbContext.Users.AnyAsync(u => u.Email.ToLower() == hanshiEmail))
                 {
-                    Id = Guid.NewGuid(),
-                    FullName = "Hanshi Shaju Paul",
-                    Email = hanshiEmail,
-                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(defaultPassword),
-                    Role = UserRoles.ChiefInstructor,
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow
-                };
+                    var defaultPassword = ResolveAdminPassword();
+                    if (string.IsNullOrWhiteSpace(defaultPassword))
+                    {
+                        throw new InvalidOperationException(
+                            "Configuration value 'Seed:AdminPassword' is required when 'Seed:IncludeSecondaryAdmin' is enabled in non-Development environments.");
+                    }
 
-                dbContext.Users.Add(hanshi);
-                await dbContext.SaveChangesAsync();
-                logger.LogInformation("Seeded Chief Instructor account for Hanshi Shaju Paul ({Email}).", hanshi.Email);
+                    var hanshi = new User
+                    {
+                        Id = Guid.NewGuid(),
+                        FullName = "Hanshi Shaju Paul",
+                        Email = hanshiEmail,
+                        PasswordHash = BCrypt.Net.BCrypt.HashPassword(defaultPassword),
+                        Role = UserRoles.ChiefInstructor,
+                        IsActive = true,
+                        TokenVersion = 1,
+                        CreatedAt = DateTime.UtcNow
+                    };
+
+                    dbContext.Users.Add(hanshi);
+                    await dbContext.SaveChangesAsync();
+                    logger.LogInformation("Seeded Chief Instructor account for Hanshi Shaju Paul ({Email}).", hanshi.Email);
+                }
             }
 
             // Backfill InstructorAssignments for any BranchInstructor that only has legacy User.BranchId set.
@@ -112,6 +145,10 @@ public static class DbSeeder
                 await dbContext.SaveChangesAsync();
                 logger.LogInformation("Backfilled InstructorAssignments for {Count} instructor(s).", legacyInstructors.Count);
             }
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

@@ -6,7 +6,7 @@ public interface IWebPushService
 {
     string GetPublicKey();
 
-    Task SubscribeAsync(
+    Task<(bool Conflict, string? Error)> SubscribeAsync(
         Guid userId,
         Guid? studentId,
         PushSubscriptionDto dto,

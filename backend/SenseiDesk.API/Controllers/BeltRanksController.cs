@@ -20,7 +20,7 @@ public class BeltRanksController(IBeltRankService beltRankService) : ControllerB
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin")]
+    [Authorize(Roles = UserRoles.ChiefInstructor)]
     [ProducesResponseType(typeof(BeltRankDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(

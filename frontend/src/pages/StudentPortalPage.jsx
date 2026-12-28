@@ -11,7 +11,9 @@ import {
   CheckCircle2,
   CreditCard,
   Download,
+  MessageSquarePlus,
   QrCode,
+  Send,
   User,
 } from 'lucide-react';
 import api from '../api/axios';
@@ -45,6 +47,8 @@ function triggerBlobDownload(blob, fileName) {
   URL.revokeObjectURL(url);
 }
 
+const SUGGESTION_CATEGORIES = ['Training', 'Schedule', 'Facility', 'Other'];
+
 function feeStatusClass(status) {
   switch (status) {
     case 'Paid':
@@ -54,6 +58,28 @@ function feeStatusClass(status) {
     default:
       return 'border-dojo-brass/50 bg-dojo-elevated text-dojo-brass';
   }
+}
+
+function suggestionStatusClass(status) {
+  switch (status) {
+    case 'Resolved':
+      return 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400';
+    case 'Reviewed':
+      return 'border-dojo-brass/60 bg-dojo-elevated text-dojo-brass';
+    default:
+      return 'border-dojo-crimson/60 bg-dojo-crimson/15 text-dojo-crimson';
+  }
+}
+
+function formatSuggestionDate(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 export default function StudentPortalPage() {
@@ -66,15 +92,18 @@ export default function StudentPortalPage() {
   const pushSupported = isWebPushSupported();
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+  const [suggestions, setSuggestions] = useState([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [suggestionForm, setSuggestionForm] = useState({
+    category: 'Training',
+    subject: '',
+    message: '',
+  });
+  const [submittingSuggestion, setSubmittingSuggestion] = useState(false);
+  const [suggestionSuccess, setSuggestionSuccess] = useState('');
 
   useEffect(() => {
     if (!pushSupported) return;
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      subscribeToWebPush(api)
-        .then((res) => setPushSubscribed(res.status === 'subscribed'))
-        .catch(() => setPushSubscribed(false));
-      return;
-    }
     getCurrentPushSubscription()
       .then((sub) => setPushSubscribed(Boolean(sub)))
       .catch(() => setPushSubscribed(false));
@@ -123,6 +152,47 @@ export default function StudentPortalPage() {
       active = false;
     };
   }, []);
+
+  async function loadSuggestions() {
+    setSuggestionsLoading(true);
+    setError('');
+    try {
+      const { data } = await api.get('/api/suggestions/mine');
+      setSuggestions(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to load your suggestions.');
+    } finally {
+      setSuggestionsLoading(false);
+    }
+  }
+
+  async function handleSubmitSuggestion(e) {
+    e.preventDefault();
+    const subject = suggestionForm.subject.trim();
+    const message = suggestionForm.message.trim();
+    if (!subject || !message) {
+      setError('Subject and message are required.');
+      return;
+    }
+
+    setSubmittingSuggestion(true);
+    setError('');
+    setSuggestionSuccess('');
+    try {
+      const { data } = await api.post('/api/suggestions', {
+        category: suggestionForm.category,
+        subject,
+        message,
+      });
+      setSuggestions((prev) => [data, ...prev]);
+      setSuggestionForm({ category: 'Training', subject: '', message: '' });
+      setSuggestionSuccess('Your suggestion has been submitted to your instructor.');
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to submit suggestion.');
+    } finally {
+      setSubmittingSuggestion(false);
+    }
+  }
 
   async function handleDownloadReceipt(fee, format) {
     const key = `receipt:${fee.id}:${format}`;
@@ -209,7 +279,8 @@ export default function StudentPortalPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-col items-start sm:items-end gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={!pushSupported || pushBusy || (typeof Notification !== 'undefined' && Notification.permission === 'denied')}
@@ -252,6 +323,12 @@ export default function StudentPortalPage() {
             <QrCode className="w-4 h-4" />
             <span>QR Dojo ID Card</span>
           </button>
+          </div>
+          {!pushSupported && (
+            <p className="text-xs text-dojo-muted">
+              Push notifications require HTTPS (or localhost) in a supported browser.
+            </p>
+          )}
         </div>
       </div>
 
@@ -267,23 +344,32 @@ export default function StudentPortalPage() {
 
       <StudentAlertsBanner alerts={alerts} />
 
-      {/* 4 Mobile-First Tabs */}
+      {/* 5 Mobile-First Tabs */}
       <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 border-b border-dojo-border pb-3">
         {[
           { id: 'overview', label: 'Overview & Dojo ID', short: 'Overview', icon: User },
           { id: 'syllabus', label: 'Belt Syllabus', short: 'Syllabus', icon: BookOpen },
           { id: 'attendance', label: 'Attendance History', short: 'Attendance', icon: CalendarCheck },
           { id: 'fees', label: 'Fees & Certificates', short: 'Fees & Certs', icon: CreditCard },
-        ].map((tab) => {
+          { id: 'suggestions', label: 'Suggestions', short: 'Suggestions', icon: MessageSquarePlus },
+        ].map((tab, idx, arr) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
+          const isLastOdd = idx === arr.length - 1 && arr.length % 2 === 1;
           return (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                setActiveTab(tab.id);
+                setSuggestionSuccess('');
+                if (tab.id === 'suggestions') {
+                  loadSuggestions();
+                }
+              }}
               className={[
                 'min-h-11 px-3 sm:px-4 inline-flex items-center justify-center gap-2 rounded-md border text-xs sm:text-sm font-medium cursor-pointer',
+                isLastOdd ? 'col-span-2 sm:col-span-1' : '',
                 active
                   ? 'bg-dojo-elevated border-dojo-brass text-dojo-brass'
                   : 'bg-dojo-surface border-dojo-border text-dojo-muted hover:text-dojo-text',
@@ -610,6 +696,168 @@ export default function StudentPortalPage() {
                       </span>
                     </button>
                   </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 5: SUGGESTIONS & FEEDBACK */}
+      {activeTab === 'suggestions' && (
+        <div className="space-y-5">
+          <section className="bg-dojo-surface border border-dojo-border rounded-lg p-5 space-y-4">
+            <div className="border-b border-dojo-border pb-3">
+              <h2 className="text-base font-semibold text-dojo-text">Send a Suggestion</h2>
+              <p className="text-xs text-dojo-muted mt-0.5">
+                Share feedback about training, class schedules, dojo facilities, or anything else directly with your instructors.
+              </p>
+            </div>
+
+            {suggestionSuccess && (
+              <div
+                role="status"
+                className="flex items-start gap-2.5 p-3 rounded-md border border-dojo-brass bg-dojo-elevated text-sm text-dojo-brass"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{suggestionSuccess}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitSuggestion} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="suggestion-category" className="block text-sm font-medium text-dojo-text">
+                    Category
+                  </label>
+                  <select
+                    id="suggestion-category"
+                    value={suggestionForm.category}
+                    onChange={(e) => setSuggestionForm((prev) => ({ ...prev, category: e.target.value }))}
+                    className="w-full min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
+                  >
+                    {SUGGESTION_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label htmlFor="suggestion-subject" className="block text-sm font-medium text-dojo-text">
+                    Subject
+                  </label>
+                  <input
+                    id="suggestion-subject"
+                    type="text"
+                    maxLength={120}
+                    required
+                    value={suggestionForm.subject}
+                    onChange={(e) => setSuggestionForm((prev) => ({ ...prev, subject: e.target.value }))}
+                    placeholder="Brief title for your feedback"
+                    className="w-full min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text placeholder:text-dojo-muted focus:outline-none focus:border-dojo-brass"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="suggestion-message" className="block text-sm font-medium text-dojo-text">
+                    Message
+                  </label>
+                  <span className="text-xs font-mono tabular-nums text-dojo-muted">
+                    {suggestionForm.message.length} / 1500
+                  </span>
+                </div>
+                <textarea
+                  id="suggestion-message"
+                  rows={4}
+                  maxLength={1500}
+                  required
+                  value={suggestionForm.message}
+                  onChange={(e) => setSuggestionForm((prev) => ({ ...prev, message: e.target.value }))}
+                  placeholder="Write your suggestion or feedback..."
+                  className="w-full p-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text placeholder:text-dojo-muted focus:outline-none focus:border-dojo-brass"
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={submittingSuggestion}
+                  className="min-h-11 px-5 inline-flex items-center justify-center gap-2 rounded-md bg-dojo-crimson hover:bg-dojo-crimson-hover disabled:opacity-50 text-sm font-semibold text-dojo-text cursor-pointer"
+                >
+                  <Send className="w-4 h-4 shrink-0" />
+                  <span>{submittingSuggestion ? 'Submitting...' : 'Submit Suggestion'}</span>
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section className="bg-dojo-surface border border-dojo-border rounded-lg overflow-hidden">
+            <div className="px-4 py-3 border-b border-dojo-border flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-dojo-text">Your Submitted Suggestions</h2>
+              <span className="text-xs font-mono tabular-nums text-dojo-muted">
+                {suggestions.length} total
+              </span>
+            </div>
+
+            {suggestionsLoading ? (
+              <p className="p-5 text-sm text-dojo-muted text-center">Loading suggestions...</p>
+            ) : suggestions.length === 0 ? (
+              <p className="p-5 text-sm text-dojo-muted text-center">
+                You haven&apos;t submitted any suggestions yet.
+              </p>
+            ) : (
+              <div className="divide-y divide-dojo-border">
+                {suggestions.map((item) => (
+                  <article key={item.id} className="p-4 sm:p-5 space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2 py-0.5 rounded border border-dojo-border bg-dojo-elevated text-[11px] font-mono text-dojo-brass">
+                            {item.category}
+                          </span>
+                          <span
+                            className={[
+                              'px-2 py-0.5 rounded border text-[11px] font-mono',
+                              suggestionStatusClass(item.status),
+                            ].join(' ')}
+                          >
+                            {item.status}
+                          </span>
+                        </div>
+                        <h3 className="text-base font-semibold text-dojo-text">{item.subject}</h3>
+                      </div>
+
+                      <span className="text-xs font-mono tabular-nums text-dojo-muted whitespace-nowrap">
+                        {formatSuggestionDate(item.createdAt)}
+                      </span>
+                    </div>
+
+                    <p className="text-sm text-dojo-text whitespace-pre-line leading-relaxed">
+                      {item.message}
+                    </p>
+
+                    {item.instructorReply && (
+                      <div className="rounded-md border border-dojo-brass/40 bg-dojo-elevated p-3.5 space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-dojo-brass">
+                            Instructor Reply{item.repliedByName ? ` · ${item.repliedByName}` : ''}
+                          </span>
+                          {item.repliedAt && (
+                            <span className="font-mono tabular-nums text-dojo-muted">
+                              {formatSuggestionDate(item.repliedAt)}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-dojo-text whitespace-pre-line leading-relaxed">
+                          {item.instructorReply}
+                        </p>
+                      </div>
+                    )}
+                  </article>
                 ))}
               </div>
             )}

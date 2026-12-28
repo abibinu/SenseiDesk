@@ -26,11 +26,13 @@ export function AuthProvider({ children }) {
           setUser(data);
           setToken(storedToken);
         }
-      } catch {
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
-        if (!cancelled) {
-          setToken(null);
-          setUser(null);
+      } catch (err) {
+        if (err.response?.status === 401) {
+          localStorage.removeItem(TOKEN_STORAGE_KEY);
+          if (!cancelled) {
+            setToken(null);
+            setUser(null);
+          }
         }
       } finally {
         if (!cancelled) {

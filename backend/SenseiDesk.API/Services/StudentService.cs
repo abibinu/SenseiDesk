@@ -170,6 +170,8 @@ public class StudentService(AppDbContext dbContext) : IStudentService
             return (null, false, "The specified belt rank does not exist.");
         }
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         var dojoIdCode = await GenerateNextDojoIdCodeAsync(cancellationToken);
 
         var student = new Student
@@ -192,6 +194,7 @@ public class StudentService(AppDbContext dbContext) : IStudentService
 
         dbContext.Students.Add(student);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         student.Branch = branch;
         student.CurrentBeltRank = beltRank;
@@ -236,6 +239,10 @@ public class StudentService(AppDbContext dbContext) : IStudentService
             return (null, false, false, "The specified belt rank does not exist.");
         }
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var branchChanged = student.BranchId != dto.BranchId;
+
         student.BranchId = dto.BranchId;
         student.CurrentBeltRankId = dto.CurrentBeltRankId;
         student.FullName = dto.FullName.Trim();
@@ -248,12 +255,20 @@ public class StudentService(AppDbContext dbContext) : IStudentService
         student.PhotoUrl = string.IsNullOrWhiteSpace(dto.PhotoUrl) ? null : dto.PhotoUrl.Trim();
         student.JoinedDate = dto.JoinedDate;
 
+        var portalUser = await dbContext.Users
+            .FirstOrDefaultAsync(u => u.StudentId == id, cancellationToken);
+        if (portalUser is not null && branchChanged)
+        {
+            portalUser.BranchId = dto.BranchId;
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         student.Branch = branch;
         student.CurrentBeltRank = beltRank;
 
-        return (MapToDto(student), false, false, null);
+        return (MapToDto(student, portalUser?.Email), false, false, null);
     }
 
     public async Task<(StudentDto? Student, bool NotFound, bool Forbidden)> UpdateStatusAsync(
@@ -293,6 +308,9 @@ public class StudentService(AppDbContext dbContext) : IStudentService
 
     private async Task<string> GenerateNextDojoIdCodeAsync(CancellationToken cancellationToken)
     {
+        // Serialize Dojo ID numbering within the active transaction to prevent concurrent max + 1 collisions.
+        await dbContext.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(1003);", cancellationToken);
+
         var year = DateTime.UtcNow.Year;
         var prefix = $"SD-{year}-";
 
@@ -390,13 +408,14 @@ public class StudentService(AppDbContext dbContext) : IStudentService
         {
             Id = Guid.NewGuid(),
             FullName = student.FullName,
-            Email = dto.Email.Trim(),
+            Email = normalizedEmail,
             PhoneNumber = student.ParentPhone,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
             Role = UserRoles.Student,
             BranchId = student.BranchId,
             StudentId = student.Id,
             IsActive = student.IsActive,
+            TokenVersion = 1,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -442,10 +461,11 @@ public class StudentService(AppDbContext dbContext) : IStudentService
             return (null, false, false, true, "A user with this email address already exists.");
         }
 
-        portalUser.Email = dto.Email.Trim();
+        portalUser.Email = normalizedEmail;
         if (!string.IsNullOrWhiteSpace(dto.Password))
         {
             portalUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+            portalUser.TokenVersion++;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

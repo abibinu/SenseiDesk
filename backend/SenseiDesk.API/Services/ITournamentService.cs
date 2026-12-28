@@ -6,7 +6,7 @@ public interface ITournamentService
 {
     Task<IReadOnlyList<TournamentDto>> GetTournamentsAsync(CancellationToken cancellationToken = default);
     Task<TournamentDetailDto?> GetTournamentByIdAsync(int id, CancellationToken cancellationToken = default);
-    Task<TournamentDivisionDetailDto?> GetDivisionByIdAsync(int divisionId, CancellationToken cancellationToken = default);
+    Task<TournamentDivisionDetailDto?> GetDivisionByIdAsync(int divisionId, bool includePii = true, CancellationToken cancellationToken = default);
     Task<TournamentDto> CreateTournamentAsync(Guid createdByUserId, CreateTournamentDto dto, CancellationToken cancellationToken = default);
     Task<(TournamentDto? Tournament, bool NotFound, string? Error)> UpdateTournamentAsync(int id, UpdateTournamentDto dto, CancellationToken cancellationToken = default);
     Task<bool> DeleteTournamentAsync(int id, CancellationToken cancellationToken = default);

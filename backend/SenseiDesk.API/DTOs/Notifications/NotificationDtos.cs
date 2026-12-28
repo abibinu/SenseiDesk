@@ -45,13 +45,21 @@ public class PushSubscriptionKeysDto
     public string Auth { get; set; } = string.Empty;
 }
 
-public class PushSubscriptionDto
+public class PushSubscriptionDto : IValidatableObject
 {
     [Required, MaxLength(1024)]
     public string Endpoint { get; set; } = string.Empty;
 
     [Required]
     public PushSubscriptionKeysDto Keys { get; set; } = new();
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!Services.WebPushService.IsAllowedPushEndpoint(Endpoint, out var reason))
+        {
+            yield return new ValidationResult(reason ?? "Invalid push subscription endpoint.", [nameof(Endpoint)]);
+        }
+    }
 }
 
 public class UnsubscribePushDto

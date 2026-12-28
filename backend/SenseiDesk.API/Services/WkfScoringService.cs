@@ -75,6 +75,11 @@ public class WkfScoringService : IWkfScoringService
         var normalizedAction = action.Action.Trim().ToLowerInvariant();
         var side = action.Side?.Trim().ToLowerInvariant();
 
+        if (match.Status == KumiteMatchStatuses.Completed && normalizedAction != "resetall")
+        {
+            return "Cannot modify a completed match. Use ResetAll to restart it.";
+        }
+
         switch (normalizedAction)
         {
             case "score":
@@ -233,9 +238,14 @@ public class WkfScoringService : IWkfScoringService
                 break;
 
             case "finish":
+                if (!string.IsNullOrWhiteSpace(action.WinnerSide) && !KumiteWinnerSides.IsValid(action.WinnerSide))
+                {
+                    return "WinnerSide must be Aka, Ao, or Hantei.";
+                }
+
                 PauseTimerInternal(match, utcNow);
                 match.Status = KumiteMatchStatuses.Completed;
-                if (!string.IsNullOrWhiteSpace(action.WinnerSide) && KumiteWinnerSides.IsValid(action.WinnerSide))
+                if (!string.IsNullOrWhiteSpace(action.WinnerSide))
                 {
                     match.WinnerSide = action.WinnerSide;
                 }

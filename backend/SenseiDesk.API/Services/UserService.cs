@@ -18,6 +18,7 @@ public class UserService(AppDbContext dbContext) : IUserService
     {
         var query = dbContext.Users
             .AsNoTracking()
+            .Where(u => u.StudentId == null)
             .Include(u => u.Branch)
             .Include(u => u.InstructorAssignments)
                 .ThenInclude(a => a.Branch)
@@ -123,6 +124,11 @@ public class UserService(AppDbContext dbContext) : IUserService
         }
 
         var role = dto.Role.Trim();
+        if (user.StudentId.HasValue && !string.Equals(user.Role, role, StringComparison.Ordinal))
+        {
+            return (null, false, false, "Cannot change the role of a linked student portal account.");
+        }
+
         if (!IsAllowedRole(role))
         {
             return (null, false, false, "Role must be ChiefInstructor, BranchInstructor, or Judge.");
@@ -150,11 +156,17 @@ public class UserService(AppDbContext dbContext) : IUserService
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
+        var roleChanged = !string.Equals(user.Role, role, StringComparison.Ordinal);
+
         user.FullName = dto.FullName.Trim();
         user.Email = normalizedEmail;
         user.PhoneNumber = string.IsNullOrWhiteSpace(dto.PhoneNumber) ? null : dto.PhoneNumber.Trim();
         user.Role = role;
         user.BranchId = branches.FirstOrDefault()?.Id;
+        if (roleChanged)
+        {
+            user.TokenVersion++;
+        }
 
         if (user.InstructorAssignments.Count > 0)
         {
@@ -221,6 +233,7 @@ public class UserService(AppDbContext dbContext) : IUserService
         }
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+        user.TokenVersion++;
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return (false, null);

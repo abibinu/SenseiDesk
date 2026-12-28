@@ -47,7 +47,7 @@ public interface IFeeService
         string format,
         CancellationToken cancellationToken = default);
 
-    Task<(bool NotFound, bool Forbidden)> DeleteAsync(
+    Task<(bool NotFound, bool Forbidden, bool Conflict, string? Error)> DeleteAsync(
         CallerScope caller,
         Guid id,
         CancellationToken cancellationToken = default);

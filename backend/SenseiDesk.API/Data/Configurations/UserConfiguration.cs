@@ -50,6 +50,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.IsActive)
             .HasDefaultValue(true);
 
+        builder.Property(u => u.TokenVersion)
+            .HasDefaultValue(1)
+            .IsRequired();
+
         builder.Property(u => u.CreatedAt)
             .HasDefaultValueSql("NOW()");
     }

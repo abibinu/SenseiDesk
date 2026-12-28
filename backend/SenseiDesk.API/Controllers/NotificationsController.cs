@@ -94,12 +94,31 @@ public class NotificationsController(
 
     [HttpPost("push/subscribe")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> SubscribePush(
         [FromBody] PushSubscriptionDto request,
         CancellationToken cancellationToken)
     {
         var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
-        await webPushService.SubscribeAsync(caller.UserId, caller.StudentId, request, cancellationToken);
+        var (conflict, error) = await webPushService.SubscribeAsync(caller.UserId, caller.StudentId, request, cancellationToken);
+
+        if (conflict)
+        {
+            return Problem(
+                title: "Subscription conflict",
+                detail: error,
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (error is not null)
+        {
+            return Problem(
+                title: "Invalid push subscription",
+                detail: error,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
         return Ok(new { subscribed = true });
     }
 
@@ -115,11 +134,20 @@ public class NotificationsController(
     }
 
     [HttpPost("run-reminders")]
-    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin")]
+    [Authorize(Roles = UserRoles.ChiefInstructor)]
     [ProducesResponseType(typeof(ReminderRunSummaryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> RunReminders(CancellationToken cancellationToken)
     {
         var summary = await reminderDispatcher.RunDailyRemindersAsync(cancellationToken);
+        if (summary is null)
+        {
+            return Problem(
+                title: "Reminder run already in progress",
+                detail: "Automated reminders are currently running. Please wait for the current run to finish.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
         return Ok(summary);
     }
 

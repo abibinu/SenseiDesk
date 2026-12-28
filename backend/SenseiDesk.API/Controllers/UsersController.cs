@@ -8,7 +8,7 @@ namespace SenseiDesk.API.Controllers;
 
 [ApiController]
 [Route("api/users")]
-[Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin")]
+[Authorize(Roles = UserRoles.ChiefInstructor)]
 public class UsersController(IUserService userService) : ControllerBase
 {
     [HttpGet]

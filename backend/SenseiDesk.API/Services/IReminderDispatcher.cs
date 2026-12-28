@@ -4,5 +4,5 @@ namespace SenseiDesk.API.Services;
 
 public interface IReminderDispatcher
 {
-    Task<ReminderRunSummaryDto> RunDailyRemindersAsync(CancellationToken cancellationToken = default);
+    Task<ReminderRunSummaryDto?> RunDailyRemindersAsync(CancellationToken cancellationToken = default);
 }

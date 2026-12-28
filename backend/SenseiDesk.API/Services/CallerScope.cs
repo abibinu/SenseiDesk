@@ -29,7 +29,7 @@ public static class ClaimsPrincipalExtensions
         _ = Guid.TryParse(userIdRaw, out var userId);
 
         var role = user.FindFirstValue(ClaimTypes.Role);
-        var isAdmin = role is UserRoles.ChiefInstructor or "Admin";
+        var isAdmin = role is UserRoles.ChiefInstructor;
 
         var studentIdRaw = user.FindFirstValue("studentId");
         Guid? studentId = Guid.TryParse(studentIdRaw, out var parsedStudentId) && parsedStudentId != Guid.Empty

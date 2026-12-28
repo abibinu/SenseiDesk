@@ -38,7 +38,11 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetDivisionById(int divisionId, CancellationToken cancellationToken)
     {
-        var division = await tournamentService.GetDivisionByIdAsync(divisionId, cancellationToken);
+        var includePii = User.IsInRole(UserRoles.ChiefInstructor)
+            || User.IsInRole(UserRoles.Judge)
+            || User.IsInRole(UserRoles.BranchInstructor);
+
+        var division = await tournamentService.GetDivisionByIdAsync(divisionId, includePii, cancellationToken);
         if (division is null)
         {
             return NotFoundProblem("Division", divisionId);

@@ -8,7 +8,7 @@ namespace SenseiDesk.API.Controllers;
 
 [ApiController]
 [Route("api/attendance")]
-[Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+[Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.BranchInstructor}")]
 public class AttendanceController(IAttendanceService attendanceService, ICallerScopeService callerScopeService) : ControllerBase
 {
     [HttpGet]

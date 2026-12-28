@@ -11,17 +11,27 @@ public interface ICallerScopeService
 }
 
 /// <summary>
-/// Resolves the caller's identity and live branch assignments from PostgreSQL so
-/// branch additions or removals take effect immediately without requiring re-login.
+/// Resolves the caller's identity and live branch assignments from PostgreSQL (reusing the
+/// per-request scope cached by JwtBearerEvents.OnTokenValidated when available).
 /// </summary>
-public class CallerScopeService(AppDbContext dbContext) : ICallerScopeService
+public class CallerScopeService(
+    AppDbContext dbContext,
+    IHttpContextAccessor httpContextAccessor) : ICallerScopeService
 {
+    public const string HttpContextItemKey = "SenseiDesk.CallerScope";
+
     public async Task<CallerScope> ResolveAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
-        var baseScope = user.GetCallerScope();
-        if (baseScope.IsAdmin || baseScope.UserId == Guid.Empty)
+        if (httpContextAccessor.HttpContext?.Items.TryGetValue(HttpContextItemKey, out var cached) == true &&
+            cached is CallerScope cachedScope)
         {
-            return baseScope;
+            return cachedScope;
+        }
+
+        var baseScope = user.GetCallerScope();
+        if (baseScope.UserId == Guid.Empty)
+        {
+            return new CallerScope(Guid.Empty, false, [], null);
         }
 
         var dbUser = await dbContext.Users
@@ -42,13 +52,38 @@ public class CallerScopeService(AppDbContext dbContext) : ICallerScopeService
             return new CallerScope(baseScope.UserId, false, [], null);
         }
 
-        var isAdmin = dbUser.Role is UserRoles.ChiefInstructor or "Admin";
-        var branchIds = dbUser.AssignedIds
-            .Concat(dbUser.BranchId.HasValue ? [dbUser.BranchId.Value] : [])
-            .Concat(dbUser.StudentBranchId.HasValue ? [dbUser.StudentBranchId.Value] : [])
+        var resolved = BuildScope(baseScope.UserId, dbUser.Role, dbUser.BranchId, dbUser.StudentId, dbUser.StudentBranchId, dbUser.AssignedIds);
+        if (httpContextAccessor.HttpContext is not null)
+        {
+            httpContextAccessor.HttpContext.Items[HttpContextItemKey] = resolved;
+        }
+
+        return resolved;
+    }
+
+    public static CallerScope BuildScope(
+        Guid userId,
+        string role,
+        Guid? userBranchId,
+        Guid? studentId,
+        Guid? studentBranchId,
+        IReadOnlyCollection<Guid> assignedBranchIds)
+    {
+        var isAdmin = role is UserRoles.ChiefInstructor;
+
+        // Students derive branch scope solely from their live Student.BranchId.
+        if (studentId.HasValue)
+        {
+            var studentBranches = studentBranchId.HasValue ? new[] { studentBranchId.Value } : [];
+            return new CallerScope(userId, false, studentBranches, studentId);
+        }
+
+        var branchIds = assignedBranchIds
+            .Concat(userBranchId.HasValue ? [userBranchId.Value] : [])
             .Distinct()
             .ToList();
 
-        return new CallerScope(baseScope.UserId, isAdmin, branchIds, dbUser.StudentId);
+        return new CallerScope(userId, isAdmin, branchIds, null);
     }
 }
+

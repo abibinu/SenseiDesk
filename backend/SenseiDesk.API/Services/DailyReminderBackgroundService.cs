@@ -32,7 +32,11 @@ public class DailyReminderBackgroundService(
             {
                 using var scope = scopeFactory.CreateScope();
                 var dispatcher = scope.ServiceProvider.GetRequiredService<IReminderDispatcher>();
-                await dispatcher.RunDailyRemindersAsync(stoppingToken);
+                var summary = await dispatcher.RunDailyRemindersAsync(stoppingToken);
+                if (summary is null)
+                {
+                    logger.LogWarning("Skipping scheduled reminder run because another run is already in progress.");
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

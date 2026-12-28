@@ -29,6 +29,7 @@ public class User
     public Student? Student { get; set; }
     public ICollection<InstructorAssignment> InstructorAssignments { get; set; } = [];
     public bool IsActive { get; set; } = true;
+    public int TokenVersion { get; set; } = 1;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 

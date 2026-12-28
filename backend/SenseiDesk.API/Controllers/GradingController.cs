@@ -12,7 +12,7 @@ namespace SenseiDesk.API.Controllers;
 public class GradingController(IBeltGradingService gradingService, ICallerScopeService callerScopeService) : ControllerBase
 {
     [HttpGet("eligibility")]
-    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(IReadOnlyList<EligibilityItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetEligibility(
@@ -34,7 +34,7 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
     }
 
     [HttpGet("exams")]
-    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(IReadOnlyList<BeltExamDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetExams(
@@ -56,7 +56,7 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
     }
 
     [HttpPost("exams")]
-    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(BeltExamDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -87,7 +87,7 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
     }
 
     [HttpGet("exams/{examId:guid}/results")]
-    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(IReadOnlyList<BeltGradingResultDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -113,18 +113,19 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
     }
 
     [HttpPost("exams/{examId:guid}/evaluate")]
-    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.BranchInstructor}")]
     [ProducesResponseType(typeof(BeltGradingResultDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> EvaluateStudent(
         Guid examId,
         [FromBody] EvaluateStudentDto request,
         CancellationToken cancellationToken)
     {
         var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
-        var (result, notFound, forbidden, error) = await gradingService.EvaluateStudentAsync(
+        var (result, notFound, forbidden, conflict, error) = await gradingService.EvaluateStudentAsync(
             caller,
             examId,
             request,
@@ -140,6 +141,14 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
             return ForbiddenBranchProblem();
         }
 
+        if (conflict)
+        {
+            return Problem(
+                title: "Grading result conflict",
+                detail: error,
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
         if (error is not null || result is null)
         {
             return Problem(
@@ -152,7 +161,7 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
     }
 
     [HttpGet("results/{resultId:guid}/certificate")]
-    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor},{UserRoles.Student}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.BranchInstructor},{UserRoles.Student}")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -190,7 +199,7 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
     }
 
     [HttpDelete("exams/{examId:guid}")]
-    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.BranchInstructor}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -216,7 +225,7 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
     }
 
     [HttpDelete("results/{resultId:guid}")]
-    [Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin,{UserRoles.BranchInstructor}")]
+    [Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.BranchInstructor}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

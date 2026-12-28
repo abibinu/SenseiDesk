@@ -24,7 +24,7 @@ public interface IBeltGradingService
         Guid examId,
         CancellationToken cancellationToken = default);
 
-    Task<(BeltGradingResultDto? Result, bool NotFound, bool Forbidden, string? Error)> EvaluateStudentAsync(
+    Task<(BeltGradingResultDto? Result, bool NotFound, bool Forbidden, bool Conflict, string? Error)> EvaluateStudentAsync(
         CallerScope caller,
         Guid examId,
         EvaluateStudentDto dto,

@@ -808,9 +808,15 @@ export default function FeesPage() {
                         )}
                         <button
                           type="button"
+                          disabled={fee.status === 'Paid'}
+                          title={
+                            fee.status === 'Paid'
+                              ? 'Paid fees cannot be deleted to preserve receipt audit trail'
+                              : `Delete fee for ${fee.studentName}`
+                          }
                           onClick={() => setConfirmDeleteFee(fee)}
                           aria-label={`Delete fee for ${fee.studentName}`}
-                          className="min-h-11 min-w-11 px-2.5 inline-flex items-center justify-center rounded-md bg-dojo-elevated border border-dojo-border text-dojo-crimson hover:border-dojo-crimson cursor-pointer"
+                          className="min-h-11 min-w-11 px-2.5 inline-flex items-center justify-center rounded-md bg-dojo-elevated border border-dojo-border text-dojo-crimson hover:border-dojo-crimson disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -920,9 +926,10 @@ export default function FeesPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setConfirmDeleteFee(fee)}
+                        disabled
+                        title="Paid fees cannot be deleted to preserve receipt audit trail"
                         aria-label={`Delete fee for ${fee.studentName}`}
-                        className="min-h-11 min-w-11 px-2.5 inline-flex items-center justify-center rounded-md bg-dojo-elevated border border-dojo-border text-dojo-crimson hover:border-dojo-crimson cursor-pointer"
+                        className="min-h-11 min-w-11 px-2.5 inline-flex items-center justify-center rounded-md bg-dojo-elevated border border-dojo-border text-dojo-crimson opacity-40 cursor-not-allowed"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

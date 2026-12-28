@@ -25,6 +25,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Notice> Notices => Set<Notice>();
     public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
     public DbSet<PushSubscriptionRecord> PushSubscriptions => Set<PushSubscriptionRecord>();
+    public DbSet<StudentSuggestion> StudentSuggestions => Set<StudentSuggestion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -9,6 +9,7 @@ namespace SenseiDesk.API.Services;
 /// </summary>
 public class SmtpEmailService(
     IConfiguration configuration,
+    IHostEnvironment environment,
     ILogger<SmtpEmailService> logger) : IEmailService
 {
     public async Task<(bool Success, string? Error)> SendHtmlEmailAsync(
@@ -30,13 +31,22 @@ public class SmtpEmailService(
 
         if (!enabled || string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         {
-            logger.LogInformation(
-                "[DEV EMAIL FALLBACK] To: {ToName} <{ToEmail}> | Subject: {Subject} | BodyLength: {Length}",
-                toName,
+            if (!enabled && environment.IsDevelopment())
+            {
+                logger.LogInformation(
+                    "[DEV EMAIL FALLBACK] To: {ToName} <{ToEmail}> | Subject: {Subject} | BodyLength: {Length}",
+                    toName,
+                    toEmail,
+                    subject,
+                    htmlBody.Length);
+                return (true, null);
+            }
+
+            logger.LogWarning(
+                "SMTP email skipped for {ToEmail} ({Subject}): SMTP is disabled or credentials are incomplete.",
                 toEmail,
-                subject,
-                htmlBody.Length);
-            return (true, null);
+                subject);
+            return (false, "SMTP not configured");
         }
 
         try
@@ -47,7 +57,10 @@ public class SmtpEmailService(
             message.Subject = subject;
             message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
 
-            using var client = new SmtpClient();
+            using var client = new SmtpClient
+            {
+                Timeout = 20_000
+            };
             SecureSocketOptions socketOption;
             if (port == 465 && useSsl)
             {

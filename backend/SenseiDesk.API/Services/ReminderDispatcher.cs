@@ -17,8 +17,26 @@ public class ReminderDispatcher(
 {
     private const int CooldownDays = 7;
     private const int AbsenteeThreshold = 3;
+    private static readonly SemaphoreSlim RunLock = new(1, 1);
 
-    public async Task<ReminderRunSummaryDto> RunDailyRemindersAsync(CancellationToken cancellationToken = default)
+    public async Task<ReminderRunSummaryDto?> RunDailyRemindersAsync(CancellationToken cancellationToken = default)
+    {
+        if (!await RunLock.WaitAsync(0, cancellationToken))
+        {
+            return null;
+        }
+
+        try
+        {
+            return await ExecuteRunAsync(cancellationToken);
+        }
+        finally
+        {
+            RunLock.Release();
+        }
+    }
+
+    private async Task<ReminderRunSummaryDto> ExecuteRunAsync(CancellationToken cancellationToken)
     {
         var utcNow = DateTime.UtcNow;
         var today = DateOnly.FromDateTime(utcNow.AddHours(5.5)); // IST calendar date

@@ -8,7 +8,7 @@ namespace SenseiDesk.API.Controllers;
 
 [ApiController]
 [Route("api/branches")]
-[Authorize(Roles = $"{UserRoles.ChiefInstructor},Admin")]
+[Authorize(Roles = UserRoles.ChiefInstructor)]
 public class BranchesController(IBranchService branchService) : ControllerBase
 {
     [HttpGet]

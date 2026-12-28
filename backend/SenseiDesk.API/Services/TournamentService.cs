@@ -68,6 +68,7 @@ public class TournamentService(
 
     public async Task<TournamentDivisionDetailDto?> GetDivisionByIdAsync(
         int divisionId,
+        bool includePii = true,
         CancellationToken cancellationToken = default)
     {
         var division = await dbContext.TournamentDivisions
@@ -87,7 +88,7 @@ public class TournamentService(
         var entries = division.Entries
             .OrderBy(e => e.SeedNumber ?? int.MaxValue)
             .ThenBy(e => e.Id)
-            .Select(MapEntryDto)
+            .Select(e => MapEntryDto(e, includePii))
             .ToList();
 
         var kataPerformances = division.KataPerformances
@@ -692,15 +693,15 @@ public class TournamentService(
             matchesCount,
             kataCount);
 
-    private static TournamentEntryDto MapEntryDto(TournamentEntry e) =>
+    private static TournamentEntryDto MapEntryDto(TournamentEntry e, bool includePii = true) =>
         new(
             e.Id,
             e.DivisionId,
-            e.StudentId,
+            includePii ? e.StudentId : null,
             e.CompetitorName,
             e.ClubOrDojoName,
-            e.Age,
-            e.WeightKg,
+            includePii ? e.Age : null,
+            includePii ? e.WeightKg : null,
             e.Gender,
             e.BeltName,
             e.SeedNumber);

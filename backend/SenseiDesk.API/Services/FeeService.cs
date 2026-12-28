@@ -442,7 +442,7 @@ public class FeeService(AppDbContext dbContext) : IFeeService
         return (pdfBytes, "application/pdf", $"SIMAA_Receipt_{fee.ReceiptNumber}.pdf", false, false, null);
     }
 
-    public async Task<(bool NotFound, bool Forbidden)> DeleteAsync(
+    public async Task<(bool NotFound, bool Forbidden, bool Conflict, string? Error)> DeleteAsync(
         CallerScope caller,
         Guid id,
         CancellationToken cancellationToken = default)
@@ -452,18 +452,23 @@ public class FeeService(AppDbContext dbContext) : IFeeService
 
         if (fee is null)
         {
-            return (true, false);
+            return (true, false, false, null);
         }
 
         if (!caller.HasBranchAccess(fee.BranchId))
         {
-            return (false, true);
+            return (false, true, false, null);
+        }
+
+        if (fee.Status == FeeStatuses.Paid)
+        {
+            return (false, false, true, "Paid fee records cannot be deleted to preserve the receipt audit trail.");
         }
 
         dbContext.FeeRecords.Remove(fee);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return (false, false);
+        return (false, false, false, null);
     }
 
     private IQueryable<FeeRecord> BuildFilteredBaseQuery(
@@ -509,6 +514,9 @@ public class FeeService(AppDbContext dbContext) : IFeeService
 
     private async Task<string> GenerateNextReceiptNumberAsync(int year, CancellationToken cancellationToken)
     {
+        // Serialize receipt numbering within the active transaction to prevent concurrent max + 1 collisions.
+        await dbContext.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(1001);", cancellationToken);
+
         var prefix = $"SIMAA-RCP-{year}-";
 
         var existingNumbers = await dbContext.FeeRecords
