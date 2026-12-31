@@ -41,6 +41,7 @@ pnpm-debug.log*
 # --- Local Uploads & Generated Temp Files ---
 **/wwwroot/uploads/*
 !**/wwwroot/uploads/.gitkeep
+*.dump
 *.tmp
 *.bak
 
