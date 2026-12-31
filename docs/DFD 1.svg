@@ -1,0 +1,350 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="518pt" height="542pt" viewBox="0.00 0.00 518.00 542.00">
+<g id="graph0" class="graph" transform="scale(0.787133 0.787133) rotate(0) translate(14.4 674.76)">
+<title>DFD_Level1</title>
+<polygon fill="white" stroke="none" points="-14.4,14.4 -14.4,-674.76 643.68,-674.76 643.68,14.4 -14.4,14.4"/>
+<text xml:space="preserve" text-anchor="middle" x="314.64" y="-644.66" font-family="Helvetica,sans-Serif" font-size="13.00">SenseiDesk — Data Flow Diagram (Level 1: Core Processes &amp; Data Stores)</text>
+<!-- STAFF -->
+<g id="node1" class="node">
+<title>STAFF</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.5" points="104.4,-394.48 0,-394.48 0,-351.28 104.4,-351.28 104.4,-394.48"/>
+<text xml:space="preserve" text-anchor="middle" x="52.2" y="-375.73" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Chief / Branch</text>
+<text xml:space="preserve" text-anchor="middle" x="52.2" y="-364.33" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Instructor</text>
+</g>
+<!-- JUDGE -->
+<g id="node2" class="node">
+<title>JUDGE</title>
+<polygon fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5" points="104.4,-229.48 0,-229.48 0,-186.28 104.4,-186.28 104.4,-229.48"/>
+<text xml:space="preserve" text-anchor="middle" x="52.2" y="-210.73" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Tournament</text>
+<text xml:space="preserve" text-anchor="middle" x="52.2" y="-199.33" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Judge</text>
+</g>
+<!-- STAFF&#45;&gt;JUDGE -->
+<!-- P1 -->
+<g id="node4" class="node">
+<title>P1</title>
+<path fill="#e0e7ff" stroke="#1b365d" stroke-width="1.5" d="M351.27,-636.76C351.27,-636.76 234.87,-636.76 234.87,-636.76 228.87,-636.76 222.87,-630.76 222.87,-624.76 222.87,-624.76 222.87,-607 222.87,-607 222.87,-601 228.87,-595 234.87,-595 234.87,-595 351.27,-595 351.27,-595 357.27,-595 363.27,-601 363.27,-607 363.27,-607 363.27,-624.76 363.27,-624.76 363.27,-630.76 357.27,-636.76 351.27,-636.76"/>
+<text xml:space="preserve" text-anchor="start" x="256.57" y="-617.78" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">1.0 Auth &amp; RBAC</text>
+<text xml:space="preserve" text-anchor="start" x="238.3" y="-608.78" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">JWT, TokenVersion, Scope</text>
+</g>
+<!-- STAFF&#45;&gt;P1 -->
+<g id="edge18" class="edge">
+<title>STAFF-&gt;P1</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.05" d="M65.33,-394.92C79.43,-419.5 104.25,-459.75 131.4,-489.88 166.78,-529.15 181.1,-533.5 222.87,-565.88 233.05,-573.78 244.3,-582.08 254.72,-589.6"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.05" points="253.02,-591.39 260.13,-593.49 255.88,-587.41 253.02,-591.39"/>
+<text xml:space="preserve" text-anchor="middle" x="163.63" y="-547.6" font-family="Helvetica,sans-Serif" font-size="8.00"> Login / JWT </text>
+</g>
+<!-- P2 -->
+<g id="node5" class="node">
+<title>P2</title>
+<path fill="#e0e7ff" stroke="#1b365d" stroke-width="1.5" d="M351.27,-555.76C351.27,-555.76 234.87,-555.76 234.87,-555.76 228.87,-555.76 222.87,-549.76 222.87,-543.76 222.87,-543.76 222.87,-526 222.87,-526 222.87,-520 228.87,-514 234.87,-514 234.87,-514 351.27,-514 351.27,-514 357.27,-514 363.27,-520 363.27,-526 363.27,-526 363.27,-543.76 363.27,-543.76 363.27,-549.76 357.27,-555.76 351.27,-555.76"/>
+<text xml:space="preserve" text-anchor="start" x="254.31" y="-536.78" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">2.0 Branch &amp; Staff</text>
+<text xml:space="preserve" text-anchor="start" x="244.3" y="-527.78" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Dojos, Users, BeltRanks</text>
+</g>
+<!-- STAFF&#45;&gt;P2 -->
+<g id="edge19" class="edge">
+<title>STAFF-&gt;P2</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.05" d="M79.76,-395.17C94.63,-407.34 113.69,-422.41 131.4,-434.88 169.61,-461.79 214.96,-489.67 247.72,-509.13"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.05" points="246.29,-511.13 253.56,-512.59 248.79,-506.91 246.29,-511.13"/>
+<text xml:space="preserve" text-anchor="middle" x="163.63" y="-477.5" font-family="Helvetica,sans-Serif" font-size="8.00"> Config </text>
+</g>
+<!-- P3 -->
+<g id="node6" class="node">
+<title>P3</title>
+<path fill="#e0e7ff" stroke="#1b365d" stroke-width="1.5" d="M351.27,-474.76C351.27,-474.76 234.87,-474.76 234.87,-474.76 228.87,-474.76 222.87,-468.76 222.87,-462.76 222.87,-462.76 222.87,-445 222.87,-445 222.87,-439 228.87,-433 234.87,-433 234.87,-433 351.27,-433 351.27,-433 357.27,-433 363.27,-439 363.27,-445 363.27,-445 363.27,-462.76 363.27,-462.76 363.27,-468.76 357.27,-474.76 351.27,-474.76"/>
+<text xml:space="preserve" text-anchor="start" x="253.81" y="-455.78" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">3.0 Students &amp; QR</text>
+<text xml:space="preserve" text-anchor="start" x="238.79" y="-446.78" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Profiles, Attendance, Alerts</text>
+</g>
+<!-- STAFF&#45;&gt;P3 -->
+<g id="edge20" class="edge">
+<title>STAFF-&gt;P3</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.05" d="M105.03,-390.46C138.85,-401.92 183.45,-417.05 220.62,-429.65"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.05" points="219.51,-431.86 226.92,-431.79 221.08,-427.22 219.51,-431.86"/>
+<text xml:space="preserve" text-anchor="middle" x="163.63" y="-423.04" font-family="Helvetica,sans-Serif" font-size="8.00"> Enroll / Roll-call </text>
+</g>
+<!-- P4 -->
+<g id="node7" class="node">
+<title>P4</title>
+<path fill="#e0e7ff" stroke="#1b365d" stroke-width="1.5" d="M351.27,-393.76C351.27,-393.76 234.87,-393.76 234.87,-393.76 228.87,-393.76 222.87,-387.76 222.87,-381.76 222.87,-381.76 222.87,-364 222.87,-364 222.87,-358 228.87,-352 234.87,-352 234.87,-352 351.27,-352 351.27,-352 357.27,-352 363.27,-358 363.27,-364 363.27,-364 363.27,-381.76 363.27,-381.76 363.27,-387.76 357.27,-393.76 351.27,-393.76"/>
+<text xml:space="preserve" text-anchor="start" x="258.56" y="-374.78" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">4.0 Belt Grading</text>
+<text xml:space="preserve" text-anchor="start" x="246.06" y="-365.78" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Eligibility, Exams, Certs</text>
+</g>
+<!-- STAFF&#45;&gt;P4 -->
+<g id="edge21" class="edge">
+<title>STAFF-&gt;P4</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.05" d="M105.03,-372.88C136.79,-372.88 178.05,-372.88 213.74,-372.88"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.05" points="213.62,-375.33 220.62,-372.88 213.62,-370.43 213.62,-375.33"/>
+<text xml:space="preserve" text-anchor="middle" x="163.63" y="-375.28" font-family="Helvetica,sans-Serif" font-size="8.00"> Scores / Pass </text>
+</g>
+<!-- P5 -->
+<g id="node8" class="node">
+<title>P5</title>
+<path fill="#e0e7ff" stroke="#1b365d" stroke-width="1.5" d="M351.27,-312.76C351.27,-312.76 234.87,-312.76 234.87,-312.76 228.87,-312.76 222.87,-306.76 222.87,-300.76 222.87,-300.76 222.87,-283 222.87,-283 222.87,-277 228.87,-271 234.87,-271 234.87,-271 351.27,-271 351.27,-271 357.27,-271 363.27,-277 363.27,-283 363.27,-283 363.27,-300.76 363.27,-300.76 363.27,-306.76 357.27,-312.76 351.27,-312.76"/>
+<text xml:space="preserve" text-anchor="start" x="261.56" y="-293.78" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">5.0 Fee Ledger</text>
+<text xml:space="preserve" text-anchor="start" x="246.3" y="-284.78" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Invoices, Pay, Receipts</text>
+</g>
+<!-- STAFF&#45;&gt;P5 -->
+<g id="edge22" class="edge">
+<title>STAFF-&gt;P5</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.05" d="M105.03,-355.3C138.85,-343.84 183.45,-328.71 220.62,-316.11"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.05" points="221.08,-318.54 226.92,-313.97 219.51,-313.9 221.08,-318.54"/>
+<text xml:space="preserve" text-anchor="middle" x="163.63" y="-346.77" font-family="Helvetica,sans-Serif" font-size="8.00"> Bill / Collect </text>
+</g>
+<!-- P7 -->
+<g id="node10" class="node">
+<title>P7</title>
+<path fill="#e0e7ff" stroke="#1b365d" stroke-width="1.5" d="M351.27,-146.76C351.27,-146.76 234.87,-146.76 234.87,-146.76 228.87,-146.76 222.87,-140.76 222.87,-134.76 222.87,-134.76 222.87,-117 222.87,-117 222.87,-111 228.87,-105 234.87,-105 234.87,-105 351.27,-105 351.27,-105 357.27,-105 363.27,-111 363.27,-117 363.27,-117 363.27,-134.76 363.27,-134.76 363.27,-140.76 357.27,-146.76 351.27,-146.76"/>
+<text xml:space="preserve" text-anchor="start" x="250.56" y="-127.78" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">7.0 Portal &amp; Comms</text>
+<text xml:space="preserve" text-anchor="start" x="250.8" y="-118.78" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Notices, Suggestions</text>
+</g>
+<!-- STAFF&#45;&gt;P7 -->
+<g id="edge23" class="edge">
+<title>STAFF-&gt;P7</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.05" d="M77.43,-350.55C107.33,-322.3 158.74,-271.35 195.87,-221.88 210.1,-202.92 206.92,-193.42 222.87,-175.88 230.65,-167.32 240.12,-159.33 249.53,-152.36"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.05" points="250.79,-154.47 255.05,-148.4 247.93,-150.49 250.79,-154.47"/>
+<text xml:space="preserve" text-anchor="middle" x="163.63" y="-297.59" font-family="Helvetica,sans-Serif" font-size="8.00"> Notices / Replies </text>
+</g>
+<!-- STUDENT -->
+<g id="node3" class="node">
+<title>STUDENT</title>
+<polygon fill="#fef3c7" stroke="#9a7228" stroke-width="1.5" points="104.4,-146.48 0,-146.48 0,-103.28 104.4,-103.28 104.4,-146.48"/>
+<text xml:space="preserve" text-anchor="middle" x="52.2" y="-127.73" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Student /</text>
+<text xml:space="preserve" text-anchor="middle" x="52.2" y="-116.33" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Parent</text>
+</g>
+<!-- JUDGE&#45;&gt;STUDENT -->
+<!-- P6 -->
+<g id="node9" class="node">
+<title>P6</title>
+<path fill="#e0e7ff" stroke="#1b365d" stroke-width="1.5" d="M351.27,-227.76C351.27,-227.76 234.87,-227.76 234.87,-227.76 228.87,-227.76 222.87,-221.76 222.87,-215.76 222.87,-215.76 222.87,-198 222.87,-198 222.87,-192 228.87,-186 234.87,-186 234.87,-186 351.27,-186 351.27,-186 357.27,-186 363.27,-192 363.27,-198 363.27,-198 363.27,-215.76 363.27,-215.76 363.27,-221.76 357.27,-227.76 351.27,-227.76"/>
+<text xml:space="preserve" text-anchor="start" x="257.06" y="-208.78" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">6.0 Tournaments</text>
+<text xml:space="preserve" text-anchor="start" x="247.3" y="-199.78" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Brackets, Kata, Kumite</text>
+</g>
+<!-- JUDGE&#45;&gt;P6 -->
+<g id="edge24" class="edge">
+<title>JUDGE-&gt;P6</title>
+<path fill="none" stroke="#0f766e" stroke-width="1.05" d="M105.03,-207.66C136.79,-207.53 178.05,-207.36 213.74,-207.21"/>
+<polygon fill="#0f766e" stroke="#0f766e" stroke-width="1.05" points="213.63,-209.66 220.62,-207.18 213.61,-204.76 213.63,-209.66"/>
+<text xml:space="preserve" text-anchor="middle" x="163.63" y="-209.93" font-family="Helvetica,sans-Serif" font-size="8.00"> Scores / Timer </text>
+</g>
+<!-- STUDENT&#45;&gt;P7 -->
+<g id="edge25" class="edge">
+<title>STUDENT-&gt;P7</title>
+<path fill="none" stroke="#9a7228" stroke-width="1.05" d="M105.03,-125.1C136.79,-125.23 178.05,-125.4 213.74,-125.55"/>
+<polygon fill="#9a7228" stroke="#9a7228" stroke-width="1.05" points="213.61,-128 220.62,-125.58 213.63,-123.1 213.61,-128"/>
+<text xml:space="preserve" text-anchor="middle" x="163.63" y="-127.87" font-family="Helvetica,sans-Serif" font-size="8.00"> View / Suggest </text>
+</g>
+<!-- P8 -->
+<g id="node11" class="node">
+<title>P8</title>
+<path fill="#e0e7ff" stroke="#1b365d" stroke-width="1.5" d="M351.27,-41.76C351.27,-41.76 234.87,-41.76 234.87,-41.76 228.87,-41.76 222.87,-35.76 222.87,-29.76 222.87,-29.76 222.87,-12 222.87,-12 222.87,-6 228.87,0 234.87,0 234.87,0 351.27,0 351.27,0 357.27,0 363.27,-6 363.27,-12 363.27,-12 363.27,-29.76 363.27,-29.76 363.27,-35.76 357.27,-41.76 351.27,-41.76"/>
+<text xml:space="preserve" text-anchor="start" x="258.31" y="-22.78" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">8.0 Notifications</text>
+<text xml:space="preserve" text-anchor="start" x="242.3" y="-13.78" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Daily Worker, Push, Logs</text>
+</g>
+<!-- STUDENT&#45;&gt;P8 -->
+<g id="edge26" class="edge">
+<title>STUDENT-&gt;P8</title>
+<path fill="none" stroke="#9a7228" stroke-width="1.05" stroke-dasharray="5,2" d="M104.44,-102.57C142.74,-85.89 195.11,-63.1 234.79,-45.82"/>
+<polygon fill="#9a7228" stroke="#9a7228" stroke-width="1.05" points="235.65,-48.12 241.09,-43.08 233.69,-43.62 235.65,-48.12"/>
+<text xml:space="preserve" text-anchor="middle" x="163.63" y="-90.67" font-family="Helvetica,sans-Serif" font-size="8.00"> Push opt-in </text>
+</g>
+<!-- P1&#45;&gt;P2 -->
+<!-- D1 -->
+<g id="node12" class="node">
+<title>D1</title>
+<polygon fill="#f8fafc" stroke="none" points="453.28,-604.48 453.28,-627.28 629.28,-627.28 629.28,-604.48 453.28,-604.48"/>
+<polyline fill="none" stroke="#1b365d" points="481.28,-627.28 453.28,-627.28 453.28,-604.48 481.28,-604.48"/>
+<text xml:space="preserve" text-anchor="start" x="461.53" y="-614.18" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">D1</text>
+<polyline fill="none" stroke="#1b365d" points="481.28,-604.48 629.28,-604.48"/>
+<polyline fill="none" stroke="#1b365d" points="629.28,-627.28 481.28,-627.28"/>
+<text xml:space="preserve" text-anchor="start" x="487.28" y="-613.18" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Users &amp; Assignments</text>
+</g>
+<!-- P1&#45;&gt;D1 -->
+<g id="edge27" class="edge">
+<title>P1-&gt;D1</title>
+<path fill="none" stroke="#334155" stroke-width="1.05" d="M372.25,-615.88C395.4,-615.88 421,-615.88 445.09,-615.88"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="372.55,-613.43 365.55,-615.88 372.55,-618.33 372.55,-613.43"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="444.95,-618.33 451.95,-615.88 444.95,-613.43 444.95,-618.33"/>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-618.28" font-family="Helvetica,sans-Serif" font-size="8.00"> R/W </text>
+</g>
+<!-- P2&#45;&gt;P3 -->
+<!-- D2 -->
+<g id="node13" class="node">
+<title>D2</title>
+<polygon fill="#f8fafc" stroke="none" points="453.28,-523.48 453.28,-546.28 629.28,-546.28 629.28,-523.48 453.28,-523.48"/>
+<polyline fill="none" stroke="#1b365d" points="481.28,-546.28 453.28,-546.28 453.28,-523.48 481.28,-523.48"/>
+<text xml:space="preserve" text-anchor="start" x="461.53" y="-533.18" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">D2</text>
+<polyline fill="none" stroke="#1b365d" points="481.28,-523.48 629.28,-523.48"/>
+<polyline fill="none" stroke="#1b365d" points="629.28,-546.28 481.28,-546.28"/>
+<text xml:space="preserve" text-anchor="start" x="487.28" y="-532.18" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Branches &amp; BeltRanks</text>
+</g>
+<!-- P2&#45;&gt;D2 -->
+<g id="edge28" class="edge">
+<title>P2-&gt;D2</title>
+<path fill="none" stroke="#334155" stroke-width="1.05" d="M372.25,-534.88C395.4,-534.88 421,-534.88 445.09,-534.88"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="372.55,-532.43 365.55,-534.88 372.55,-537.33 372.55,-532.43"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="444.95,-537.33 451.95,-534.88 444.95,-532.43 444.95,-537.33"/>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-537.28" font-family="Helvetica,sans-Serif" font-size="8.00"> R/W </text>
+</g>
+<!-- P3&#45;&gt;P4 -->
+<!-- D3 -->
+<g id="node14" class="node">
+<title>D3</title>
+<polygon fill="#f8fafc" stroke="none" points="453.28,-442.48 453.28,-465.28 629.28,-465.28 629.28,-442.48 453.28,-442.48"/>
+<polyline fill="none" stroke="#1b365d" points="481.28,-465.28 453.28,-465.28 453.28,-442.48 481.28,-442.48"/>
+<text xml:space="preserve" text-anchor="start" x="461.53" y="-452.18" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">D3</text>
+<polyline fill="none" stroke="#1b365d" points="481.28,-442.48 629.28,-442.48"/>
+<polyline fill="none" stroke="#1b365d" points="629.28,-465.28 481.28,-465.28"/>
+<text xml:space="preserve" text-anchor="start" x="487.28" y="-451.18" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Students &amp; Attendance</text>
+</g>
+<!-- P3&#45;&gt;D3 -->
+<g id="edge29" class="edge">
+<title>P3-&gt;D3</title>
+<path fill="none" stroke="#334155" stroke-width="1.05" d="M372.25,-453.88C395.4,-453.88 421,-453.88 445.09,-453.88"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="372.55,-451.43 365.55,-453.88 372.55,-456.33 372.55,-451.43"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="444.95,-456.33 451.95,-453.88 444.95,-451.43 444.95,-456.33"/>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-456.28" font-family="Helvetica,sans-Serif" font-size="8.00"> R/W </text>
+</g>
+<!-- P4&#45;&gt;P5 -->
+<!-- D4 -->
+<g id="node15" class="node">
+<title>D4</title>
+<polygon fill="#f8fafc" stroke="none" points="453.28,-361.48 453.28,-384.28 629.28,-384.28 629.28,-361.48 453.28,-361.48"/>
+<polyline fill="none" stroke="#1b365d" points="481.28,-384.28 453.28,-384.28 453.28,-361.48 481.28,-361.48"/>
+<text xml:space="preserve" text-anchor="start" x="461.53" y="-371.18" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">D4</text>
+<polyline fill="none" stroke="#1b365d" points="481.28,-361.48 629.28,-361.48"/>
+<polyline fill="none" stroke="#1b365d" points="629.28,-384.28 481.28,-384.28"/>
+<text xml:space="preserve" text-anchor="start" x="487.28" y="-370.18" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">BeltExams &amp; Results</text>
+</g>
+<!-- P4&#45;&gt;D4 -->
+<g id="edge30" class="edge">
+<title>P4-&gt;D4</title>
+<path fill="none" stroke="#334155" stroke-width="1.05" d="M372.25,-372.88C395.4,-372.88 421,-372.88 445.09,-372.88"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="372.55,-370.43 365.55,-372.88 372.55,-375.33 372.55,-370.43"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="444.95,-375.33 451.95,-372.88 444.95,-370.43 444.95,-375.33"/>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-375.28" font-family="Helvetica,sans-Serif" font-size="8.00"> R/W </text>
+</g>
+<!-- P5&#45;&gt;P6 -->
+<!-- D5 -->
+<g id="node16" class="node">
+<title>D5</title>
+<polygon fill="#f8fafc" stroke="none" points="453.28,-280.48 453.28,-303.28 629.28,-303.28 629.28,-280.48 453.28,-280.48"/>
+<polyline fill="none" stroke="#1b365d" points="481.28,-303.28 453.28,-303.28 453.28,-280.48 481.28,-280.48"/>
+<text xml:space="preserve" text-anchor="start" x="461.53" y="-290.18" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">D5</text>
+<polyline fill="none" stroke="#1b365d" points="481.28,-280.48 629.28,-280.48"/>
+<polyline fill="none" stroke="#1b365d" points="629.28,-303.28 481.28,-303.28"/>
+<text xml:space="preserve" text-anchor="start" x="487.28" y="-289.18" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">FeeRecords</text>
+</g>
+<!-- P5&#45;&gt;D5 -->
+<g id="edge31" class="edge">
+<title>P5-&gt;D5</title>
+<path fill="none" stroke="#334155" stroke-width="1.05" d="M372.25,-291.88C395.4,-291.88 421,-291.88 445.09,-291.88"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="372.55,-289.43 365.55,-291.88 372.55,-294.33 372.55,-289.43"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="444.95,-294.33 451.95,-291.88 444.95,-289.43 444.95,-294.33"/>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-294.28" font-family="Helvetica,sans-Serif" font-size="8.00"> R/W </text>
+</g>
+<!-- P6&#45;&gt;P7 -->
+<!-- D6 -->
+<g id="node17" class="node">
+<title>D6</title>
+<polygon fill="#f8fafc" stroke="none" points="453.28,-176.48 453.28,-199.28 629.28,-199.28 629.28,-176.48 453.28,-176.48"/>
+<polyline fill="none" stroke="#1b365d" points="481.28,-199.28 453.28,-199.28 453.28,-176.48 481.28,-176.48"/>
+<text xml:space="preserve" text-anchor="start" x="461.53" y="-186.18" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">D6</text>
+<polyline fill="none" stroke="#1b365d" points="481.28,-176.48 629.28,-176.48"/>
+<polyline fill="none" stroke="#1b365d" points="629.28,-199.28 481.28,-199.28"/>
+<text xml:space="preserve" text-anchor="start" x="487.28" y="-185.18" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Tournaments / Matches / Kata</text>
+</g>
+<!-- P6&#45;&gt;D6 -->
+<g id="edge32" class="edge">
+<title>P6-&gt;D6</title>
+<path fill="none" stroke="#334155" stroke-width="1.05" d="M372.24,-198.84C378.34,-198.28 384.4,-197.76 390.27,-197.28 407.97,-195.84 426.87,-194.5 445.07,-193.32"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="372.25,-196.37 365.51,-199.46 372.7,-201.25 372.25,-196.37"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="444.97,-195.78 451.8,-192.88 444.65,-190.89 444.97,-195.78"/>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-199.68" font-family="Helvetica,sans-Serif" font-size="8.00"> R/W </text>
+</g>
+<!-- TV -->
+<g id="node20" class="node">
+<title>TV</title>
+<polygon fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5" points="591.68,-260.76 490.88,-260.76 490.88,-219 591.68,-219 591.68,-260.76"/>
+<text xml:space="preserve" text-anchor="middle" x="541.28" y="-242.58" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Public TV /</text>
+<text xml:space="preserve" text-anchor="middle" x="541.28" y="-231.78" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Projector</text>
+</g>
+<!-- P6&#45;&gt;TV -->
+<g id="edge35" class="edge">
+<title>P6-&gt;TV</title>
+<path fill="none" stroke="#0f766e" stroke-width="1.05" d="M363.97,-216.25C401.21,-221.24 446.51,-227.31 481.86,-232.05"/>
+<polygon fill="#0f766e" stroke="#0f766e" stroke-width="1.05" points="481.33,-234.45 488.59,-232.95 481.98,-229.59 481.33,-234.45"/>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-236.37" font-family="Helvetica,sans-Serif" font-size="8.00"> SignalR</text>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-226.77" font-family="Helvetica,sans-Serif" font-size="8.00"> live state </text>
+</g>
+<!-- P7&#45;&gt;P8 -->
+<g id="edge9" class="edge">
+<title>P7-&gt;P8</title>
+<path fill="none" stroke="#475569" stroke-width="1.05" d="M293.07,-104.41C293.07,-88.98 293.07,-67.99 293.07,-50.91"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.05" points="295.52,-50.97 293.07,-43.97 290.62,-50.97 295.52,-50.97"/>
+<text xml:space="preserve" text-anchor="middle" x="285.57" y="-71.13" font-family="Helvetica,sans-Serif" font-size="7.50"> Push event</text>
+</g>
+<!-- D7 -->
+<g id="node18" class="node">
+<title>D7</title>
+<polygon fill="#f8fafc" stroke="none" points="453.28,-114.48 453.28,-137.28 629.28,-137.28 629.28,-114.48 453.28,-114.48"/>
+<polyline fill="none" stroke="#1b365d" points="481.28,-137.28 453.28,-137.28 453.28,-114.48 481.28,-114.48"/>
+<text xml:space="preserve" text-anchor="start" x="461.53" y="-124.18" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">D7</text>
+<polyline fill="none" stroke="#1b365d" points="481.28,-114.48 629.28,-114.48"/>
+<polyline fill="none" stroke="#1b365d" points="629.28,-137.28 481.28,-137.28"/>
+<text xml:space="preserve" text-anchor="start" x="487.28" y="-123.18" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">Notices &amp; Suggestions</text>
+</g>
+<!-- P7&#45;&gt;D7 -->
+<g id="edge33" class="edge">
+<title>P7-&gt;D7</title>
+<path fill="none" stroke="#334155" stroke-width="1.05" d="M372.25,-125.88C395.4,-125.88 421,-125.88 445.09,-125.88"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="372.55,-123.43 365.55,-125.88 372.55,-128.33 372.55,-123.43"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="444.95,-128.33 451.95,-125.88 444.95,-123.43 444.95,-128.33"/>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-128.28" font-family="Helvetica,sans-Serif" font-size="8.00"> R/W </text>
+</g>
+<!-- D8 -->
+<g id="node19" class="node">
+<title>D8</title>
+<polygon fill="#f8fafc" stroke="none" points="453.28,-9.48 453.28,-32.28 629.28,-32.28 629.28,-9.48 453.28,-9.48"/>
+<polyline fill="none" stroke="#1b365d" points="481.28,-32.28 453.28,-32.28 453.28,-9.48 481.28,-9.48"/>
+<text xml:space="preserve" text-anchor="start" x="461.53" y="-19.18" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00" fill="#000000">D8</text>
+<polyline fill="none" stroke="#1b365d" points="481.28,-9.48 629.28,-9.48"/>
+<polyline fill="none" stroke="#1b365d" points="629.28,-32.28 481.28,-32.28"/>
+<text xml:space="preserve" text-anchor="start" x="487.28" y="-18.18" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">NotificationLogs &amp; Push</text>
+</g>
+<!-- P8&#45;&gt;D8 -->
+<g id="edge34" class="edge">
+<title>P8-&gt;D8</title>
+<path fill="none" stroke="#334155" stroke-width="1.05" d="M372.25,-20.88C395.4,-20.88 421,-20.88 445.09,-20.88"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="372.55,-18.43 365.55,-20.88 372.55,-23.33 372.55,-18.43"/>
+<polygon fill="#334155" stroke="#334155" stroke-width="1.05" points="444.95,-23.33 451.95,-20.88 444.95,-18.43 444.95,-23.33"/>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-23.28" font-family="Helvetica,sans-Serif" font-size="8.00"> R/W </text>
+</g>
+<!-- GATEWAY -->
+<g id="node21" class="node">
+<title>GATEWAY</title>
+<polygon fill="#f1f5f9" stroke="#475569" stroke-width="1.5" points="591.68,-94.76 490.88,-94.76 490.88,-53 591.68,-53 591.68,-94.76"/>
+<text xml:space="preserve" text-anchor="middle" x="541.28" y="-76.58" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">SMTP / VAPID /</text>
+<text xml:space="preserve" text-anchor="middle" x="541.28" y="-65.78" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#000000">WhatsApp</text>
+</g>
+<!-- P8&#45;&gt;GATEWAY -->
+<g id="edge36" class="edge">
+<title>P8-&gt;GATEWAY</title>
+<path fill="none" stroke="#475569" stroke-width="1.05" d="M330.23,-42.41C347.74,-51.71 369.44,-61.64 390.27,-66.88 419.83,-74.31 453.68,-76.42 481.73,-76.51"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.05" points="481.66,-78.96 488.65,-76.48 481.64,-74.06 481.66,-78.96"/>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-75.27" font-family="Helvetica,sans-Serif" font-size="8.00"> Dispatch </text>
+</g>
+<!-- D1&#45;&gt;D2 -->
+<!-- D2&#45;&gt;D3 -->
+<!-- D3&#45;&gt;D4 -->
+<!-- D4&#45;&gt;D5 -->
+<!-- D5&#45;&gt;D6 -->
+<!-- D6&#45;&gt;D7 -->
+<!-- D7&#45;&gt;D8 -->
+<!-- TV&#45;&gt;GATEWAY -->
+<!-- GATEWAY&#45;&gt;P8 -->
+<g id="edge37" class="edge">
+<title>GATEWAY-&gt;P8</title>
+<path fill="none" stroke="#475569" stroke-width="1.05" stroke-dasharray="5,2" d="M490.17,-63.09C456.24,-55.79 410.73,-45.99 372.1,-37.68"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.05" points="372.88,-35.34 365.52,-36.26 371.85,-40.13 372.88,-35.34"/>
+<text xml:space="preserve" text-anchor="middle" x="408.28" y="-51.37" font-family="Helvetica,sans-Serif" font-size="8.00"> Status </text>
+</g>
+</g>
+</svg>

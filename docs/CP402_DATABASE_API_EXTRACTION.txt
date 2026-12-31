@@ -1,0 +1,892 @@
+# SenseiDesk – Karate School & Tournament System
+## Extracted Database Schema, API Contracts & Verified Business Rules (CP402)
+
+> Source Snapshot: Extracted directly (read-only) from `AppDbContext.cs`, `Data/Entities/`, `Data/Configurations/`, `Data/Migrations/AppDbContextModelSnapshot.cs`, `Controllers/`, `Hubs/TournamentHub.cs`, `DTOs/`, `Services/`, `DbSeeder.cs`, `Program.cs`, and `appsettings.json` (EF Core `10.0.16`, PostgreSQL via Npgsql).
+
+---
+
+## 1. Table Overview (18 Tables)
+
+| # | PostgreSQL Table | C# Entity | 1-Line Purpose |
+|---:|---|---|---|
+| 1 | `Branches` | `Branch` | Dojo training branches (e.g., Main Dojo, Prakkanam) and default monthly fee settings. |
+| 2 | `BeltRanks` | `BeltRank` | Academy Kyu/Dan belt progression hierarchy, grading thresholds, color hex, and Markdown syllabus. |
+| 3 | `Users` | `User` | Authenticated accounts (Chief/Branch Instructors, Judges, and Student portal logins) with `TokenVersion` revocation. |
+| 4 | `InstructorAssignments` | `InstructorAssignment` | Many-to-many join mapping staff users (e.g., `BranchInstructor`) to assigned branches. |
+| 5 | `Students` | `Student` | Enrolled karate students with Dojo ID code, branch, current belt rank, guardian contacts, and medical notes. |
+| 6 | `AttendanceRecords` | `AttendanceRecord` | Daily student roll-call attendance records scoped by branch and date. |
+| 7 | `BeltExams` | `BeltExam` | Scheduled or completed belt grading examination sessions (academy-wide or branch-specific). |
+| 8 | `BeltGradingResults` | `BeltGradingResult` | Per-student exam scores (Kihon/Kata/Kumite/Fitness), pass/fail outcome, and promotion certificate number. |
+| 9 | `FeeRecords` | `FeeRecord` | Student fee invoices (monthly, admission, belt exam, tournament, other), payment status, and receipt numbers. |
+| 10 | `Tournaments` | `Tournament` | Karate tournament events with date, location, and lifecycle status. |
+| 11 | `TournamentDivisions` | `TournamentDivision` | Competition divisions defined by discipline (Kata/Kumite), gender, age, weight, and belt category. |
+| 12 | `TournamentEntries` | `TournamentEntry` | Competitor registrations within a division (linked `Student` or guest competitor). |
+| 13 | `KataPerformances` | `KataPerformance` | 5-judge WKF Kata scores, dropped high/low values, final total, and computed rank. |
+| 14 | `KumiteMatches` | `KumiteMatch` | Live Kumite bouts (bracketed or quick-kumite) with scores, Senshu, penalties, timer state, and mercy-rule flag. |
+| 15 | `Notices` | `Notice` | Academy-wide (`BranchId = NULL`) or branch-specific notice board announcements. |
+| 16 | `NotificationLogs` | `NotificationLog` | Audit log for outbound WhatsApp, Email, and Web Push notifications (manual and automated). |
+| 17 | `PushSubscriptions` | `PushSubscriptionRecord` | Browser Web Push (VAPID) endpoint subscriptions per authenticated user. |
+| 18 | `StudentSuggestions` | `StudentSuggestion` | Student-to-instructor feedback/suggestions inbox with status tracking and optional instructor reply. |
+
+---
+
+## 2. Complete Data Dictionary
+
+### 2.1 `Branches`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `uuid` | — | No | PK | Unique branch identifier. |
+| `Name` | `character varying` | 100 | No | UQ | Branch name (e.g., Main Dojo). |
+| `Address` | `text` | — | No | — | Physical dojo address. |
+| `ContactPhone` | `character varying` | 20 | No | — | Branch contact telephone number. |
+| `DefaultMonthlyFee` | `numeric` | (10,2) | No | Default `600.00` | Default monthly tuition amount generated for students in this branch. |
+| `IsActive` | `boolean` | — | No | Default `true` | Soft-delete flag for branch availability. |
+
+### 2.2 `BeltRanks`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `integer` | identity | No | PK | Auto-incrementing belt rank ID (`UseIdentityByDefaultColumn`). |
+| `Name` | `character varying` | 50 | No | UQ | Rank name (e.g., White, Yellow, ..., Black 2nd Dan). |
+| `OrderIndex` | `integer` | — | No | UQ | Progression sequence (1–12 canonical SIMAA hierarchy). |
+| `MinClassesRequired` | `integer` | — | No | — | Minimum attended classes required to be eligible for this rank. |
+| `MinMonthsRequired` | `integer` | — | No | — | Minimum months elapsed since last promotion (or join date) for eligibility. |
+| `ColorHex` | `character varying` | 7 | No | — | Hex color code for UI badges/PDF certificates (C# default `#FFFFFF`). |
+| `SyllabusMarkdown` | `text` | — | Yes | — | Markdown syllabus (Kihon, Kata, Kumite) shown in Student Portal. |
+
+### 2.3 `Users`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `uuid` | — | No | PK | Unique user identifier. |
+| `FullName` | `character varying` | 120 | No | — | Display name of staff member or student portal user. |
+| `Email` | `character varying` | 150 | No | UQ | Normalized login email address. |
+| `PhoneNumber` | `character varying` | 20 | Yes | — | Optional contact phone number. |
+| `PasswordHash` | `text` | — | No | — | BCrypt password hash. |
+| `Role` | `character varying` | 30 | No | — | RBAC role name (see Section 2.20). C# default `BranchInstructor`. |
+| `BranchId` | `uuid` | — | Yes | FK -> `Branches.Id` (Restrict) | Primary/legacy branch reference (synced on student transfer). |
+| `StudentId` | `uuid` | — | Yes | FK -> `Students.Id` (SetNull), Filtered UQ | Linked student profile for portal accounts (`WHERE "StudentId" IS NOT NULL`). |
+| `IsActive` | `boolean` | — | No | Default `true` | Account active flag; synced with `Student.IsActive` for portal users. |
+| `TokenVersion` | `integer` | — | No | Default `1` | Monotonic version embedded in JWTs; incremented on role change or password reset to revoke active tokens immediately. |
+| `CreatedAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC creation timestamp. |
+
+### 2.4 `InstructorAssignments`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `uuid` | — | No | PK | Unique assignment identifier. |
+| `UserId` | `uuid` | — | No | FK -> `Users.Id` (Cascade), UQ(`UserId`,`BranchId`) | Staff user assigned to a branch. |
+| `BranchId` | `uuid` | — | No | FK -> `Branches.Id` (Restrict), UQ(`UserId`,`BranchId`) | Assigned dojo branch. |
+
+### 2.5 `Students`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `uuid` | — | No | PK | Unique student identifier. |
+| `DojoIdCode` | `character varying` | 30 | No | UQ | Sequential academy ID (`SD-YYYY-NNNN`). |
+| `BranchId` | `uuid` | — | No | FK -> `Branches.Id` (Restrict) | Student's enrolled dojo branch. |
+| `CurrentBeltRankId` | `integer` | — | No | FK -> `BeltRanks.Id` (Restrict) | Student's current Kyu/Dan belt rank. |
+| `FullName` | `character varying` | 120 | No | — | Student's full name. |
+| `DateOfBirth` | `date` | — | No | — | Date of birth (used for tournament age calculation). |
+| `Gender` | `character varying` | 15 | No | — | Student gender. |
+| `WeightKg` | `numeric` | (5,2) | No | — | Weight in kilograms (used for Kumite categories). |
+| `ParentPhone` | `character varying` | 20 | No | — | Parent/guardian primary phone number. |
+| `EmergencyContact` | `character varying` | 20 | No | — | Emergency contact phone number. |
+| `MedicalNotes` | `text` | — | Yes | — | Optional allergies, injuries, or medical alerts. |
+| `PhotoUrl` | `text` | — | Yes | — | Optional student photo URL/path. |
+| `IsActive` | `boolean` | — | No | Default `true` | Soft-delete flag; deactivating also disables the linked portal `User`. |
+| `JoinedDate` | `date` | — | No | — | Date the student joined the dojo. |
+| `LastBeltPromotionDate` | `date` | — | Yes | — | Date of most recent certified belt promotion (baseline for next exam). |
+
+### 2.6 `AttendanceRecords`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `uuid` | — | No | PK | Unique attendance record identifier. |
+| `StudentId` | `uuid` | — | No | FK -> `Students.Id` (Restrict), UQ(`StudentId`,`AttendanceDate`) | Student whose attendance is recorded. |
+| `BranchId` | `uuid` | — | No | FK -> `Branches.Id` (Restrict) | Branch where attendance was marked. |
+| `AttendanceDate` | `date` | — | No | UQ(`StudentId`,`AttendanceDate`) | Calendar date of the class session. |
+| `Status` | `character varying` | 15 | No | — | Attendance state (`Present`, `Absent`, `Late`). |
+| `MarkedByUserId` | `uuid` | — | No | FK -> `Users.Id` (Restrict) | Instructor who saved the entry. |
+| `MarkedAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC timestamp when marked/updated. |
+
+### 2.7 `BeltExams`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `uuid` | — | No | PK | Unique exam session identifier. |
+| `Title` | `character varying` | 150 | No | — | Exam title (e.g., Winter Belt Grading). |
+| `ExamDate` | `date` | — | No | — | Scheduled date of the examination. |
+| `BranchId` | `uuid` | — | Yes | FK -> `Branches.Id` (Restrict) | Branch scope (`NULL` = Academy-Wide exam). |
+| `ExaminerName` | `character varying` | 120 | No | — | Lead examiner's name. |
+| `Status` | `character varying` | 20 | No | — | Exam status (`Scheduled`, `Completed`). |
+| `CreatedByUserId` | `uuid` | — | No | FK -> `Users.Id` (Restrict) | Staff user who created the exam. |
+| `CreatedAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC creation timestamp. |
+
+### 2.8 `BeltGradingResults`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `uuid` | — | No | PK | Unique grading result identifier. |
+| `BeltExamId` | `uuid` | — | No | FK -> `BeltExams.Id` (Cascade), UQ(`BeltExamId`,`StudentId`) | Parent belt exam session. |
+| `StudentId` | `uuid` | — | No | FK -> `Students.Id` (Restrict), UQ(`BeltExamId`,`StudentId`) | Evaluated student. |
+| `FromBeltRankId` | `integer` | — | No | FK -> `BeltRanks.Id` (Restrict) | Student's belt rank prior to this exam. |
+| `TargetBeltRankId` | `integer` | — | No | FK -> `BeltRanks.Id` (Restrict) | Target belt rank evaluated for promotion. |
+| `KihonScore` | `numeric` | (5,2) | No | — | Kihon score (DTO range `0–25`). |
+| `KataScore` | `numeric` | (5,2) | No | — | Kata score (DTO range `0–25`). |
+| `KumiteScore` | `numeric` | (5,2) | No | — | Kumite score (DTO range `0–25`). |
+| `FitnessScore` | `numeric` | (5,2) | No | — | Fitness score (DTO range `0–25`). |
+| `Passed` | `boolean` | — | No | — | Whether the student passed the grading. |
+| `Remarks` | `text` | — | Yes | — | Optional examiner remarks. |
+| `CertificateNumber` | `character varying` | 50 | Yes | UQ | Unique promotion certificate ID (`SIMAA-YYYY-NNNN`) issued on pass. |
+| `GradedByUserId` | `uuid` | — | No | FK -> `Users.Id` (Restrict) | Instructor who recorded the evaluation. |
+| `GradedAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC timestamp of evaluation. |
+
+### 2.9 `FeeRecords`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `uuid` | — | No | PK | Unique fee invoice identifier. |
+| `StudentId` | `uuid` | — | No | FK -> `Students.Id` (Restrict), Filtered UQ | Student billed. |
+| `BranchId` | `uuid` | — | No | FK -> `Branches.Id` (Restrict) | Branch associated with the fee. |
+| `FeeType` | `character varying` | 20 | No | — | Charge type (`Monthly`, `Admission`, `BeltExam`, `Tournament`, `Other`). |
+| `BillingMonth` | `character varying` | 7 | Yes | Filtered UQ | Billing month in `yyyy-MM` format (required for `Monthly` fees). |
+| `Amount` | `numeric` | (10,2) | No | — | Fee amount in INR. |
+| `DueDate` | `date` | — | No | — | Payment due date. |
+| `Status` | `character varying` | 15 | No | — | Stored status (`Pending`, `Paid`, `Overdue`). |
+| `PaidAt` | `timestamp with time zone` | — | Yes | — | UTC payment timestamp when marked paid. |
+| `PaymentMethod` | `character varying` | 20 | Yes | — | Payment method (`Cash`, `UPI`). |
+| `ReceiptNumber` | `character varying` | 50 | Yes | UQ | Sequential receipt ID (`SIMAA-RCP-YYYY-NNNN`) issued on payment. |
+| `Remarks` | `text` | — | Yes | — | Optional notes on the invoice/payment. |
+| `RecordedByUserId` | `uuid` | — | Yes | FK -> `Users.Id` (Restrict) | Staff user who created/recorded payment. |
+| `CreatedAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC creation timestamp. |
+
+### 2.10 `Tournaments`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `integer` | identity | No | PK | Auto-incrementing tournament ID. |
+| `Name` | `character varying` | 150 | No | — | Tournament name. |
+| `TournamentDate` | `date` | — | No | — | Event date (used as reference date for student entry age). |
+| `Location` | `character varying` | 150 | No | — | Venue/city name. |
+| `Status` | `character varying` | 20 | No | — | Event status (`Draft`, `Live`, `Completed`). |
+| `CreatedByUserId` | `uuid` | — | No | FK -> `Users.Id` (Restrict) | Staff user who created the tournament. |
+| `CreatedAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC creation timestamp. |
+
+### 2.11 `TournamentDivisions`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `integer` | identity | No | PK | Auto-incrementing division ID. |
+| `TournamentId` | `integer` | — | No | FK -> `Tournaments.Id` (Cascade) | Parent tournament. |
+| `Name` | `character varying` | 150 | No | — | Division label (e.g., U-14 Boys Kumite -45kg). |
+| `EventType` | `character varying` | 20 | No | — | Discipline (`Kata`, `Kumite`). |
+| `Gender` | `character varying` | 20 | No | — | Division gender category (C# default `Mixed`). |
+| `MinAge` | `integer` | — | Yes | — | Optional minimum age bound. |
+| `MaxAge` | `integer` | — | Yes | — | Optional maximum age bound. |
+| `MinWeightKg` | `numeric` | (5,2) | Yes | — | Optional minimum weight bound (kg). |
+| `MaxWeightKg` | `numeric` | (5,2) | Yes | — | Optional maximum weight bound (kg). |
+| `BeltCategory` | `character varying` | 60 | Yes | — | Optional belt tier grouping (e.g., Kyu/Black). |
+
+### 2.12 `TournamentEntries`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `integer` | identity | No | PK | Auto-incrementing entry ID. |
+| `DivisionId` | `integer` | — | No | FK -> `TournamentDivisions.Id` (Cascade) | Division the competitor is entered in. |
+| `StudentId` | `uuid` | — | Yes | FK -> `Students.Id` (SetNull) | Linked internal student (`NULL` for guest competitors). |
+| `CompetitorName` | `character varying` | 120 | No | — | Competitor display name. |
+| `ClubOrDojoName` | `character varying` | 120 | No | — | Branch or external dojo/club name. |
+| `Age` | `integer` | — | Yes | — | Competitor age (omitted on API for non-staff callers). |
+| `WeightKg` | `numeric` | (5,2) | Yes | — | Competitor weight in kg (omitted on API for non-staff callers). |
+| `Gender` | `character varying` | 20 | Yes | — | Competitor gender. |
+| `BeltName` | `character varying` | 60 | Yes | — | Competitor belt label. |
+| `SeedNumber` | `integer` | — | Yes | — | Bracket seeding order (lower gets priority / Round 1 byes). |
+
+### 2.13 `KataPerformances`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `integer` | identity | No | PK | Auto-incrementing performance ID. |
+| `DivisionId` | `integer` | — | No | FK -> `TournamentDivisions.Id` (Cascade) | Parent Kata division. |
+| `EntryId` | `integer` | — | No | FK -> `TournamentEntries.Id` (Cascade) | Performing competitor entry. |
+| `KataName` | `character varying` | 100 | No | — | Performed Kata name (initialized to `TBD` on lineup generation). |
+| `Judge1Score` | `numeric` | (3,1) | Yes | — | Judge 1 score (`5.0–10.0`). |
+| `Judge2Score` | `numeric` | (3,1) | Yes | — | Judge 2 score (`5.0–10.0`). |
+| `Judge3Score` | `numeric` | (3,1) | Yes | — | Judge 3 score (`5.0–10.0`). |
+| `Judge4Score` | `numeric` | (3,1) | Yes | — | Judge 4 score (`5.0–10.0`). |
+| `Judge5Score` | `numeric` | (3,1) | Yes | — | Judge 5 score (`5.0–10.0`). |
+| `DroppedHigh` | `numeric` | (3,1) | Yes | — | Highest dropped judge score. |
+| `DroppedLow` | `numeric` | (3,1) | Yes | — | Lowest dropped judge score. |
+| `FinalScore` | `numeric` | (4,1) | Yes | — | Sum of middle 3 judge scores. |
+| `Rank` | `integer` | — | Yes | — | Computed leaderboard rank (with WKF tie-breakers). |
+| `Status` | `character varying` | 20 | No | — | State (`Pending`, `Live`, `Completed`). |
+| `UpdatedAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC last update timestamp. |
+
+### 2.14 `KumiteMatches`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `integer` | identity | No | PK | Auto-incrementing match ID. |
+| `DivisionId` | `integer` | — | Yes | FK -> `TournamentDivisions.Id` (Cascade) | Division (`NULL` for standalone Quick Kumite matches). |
+| `RoundNumber` | `integer` | — | No | — | Bracket round number (C# default `1`). |
+| `MatchNumber` | `integer` | — | No | — | Match sequence within the round (C# default `1`). |
+| `AkaEntryId` | `integer` | — | Yes | FK -> `TournamentEntries.Id` (SetNull) | Red corner (`Aka`) competitor entry. |
+| `AoEntryId` | `integer` | — | Yes | FK -> `TournamentEntries.Id` (SetNull) | Blue corner (`Ao`) competitor entry. |
+| `AkaName` | `character varying` | 120 | No | — | Displayed Aka competitor name. |
+| `AoName` | `character varying` | 120 | No | — | Displayed Ao competitor name. |
+| `AkaScore` | `integer` | — | No | — | Current Aka score (floor `0`). |
+| `AoScore` | `integer` | — | No | — | Current Ao score (floor `0`). |
+| `AkaSenshu` | `boolean` | — | No | — | Whether Aka holds Senshu (mutually exclusive with Ao). |
+| `AoSenshu` | `boolean` | — | No | — | Whether Ao holds Senshu (mutually exclusive with Aka). |
+| `AkaPenalties` | `integer` | — | No | — | Aka penalty count (`0–5`; `5` = Hansoku loss). |
+| `AoPenalties` | `integer` | — | No | — | Ao penalty count (`0–5`; `5` = Hansoku loss). |
+| `DurationSeconds` | `integer` | — | No | — | Configured bout duration in seconds (C# default `120`). |
+| `RemainingSeconds` | `integer` | — | No | — | Authoritative remaining bout time in seconds (C# default `120`). |
+| `IsTimerRunning` | `boolean` | — | No | — | Whether the countdown clock is actively running. |
+| `TimerStartedAtUtc` | `timestamp with time zone` | — | Yes | — | Server UTC timestamp when the clock was last started/adjusted. |
+| `Status` | `character varying` | 20 | No | — | Match state (`Scheduled`, `Live`, `Completed`). |
+| `WinnerSide` | `character varying` | 20 | Yes | — | Declared winner (`Aka`, `Ao`, `Hantei`). |
+| `MercyRuleTriggered` | `boolean` | — | No | — | `true` when `|AkaScore - AoScore| >= 8`. |
+| `UpdatedAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC last mutation timestamp. |
+
+### 2.15 `Notices`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `integer` | identity | No | PK | Auto-incrementing notice ID. |
+| `Title` | `character varying` | 150 | No | — | Notice headline. |
+| `Content` | `character varying` | 4000 | No | — | Full announcement text. |
+| `Category` | `character varying` | 30 | No | — | Notice category (`General`, `Exam`, `Tournament`, `Holiday`). |
+| `BranchId` | `uuid` | — | Yes | FK -> `Branches.Id` (SetNull) | Target branch (`NULL` = Academy-Wide). |
+| `IsPinned` | `boolean` | — | No | — | Pins notice to the top of the notice board. |
+| `CreatedByUserId` | `uuid` | — | No | FK -> `Users.Id` (Restrict) | Staff author. |
+| `CreatedAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC publish timestamp. |
+
+### 2.16 `NotificationLogs`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `uuid` | — | No | PK | Unique audit log entry ID. |
+| `StudentId` | `uuid` | — | No | FK -> `Students.Id` (Cascade) | Target student. |
+| `BranchId` | `uuid` | — | No | FK -> `Branches.Id` (Restrict) | Student's branch at send time. |
+| `Channel` | `character varying` | 20 | No | — | Delivery channel (`WhatsApp`, `Email`, `WebPush`). |
+| `Category` | `character varying` | 30 | No | — | Notification reason (`AbsenteeAlert`, `FeeReminder`, `FeeReceipt`, `BeltExam`, `Notice`, `Custom`). |
+| `RecipientPhone` | `character varying` | 200 | No | — | Phone number, email address, or `"WebPush"` literal depending on channel. |
+| `MessagePreview` | `character varying` | 1000 | No | — | Truncated message summary (or error suffix if failed). |
+| `Status` | `character varying` | 20 | No | Default `'Sent'` | Delivery outcome (`Sent`, `Failed`). |
+| `SentByUserId` | `uuid` | — | Yes | FK -> `Users.Id` (SetNull) | Staff sender (`NULL` = automated `System Auto` background run). |
+| `SentAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC dispatch timestamp. |
+
+### 2.17 `PushSubscriptions`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `uuid` | — | No | PK | Unique subscription record ID. |
+| `UserId` | `uuid` | — | No | FK -> `Users.Id` (Cascade) | Owning authenticated user. |
+| `StudentId` | `uuid` | — | Yes | FK -> `Students.Id` (SetNull) | Optional linked student profile. |
+| `Endpoint` | `character varying` | 1024 | No | UQ | Allowlisted HTTPS browser push service endpoint URL. |
+| `P256dh` | `character varying` | 500 | No | — | Client Web Push ECDH public key. |
+| `Auth` | `character varying` | 500 | No | — | Client Web Push authentication secret. |
+| `CreatedAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC subscription timestamp. |
+
+### 2.18 `StudentSuggestions`
+| Field Name | PostgreSQL Type | Size / Precision | Nullable | Key / Constraint | Description |
+|---|---|---|---|---|---|
+| `Id` | `uuid` | — | No | PK | Unique suggestion identifier. |
+| `StudentId` | `uuid` | — | No | FK -> `Students.Id` (Cascade) | Submitting student (derived from JWT + live DB). |
+| `BranchId` | `uuid` | — | No | FK -> `Branches.Id` (Restrict) | Student's branch at submission time (for staff isolation). |
+| `Category` | `character varying` | 30 | No | — | Topic (`Training`, `Schedule`, `Facility`, `Other`). |
+| `Subject` | `character varying` | 120 | No | — | Short subject line. |
+| `Message` | `character varying` | 1500 | No | — | Detailed suggestion/feedback message. |
+| `Status` | `character varying` | 20 | No | Default `'Open'` | Workflow status (`Open`, `Reviewed`, `Resolved`). |
+| `InstructorReply` | `character varying` | 1500 | Yes | — | Optional instructor reply text. |
+| `RepliedByUserId` | `uuid` | — | Yes | FK -> `Users.Id` (SetNull) | Staff user who last updated/replied. |
+| `RepliedAt` | `timestamp with time zone` | — | Yes | — | UTC timestamp of last reply/status update. |
+| `CreatedAt` | `timestamp with time zone` | — | No | Default `NOW()` | UTC submission timestamp. |
+
+---
+
+### 2.19 Indexes Summary (Unique, Filtered Unique & Non-Unique)
+
+**Single-Column & Composite Unique Indexes**
+- `Branches`: `UNIQUE (Name)`
+- `BeltRanks`: `UNIQUE (Name)`, `UNIQUE (OrderIndex)`
+- `Users`: `UNIQUE (Email)`
+- `Users` (filtered): `UNIQUE (StudentId) WHERE "StudentId" IS NOT NULL`
+- `InstructorAssignments`: `UNIQUE (UserId, BranchId)`
+- `Students`: `UNIQUE (DojoIdCode)`
+- `AttendanceRecords`: `UNIQUE (StudentId, AttendanceDate)`
+- `BeltGradingResults`: `UNIQUE (CertificateNumber)`, `UNIQUE (BeltExamId, StudentId)`
+- `FeeRecords`: `UNIQUE (ReceiptNumber)`
+- `FeeRecords` (filtered): `UNIQUE (StudentId, BillingMonth) WHERE "FeeType" = 'Monthly'`
+- `PushSubscriptions`: `UNIQUE (Endpoint)`
+
+**Composite Non-Unique Indexes (Query Optimization)**
+- `NotificationLogs`: `(BranchId, SentAt)`, `(StudentId, SentAt)`
+- `StudentSuggestions`: `(BranchId, Status, CreatedAt)`, `(StudentId, CreatedAt)`
+
+**Single-Column Non-Unique FK Indexes** (EF Core auto-generated)
+- `AttendanceRecords`: `(BranchId)`, `(MarkedByUserId)`
+- `BeltExams`: `(BranchId)`, `(CreatedByUserId)`
+- `BeltGradingResults`: `(FromBeltRankId)`, `(GradedByUserId)`, `(StudentId)`, `(TargetBeltRankId)`
+- `FeeRecords`: `(BranchId)`, `(RecordedByUserId)`
+- `InstructorAssignments`: `(BranchId)`
+- `KataPerformances`: `(DivisionId)`, `(EntryId)`
+- `KumiteMatches`: `(AkaEntryId)`, `(AoEntryId)`, `(DivisionId)`
+- `Notices`: `(BranchId)`, `(CreatedByUserId)`
+- `NotificationLogs`: `(SentByUserId)`
+- `PushSubscriptions`: `(StudentId)`, `(UserId)`
+- `Students`: `(BranchId)`, `(CurrentBeltRankId)`
+- `Tournaments`: `(CreatedByUserId)`
+- `TournamentDivisions`: `(TournamentId)`
+- `TournamentEntries`: `(DivisionId)`, `(StudentId)`
+- `Users`: `(BranchId)`
+- `StudentSuggestions`: `(RepliedByUserId)`
+
+Note: No SQL `CHECK` constraints are configured in Fluent API; value validation is enforced in the API/service layer and DTO DataAnnotations.
+
+---
+
+### 2.20 String-Based Enums / Allowed Constant Values
+
+| Entity.Property | Constant Class | Allowed Values |
+|---|---|---|
+| `User.Role` | `UserRoles` | `ChiefInstructor`, `BranchInstructor`, `Judge`, `Student`, `StudentParent` (defined constant; not actively assigned by endpoints) |
+| `AttendanceRecord.Status` | `AttendanceStatuses` | `Present`, `Absent`, `Late` |
+| `BeltExam.Status` | `BeltExamStatuses` | `Scheduled`, `Completed` |
+| `FeeRecord.FeeType` | `FeeTypes` | `Monthly`, `Admission`, `BeltExam`, `Tournament`, `Other` |
+| `FeeRecord.Status` | `FeeStatuses` | `Pending`, `Paid`, `Overdue` (note: `Pending` with `DueDate < today` is projected dynamically as `Overdue`) |
+| `FeeRecord.PaymentMethod` | `PaymentMethods` | `Cash`, `UPI` |
+| `Tournament.Status` | `TournamentStatuses` | `Draft`, `Live`, `Completed` |
+| `TournamentDivision.EventType` | `TournamentEventTypes` | `Kata`, `Kumite` |
+| `KataPerformance.Status` | `KataPerformanceStatuses` | `Pending`, `Live`, `Completed` |
+| `KumiteMatch.Status` | `KumiteMatchStatuses` | `Scheduled`, `Live`, `Completed` |
+| `KumiteMatch.WinnerSide` | `KumiteWinnerSides` | `Aka`, `Ao`, `Hantei` |
+| `Notice.Category` | `NoticeCategories` | `General`, `Exam`, `Tournament`, `Holiday` |
+| `NotificationLog.Channel` | `NotificationChannels` | `WhatsApp`, `Email`, `WebPush` |
+| `NotificationLog.Status` | `NotificationStatuses` | `Sent`, `Failed` |
+| `NotificationLog.Category` | `NotificationCategories` | `AbsenteeAlert`, `FeeReminder`, `FeeReceipt`, `BeltExam`, `Notice`, `Custom` |
+| `StudentSuggestion.Category` | `SuggestionCategories` | `Training`, `Schedule`, `Facility`, `Other` |
+| `StudentSuggestion.Status` | `SuggestionStatuses` | `Open`, `Reviewed`, `Resolved` |
+
+---
+
+## 3. Relationships & Mermaid ER Diagram
+
+### 3.1 Foreign-Key Relationships
+
+| Parent (1) | Child (N) | FK Column | Required / Optional | OnDelete |
+|---|---|---|---|---|
+| `Branches` | `Users` | `Users.BranchId` | Optional | `Restrict` |
+| `Students` | `Users` | `Users.StudentId` | Optional (1:0..1 filtered UQ) | `SetNull` |
+| `Users` | `InstructorAssignments` | `InstructorAssignments.UserId` | Required | `Cascade` |
+| `Branches` | `InstructorAssignments` | `InstructorAssignments.BranchId` | Required | `Restrict` |
+| `Branches` | `Students` | `Students.BranchId` | Required | `Restrict` |
+| `BeltRanks` | `Students` | `Students.CurrentBeltRankId` | Required | `Restrict` |
+| `Students` | `AttendanceRecords` | `AttendanceRecords.StudentId` | Required | `Restrict` |
+| `Branches` | `AttendanceRecords` | `AttendanceRecords.BranchId` | Required | `Restrict` |
+| `Users` | `AttendanceRecords` | `AttendanceRecords.MarkedByUserId` | Required | `Restrict` |
+| `Branches` | `BeltExams` | `BeltExams.BranchId` | Optional | `Restrict` |
+| `Users` | `BeltExams` | `BeltExams.CreatedByUserId` | Required | `Restrict` |
+| `BeltExams` | `BeltGradingResults` | `BeltGradingResults.BeltExamId` | Required | `Cascade` |
+| `Students` | `BeltGradingResults` | `BeltGradingResults.StudentId` | Required | `Restrict` |
+| `BeltRanks` | `BeltGradingResults` | `BeltGradingResults.FromBeltRankId` | Required | `Restrict` |
+| `BeltRanks` | `BeltGradingResults` | `BeltGradingResults.TargetBeltRankId` | Required | `Restrict` |
+| `Users` | `BeltGradingResults` | `BeltGradingResults.GradedByUserId` | Required | `Restrict` |
+| `Students` | `FeeRecords` | `FeeRecords.StudentId` | Required | `Restrict` |
+| `Branches` | `FeeRecords` | `FeeRecords.BranchId` | Required | `Restrict` |
+| `Users` | `FeeRecords` | `FeeRecords.RecordedByUserId` | Optional | `Restrict` |
+| `Users` | `Tournaments` | `Tournaments.CreatedByUserId` | Required | `Restrict` |
+| `Tournaments` | `TournamentDivisions` | `TournamentDivisions.TournamentId` | Required | `Cascade` |
+| `TournamentDivisions` | `TournamentEntries` | `TournamentEntries.DivisionId` | Required | `Cascade` |
+| `Students` | `TournamentEntries` | `TournamentEntries.StudentId` | Optional | `SetNull` |
+| `TournamentDivisions` | `KataPerformances` | `KataPerformances.DivisionId` | Required | `Cascade` |
+| `TournamentEntries` | `KataPerformances` | `KataPerformances.EntryId` | Required | `Cascade` |
+| `TournamentDivisions` | `KumiteMatches` | `KumiteMatches.DivisionId` | Optional | `Cascade` |
+| `TournamentEntries` | `KumiteMatches` | `KumiteMatches.AkaEntryId` | Optional | `SetNull` |
+| `TournamentEntries` | `KumiteMatches` | `KumiteMatches.AoEntryId` | Optional | `SetNull` |
+| `Branches` | `Notices` | `Notices.BranchId` | Optional | `SetNull` |
+| `Users` | `Notices` | `Notices.CreatedByUserId` | Required | `Restrict` |
+| `Students` | `NotificationLogs` | `NotificationLogs.StudentId` | Required | `Cascade` |
+| `Branches` | `NotificationLogs` | `NotificationLogs.BranchId` | Required | `Restrict` |
+| `Users` | `NotificationLogs` | `NotificationLogs.SentByUserId` | Optional | `SetNull` |
+| `Users` | `PushSubscriptions` | `PushSubscriptions.UserId` | Required | `Cascade` |
+| `Students` | `PushSubscriptions` | `PushSubscriptions.StudentId` | Optional | `SetNull` |
+| `Students` | `StudentSuggestions` | `StudentSuggestions.StudentId` | Required | `Cascade` |
+| `Branches` | `StudentSuggestions` | `StudentSuggestions.BranchId` | Required | `Restrict` |
+| `Users` | `StudentSuggestions` | `StudentSuggestions.RepliedByUserId` | Optional | `SetNull` |
+
+### 3.2 Mermaid ER Diagram
+
+```mermaid
+erDiagram
+    Branches {
+        uuid Id PK
+        varchar Name UK
+        text Address
+        varchar ContactPhone
+        numeric DefaultMonthlyFee
+        boolean IsActive
+    }
+
+    BeltRanks {
+        int Id PK
+        varchar Name UK
+        int OrderIndex UK
+        int MinClassesRequired
+        int MinMonthsRequired
+        varchar ColorHex
+        text SyllabusMarkdown
+    }
+
+    Users {
+        uuid Id PK
+        varchar FullName
+        varchar Email UK
+        varchar PhoneNumber
+        varchar Role
+        uuid BranchId FK
+        uuid StudentId FK
+        boolean IsActive
+        int TokenVersion
+        timestamptz CreatedAt
+    }
+
+    InstructorAssignments {
+        uuid Id PK
+        uuid UserId FK
+        uuid BranchId FK
+    }
+
+    Students {
+        uuid Id PK
+        varchar DojoIdCode UK
+        uuid BranchId FK
+        int CurrentBeltRankId FK
+        varchar FullName
+        date DateOfBirth
+        varchar Gender
+        numeric WeightKg
+        varchar ParentPhone
+        varchar EmergencyContact
+        boolean IsActive
+        date JoinedDate
+        date LastBeltPromotionDate
+    }
+
+    AttendanceRecords {
+        uuid Id PK
+        uuid StudentId FK
+        uuid BranchId FK
+        date AttendanceDate
+        varchar Status
+        uuid MarkedByUserId FK
+        timestamptz MarkedAt
+    }
+
+    BeltExams {
+        uuid Id PK
+        varchar Title
+        date ExamDate
+        uuid BranchId FK
+        varchar ExaminerName
+        varchar Status
+        uuid CreatedByUserId FK
+        timestamptz CreatedAt
+    }
+
+    BeltGradingResults {
+        uuid Id PK
+        uuid BeltExamId FK
+        uuid StudentId FK
+        int FromBeltRankId FK
+        int TargetBeltRankId FK
+        numeric KihonScore
+        numeric KataScore
+        numeric KumiteScore
+        numeric FitnessScore
+        boolean Passed
+        varchar CertificateNumber UK
+        uuid GradedByUserId FK
+        timestamptz GradedAt
+    }
+
+    FeeRecords {
+        uuid Id PK
+        uuid StudentId FK
+        uuid BranchId FK
+        varchar FeeType
+        varchar BillingMonth
+        numeric Amount
+        date DueDate
+        varchar Status
+        timestamptz PaidAt
+        varchar PaymentMethod
+        varchar ReceiptNumber UK
+        uuid RecordedByUserId FK
+        timestamptz CreatedAt
+    }
+
+    Tournaments {
+        int Id PK
+        varchar Name
+        date TournamentDate
+        varchar Location
+        varchar Status
+        uuid CreatedByUserId FK
+        timestamptz CreatedAt
+    }
+
+    TournamentDivisions {
+        int Id PK
+        int TournamentId FK
+        varchar Name
+        varchar EventType
+        varchar Gender
+        int MinAge
+        int MaxAge
+        numeric MinWeightKg
+        numeric MaxWeightKg
+        varchar BeltCategory
+    }
+
+    TournamentEntries {
+        int Id PK
+        int DivisionId FK
+        uuid StudentId FK
+        varchar CompetitorName
+        varchar ClubOrDojoName
+        int Age
+        numeric WeightKg
+        varchar Gender
+        varchar BeltName
+        int SeedNumber
+    }
+
+    KataPerformances {
+        int Id PK
+        int DivisionId FK
+        int EntryId FK
+        varchar KataName
+        numeric Judge1Score
+        numeric Judge2Score
+        numeric Judge3Score
+        numeric Judge4Score
+        numeric Judge5Score
+        numeric DroppedHigh
+        numeric DroppedLow
+        numeric FinalScore
+        int Rank
+        varchar Status
+    }
+
+    KumiteMatches {
+        int Id PK
+        int DivisionId FK
+        int RoundNumber
+        int MatchNumber
+        int AkaEntryId FK
+        int AoEntryId FK
+        varchar AkaName
+        varchar AoName
+        int AkaScore
+        int AoScore
+        boolean AkaSenshu
+        boolean AoSenshu
+        int AkaPenalties
+        int AoPenalties
+        int DurationSeconds
+        int RemainingSeconds
+        boolean IsTimerRunning
+        varchar Status
+        varchar WinnerSide
+        boolean MercyRuleTriggered
+    }
+
+    Notices {
+        int Id PK
+        varchar Title
+        varchar Content
+        varchar Category
+        uuid BranchId FK
+        boolean IsPinned
+        uuid CreatedByUserId FK
+        timestamptz CreatedAt
+    }
+
+    NotificationLogs {
+        uuid Id PK
+        uuid StudentId FK
+        uuid BranchId FK
+        varchar Channel
+        varchar Category
+        varchar RecipientPhone
+        varchar MessagePreview
+        varchar Status
+        uuid SentByUserId FK
+        timestamptz SentAt
+    }
+
+    PushSubscriptions {
+        uuid Id PK
+        uuid UserId FK
+        uuid StudentId FK
+        varchar Endpoint UK
+        varchar P256dh
+        varchar Auth
+        timestamptz CreatedAt
+    }
+
+    StudentSuggestions {
+        uuid Id PK
+        uuid StudentId FK
+        uuid BranchId FK
+        varchar Category
+        varchar Subject
+        varchar Message
+        varchar Status
+        varchar InstructorReply
+        uuid RepliedByUserId FK
+        timestamptz RepliedAt
+        timestamptz CreatedAt
+    }
+
+    Branches |o--o{ Users : "primary branch"
+    Students |o--o| Users : "portal account"
+    Users ||--o{ InstructorAssignments : "assigned"
+    Branches ||--o{ InstructorAssignments : "hosts"
+    Branches ||--o{ Students : "enrolls"
+    BeltRanks ||--o{ Students : "current belt"
+
+    Students ||--o{ AttendanceRecords : "has"
+    Branches ||--o{ AttendanceRecords : "at"
+    Users ||--o{ AttendanceRecords : "marks"
+
+    Branches |o--o{ BeltExams : "scopes"
+    Users ||--o{ BeltExams : "creates"
+    BeltExams ||--o{ BeltGradingResults : "records"
+    Students ||--o{ BeltGradingResults : "evaluated"
+    BeltRanks ||--o{ BeltGradingResults : "from belt"
+    BeltRanks ||--o{ BeltGradingResults : "target belt"
+    Users ||--o{ BeltGradingResults : "grades"
+
+    Students ||--o{ FeeRecords : "billed"
+    Branches ||--o{ FeeRecords : "at"
+    Users |o--o{ FeeRecords : "records"
+
+    Users ||--o{ Tournaments : "creates"
+    Tournaments ||--o{ TournamentDivisions : "contains"
+    TournamentDivisions ||--o{ TournamentEntries : "registers"
+    Students |o--o{ TournamentEntries : "enters as"
+    TournamentDivisions ||--o{ KataPerformances : "includes"
+    TournamentEntries ||--o{ KataPerformances : "performs"
+    TournamentDivisions |o--o{ KumiteMatches : "contains"
+    TournamentEntries |o--o{ KumiteMatches : "Aka corner"
+    TournamentEntries |o--o{ KumiteMatches : "Ao corner"
+
+    Branches |o--o{ Notices : "targets"
+    Users ||--o{ Notices : "posts"
+
+    Students ||--o{ NotificationLogs : "about"
+    Branches ||--o{ NotificationLogs : "at"
+    Users |o--o{ NotificationLogs : "sends"
+
+    Users ||--o{ PushSubscriptions : "owns"
+    Students |o--o{ PushSubscriptions : "links"
+
+    Students ||--o{ StudentSuggestions : "submits"
+    Branches ||--o{ StudentSuggestions : "scoped to"
+    Users |o--o{ StudentSuggestions : "replies"
+```
+
+---
+
+## 4. Implemented Modules, Actors & Endpoints Summary
+
+### 4.1 System Actors (Exact `UserRoles` Constants)
+- `ChiefInstructor` — Full academy-wide administration across all branches, staff, grading, fees, notices, suggestions, and tournaments.
+- `BranchInstructor` — Operations strictly scoped to assigned branch(es) via `CallerScopeService` (students, attendance, grading, fees, branch notices, logs, suggestion replies).
+- `Judge` — Tournament, division, entry, bracket, Kata scoring, and live Kumite scoring controller access.
+- `Student` — Self-service Student/Parent portal (own dashboard, own Dojo QR ID, own receipts, own certificates, notices, push subscriptions, and suggestions box).
+- `StudentParent` — Defined constant in `UserRoles` (not currently referenced in controller `[Authorize]` attributes).
+- Anonymous (Unauthenticated) — Login endpoint, live Kumite match read-only view, and SignalR TV/projector hub connections.
+
+### 4.2 REST Controllers & Endpoints
+
+- `AuthController` (`/api/auth`)
+  - `POST /api/auth/login` — `[AllowAnonymous]`, rate-limited (`login`: 10/min/IP) — Authenticates email/password via BCrypt and issues JWT with `tokenVersion`.
+  - `GET /api/auth/me` — `[Authorize]` — Returns live profile and assigned branches for the authenticated user.
+
+- `BranchesController` (`/api/branches`) — `[Authorize(Roles = ChiefInstructor)]`
+  - `GET /api/branches?includeInactive=` — Lists dojo branches.
+  - `GET /api/branches/{id:guid}` — Returns single branch details.
+  - `POST /api/branches` — Creates a new dojo branch.
+  - `PUT /api/branches/{id:guid}` — Updates branch details and `DefaultMonthlyFee`.
+  - `DELETE /api/branches/{id:guid}` — Soft-deletes a branch (`IsActive = false`).
+
+- `UsersController` (`/api/users`) — `[Authorize(Roles = ChiefInstructor)]`
+  - `GET /api/users?role=&branchId=&includeInactive=` — Lists staff accounts (excludes `StudentId != null` portal accounts).
+  - `POST /api/users` — Creates a `ChiefInstructor`, `BranchInstructor`, or `Judge` account.
+  - `PUT /api/users/{id:guid}` — Updates staff account and branch assignments (blocks role change on linked student portal accounts; increments `TokenVersion` on role change).
+  - `PATCH /api/users/{id:guid}/status` — Activates/deactivates a user (prevents self-deactivation).
+  - `PATCH /api/users/{id:guid}/reset-password` — Resets password and increments `TokenVersion`.
+
+- `BeltsController` (`/api/belts`) — `[Authorize]`
+  - `GET /api/belts` — Returns compact ordered belt rank lookup (`Id`, `Name`, `OrderIndex`, `ColorHex`).
+
+- `BeltRanksController` (`/api/belt-ranks`) — `[Authorize]`
+  - `GET /api/belt-ranks` — Lists all belt ranks with thresholds and Markdown syllabus.
+  - `PUT /api/belt-ranks/{id:int}` — `[ChiefInstructor]` — Updates belt rank eligibility thresholds and syllabus.
+
+- `StudentsController` (`/api/students`)
+  - `GET /api/students?branchId=&beltRankId=&search=&isActive=` — `[ChiefInstructor, BranchInstructor]` — Lists branch-scoped students.
+  - `GET /api/students/{id:guid}` — `[ChiefInstructor, BranchInstructor]` — Gets a single student profile.
+  - `GET /api/students/{id:guid}/qr` — `[ChiefInstructor, BranchInstructor, Student]` — Downloads Dojo ID QR PNG (ownership-enforced for `Student`).
+  - `POST /api/students` — `[ChiefInstructor, BranchInstructor]` — Enrolls student with advisory-locked `DojoIdCode`.
+  - `PUT /api/students/{id:guid}` — `[ChiefInstructor, BranchInstructor]` — Updates student and syncs linked portal `User.BranchId` in one transaction.
+  - `PATCH /api/students/{id:guid}/status` — `[ChiefInstructor, BranchInstructor]` — Soft-deletes/reactivates student and linked portal `User`.
+  - `POST /api/students/{id:guid}/portal-account` — `[ChiefInstructor, BranchInstructor]` — Creates linked `Student` portal login with normalized email.
+  - `PUT /api/students/{id:guid}/portal-account` — `[ChiefInstructor, BranchInstructor]` — Updates portal email/password (increments `TokenVersion` on password change).
+
+- `AttendanceController` (`/api/attendance`) — `[Authorize(Roles = ChiefInstructor, BranchInstructor)]`
+  - `GET /api/attendance?branchId=&date=` — Retrieves daily roll-call sheet for a branch/date.
+  - `POST /api/attendance/bulk` — Upserts bulk attendance entries inside a transaction (rejects duplicate `StudentId`s).
+  - `GET /api/attendance/absentee-alerts?branchId=&threshold=3` — Returns students meeting consecutive absence threshold.
+  - `DELETE /api/attendance?branchId=&date=` — Deletes/resets attendance records for a branch and date.
+
+- `GradingController` (`/api/grading`)
+  - `GET /api/grading/eligibility?branchId=` — `[ChiefInstructor, BranchInstructor]` — Computes next-belt eligibility (classes + months).
+  - `GET /api/grading/exams?branchId=` — `[ChiefInstructor, BranchInstructor]` — Lists branch and academy-wide belt exams.
+  - `POST /api/grading/exams` — `[ChiefInstructor, BranchInstructor]` — Creates a belt grading exam session.
+  - `GET /api/grading/exams/{examId:guid}/results` — `[ChiefInstructor, BranchInstructor]` — Lists grading results for an exam.
+  - `POST /api/grading/exams/{examId:guid}/evaluate` — `[ChiefInstructor, BranchInstructor]` — Evaluates student, issues `SIMAA-YYYY-NNNN`, auto-promotes on pass (blocks mutating certified passed results with `409`).
+  - `GET /api/grading/results/{resultId:guid}/certificate` — `[ChiefInstructor, BranchInstructor, Student]` — Downloads PDF promotion certificate (ownership-enforced for `Student`).
+  - `DELETE /api/grading/exams/{examId:guid}` — `[ChiefInstructor, BranchInstructor]` — Deletes exam and reverts affected latest promotions.
+  - `DELETE /api/grading/results/{resultId:guid}` — `[ChiefInstructor, BranchInstructor]` — Deletes grading result and reverts promotion if it matches student's current rank.
+
+- `FeesController` (`/api/fees`)
+  - `GET /api/fees?branchId=&billingMonth=&feeType=&status=&search=` — `[ChiefInstructor, BranchInstructor]` — Lists filtered fee records.
+  - `GET /api/fees/summary?branchId=&billingMonth=` — `[ChiefInstructor, BranchInstructor]` — Returns collected, pending, and overdue totals/counts.
+  - `POST /api/fees/generate-monthly` — `[ChiefInstructor, BranchInstructor]` — Bulk-generates arrears monthly tuition invoices (idempotent per student/month).
+  - `POST /api/fees` — `[ChiefInstructor, BranchInstructor]` — Creates a manual fee record (enforces duplicate check for `Monthly`).
+  - `PUT /api/fees/{id:guid}` — `[ChiefInstructor, BranchInstructor]` — Updates unpaid fee amount/due date/remarks.
+  - `PATCH /api/fees/{id:guid}/pay` — `[ChiefInstructor, BranchInstructor]` — Marks fee `Paid` in a transaction and generates advisory-locked `ReceiptNumber`.
+  - `GET /api/fees/{id:guid}/receipt?format=pdf|png` — `[ChiefInstructor, BranchInstructor, Student]` — Downloads receipt PDF or PNG (ownership-enforced for `Student`).
+  - `DELETE /api/fees/{id:guid}` — `[ChiefInstructor, BranchInstructor]` — Deletes unpaid fee records (`409 Conflict` for `Paid`).
+
+- `TournamentsController` (`/api`)
+  - `GET /api/tournaments` — `[Authorize]` — Lists tournaments.
+  - `GET /api/tournaments/{id:int}` — `[Authorize]` — Gets tournament with divisions.
+  - `GET /api/divisions/{divisionId:int}` — `[Authorize]` — Gets division details, entries, Kata & Kumite (omits `StudentId`, `Age`, `WeightKg` for non-staff callers).
+  - `POST /api/tournaments` — `[ChiefInstructor, Judge]` — Creates a tournament.
+  - `PUT /api/tournaments/{id:int}` — `[ChiefInstructor, Judge]` — Updates tournament metadata and status.
+  - `DELETE /api/tournaments/{id:int}` — `[ChiefInstructor, Judge]` — Deletes a tournament.
+  - `POST /api/tournaments/{id:int}/divisions` — `[ChiefInstructor, Judge]` — Creates a division.
+  - `PUT /api/divisions/{divisionId:int}` — `[ChiefInstructor, Judge]` — Updates division (blocks `EventType` change once records exist).
+  - `DELETE /api/divisions/{divisionId:int}` — `[ChiefInstructor, Judge]` — Deletes a division.
+  - `POST /api/divisions/{divisionId:int}/entries` — `[ChiefInstructor, Judge]` — Registers an internal student or guest competitor.
+  - `PUT /api/entries/{entryId:int}` — `[ChiefInstructor, Judge]` — Updates an entry.
+  - `DELETE /api/entries/{entryId:int}` — `[ChiefInstructor, Judge]` — Deletes an entry.
+  - `POST /api/divisions/{divisionId:int}/generate-bracket` — `[ChiefInstructor, Judge]` — Generates Kumite Round-1 bracket (with byes) or Kata lineup (`409` if Live/Completed items exist).
+  - `POST /api/tournaments/quick-kumite` — `[ChiefInstructor, Judge]` — Creates standalone quick-kumite match (`DivisionId = NULL`).
+  - `POST /api/kata/{performanceId:int}/score` — `[ChiefInstructor, Judge]` — Saves 5 judge scores, calculates WKF drop-high/low total, reranks division, broadcasts via SignalR.
+  - `GET /api/kumite/{matchId:int}` — `[AllowAnonymous]` — Public read-only live Kumite match state for scoreboards/projectors.
+  - `POST /api/kumite/{matchId:int}/action` — `[ChiefInstructor, Judge]` — Applies WKF Kumite action, persists to PostgreSQL first, then broadcasts via SignalR.
+
+- `PortalController` (`/api/portal`) — `[Authorize(Roles = Student)]`
+  - `GET /api/portal/dashboard` — Returns student's own profile, next-belt eligibility, syllabus, attendance summary (last 15 records), fees, and promotions.
+
+- `NoticesController` (`/api/notices`) — `[Authorize]`
+  - `GET /api/notices?branchId=` — Lists pinned-first notices visible to caller's scope (academy-wide + assigned branches).
+  - `POST /api/notices` — `[ChiefInstructor, BranchInstructor]` — Posts a notice and broadcasts best-effort Web Push notification.
+  - `DELETE /api/notices/{id:int}` — `[ChiefInstructor, BranchInstructor]` — Deletes a notice (`BranchInstructor` restricted to own branch notices).
+
+- `NotificationsController` (`/api/notifications`) — `[Authorize]`
+  - `POST /api/notifications/log` — `[ChiefInstructor, BranchInstructor]` — Logs a manual outbound notification (e.g., WhatsApp).
+  - `GET /api/notifications/logs?branchId=&studentId=&category=&channel=&limit=50` — `[ChiefInstructor, BranchInstructor]` — Queries notification audit log (`limit` clamped `1–200`).
+  - `GET /api/notifications/vapid-public-key` — Returns the active VAPID public key.
+  - `POST /api/notifications/push/subscribe` — Registers allowlisted HTTPS Web Push subscription (`409` if endpoint owned by another user).
+  - `POST /api/notifications/push/unsubscribe` — Removes caller's Web Push subscription.
+  - `POST /api/notifications/run-reminders` — `[ChiefInstructor]` — Triggers automated reminder batch (`409` if a run is already executing).
+
+- `SuggestionsController` (`/api/suggestions`) — `[Authorize]`
+  - `POST /api/suggestions` — `[Student]` — Submits suggestion strictly using caller's live `StudentId`/`BranchId`.
+  - `GET /api/suggestions/mine` — `[Student]` — Returns only the authenticated student's suggestions (`CreatedAt DESC`).
+  - `GET /api/suggestions?branchId=&status=&category=` — `[ChiefInstructor, BranchInstructor]` — Lists branch-scoped suggestions (`Open` first, then `CreatedAt DESC`).
+  - `PATCH /api/suggestions/{id:guid}/respond` — `[ChiefInstructor, BranchInstructor]` — Updates status/reply and sends best-effort Web Push notification to active linked student account.
+
+### 4.3 SignalR Hub (`TournamentHub` — `/hubs/tournament`)
+- Access: No `[Authorize]` attribute (allows public/anonymous TV/projector scoreboard views).
+- Client -> Server Group Methods:
+  - `JoinMatchGroup(int matchId)` / `LeaveMatchGroup(int matchId)` -> group `match-{matchId}`
+  - `JoinDivisionGroup(int divisionId)` / `LeaveDivisionGroup(int divisionId)` -> group `division-{divisionId}`
+- Server -> Client Broadcast Events:
+  - `KumiteStateUpdated(KumiteMatchDto)` -> sent to `match-{matchId}` after DB commit.
+  - `KataLeaderboardUpdated(IReadOnlyList<KataPerformanceDto>)` -> sent to `division-{divisionId}` after DB commit.
+
+---
+
+## 5. Verified Business Rules & Constraints
+
+### 5.1 Canonical 12-Step SIMAA Belt Rank Progression (`DbSeeder.cs`)
+| Order | Belt Name | Min Classes Required | Min Months Required | Color Hex |
+|---:|---|---:|---:|---|
+| 1 | White | 0 | 0 | `#F8FAFC` |
+| 2 | Yellow | 12 | 4 | `#FACC15` |
+| 3 | Orange | 12 | 4 | `#F97316` |
+| 4 | Green | 12 | 4 | `#16A34A` |
+| 5 | Blue | 12 | 4 | `#2563EB` |
+| 6 | Purple | 12 | 4 | `#7E22CE` |
+| 7 | Brown III | 12 | 4 | `#92400E` |
+| 8 | Brown II | 12 | 4 | `#78350F` |
+| 9 | Brown I | 12 | 4 | `#451A03` |
+| 10 | Black | 40 | 12 | `#111827` |
+| 11 | Black 1st Dan | 40 | 12 | `#0F172A` |
+| 12 | Black 2nd Dan | 80 | 24 | `#020617` |
+
+- Startup guard: If all 12 canonical belt names already exist, `DbSeeder` skips overwriting custom thresholds, names, order, or colors on restart.
+- Eligibility math: `Present` and `Late` count as attended classes. If previously promoted, only classes strictly after `LastBeltPromotionDate` count; months elapsed are computed as full calendar months from `LastBeltPromotionDate ?? JoinedDate` to UTC today.
+
+### 5.2 Fees, Billing & Receipt Rules
+- Default monthly fee: `600.00` INR (DB column default on `Branches.DefaultMonthlyFee`; DTO range `0–100000`).
+- Arrears billing due day: Monthly fee generated for `(Year, Month)` is due on the 10th day of the following month (`new DateOnly(year, month, 1).AddMonths(1)` with day `10`).
+- Manual fee amount bounds: `0.01` to `500000` INR; `BillingMonth` regex `^\d{4}-(0[1-9]|1[0-2])$`; `Year` range `2020–2100`.
+- Dynamic overdue projection: Stored `Pending` records with `DueDate < today` (UTC) are returned as `Overdue`.
+- Duplicate prevention: Filtered unique index `(StudentId, BillingMonth) WHERE "FeeType" = 'Monthly'`. Global exception handler maps PostgreSQL `23505` (`UniqueViolation`) to RFC 7807 `409 Conflict`.
+- Paid fee immutability: `Paid` fees cannot be edited (`400`) or deleted (`409`).
+
+### 5.3 Sequential ID Generation (Advisory Locks)
+- Receipt Number: `SIMAA-RCP-{year}-{seq:D4}` — serialized with `pg_advisory_xact_lock(1001)`.
+- Certificate Number: `SIMAA-{year}-{seq:D4}` — serialized with `pg_advisory_xact_lock(1002)`.
+- Dojo ID Code: `SD-{year}-{seq:D4}` — serialized with `pg_advisory_xact_lock(1003)`.
+
+### 5.4 Attendance, Absentee Alerts & Automated Reminders
+- Absentee alert threshold: Default `3` consecutive `Absent` records (`AttendanceController.GetAbsenteeAlerts` default `threshold = 3`, minimum `1`; `ReminderDispatcher.AbsenteeThreshold = 3`).
+- Automated schedule: `DailyReminderBackgroundService` runs daily at `09:00 IST` (`UTC+05:30`).
+- Fee reminder lead window: Unpaid fees with `DueDate <= todayIST + 2 days`.
+- Reminder cooldown: `7` days per `(StudentId, Channel)` filtered strictly to `Sent` automated logs (`SentByUserId == null && Status == "Sent"`).
+- Concurrency guard: Static `SemaphoreSlim(1, 1)` prevents overlapping scheduled and manual reminder runs (manual trigger returns `409 Conflict`).
+- SMTP settings (`appsettings.json` / `SmtpEmailService`): Default `smtp.gmail.com`, port `587`, `UseSsl = true` (explicit `StartTls` on 587; `SslOnConnect` on 465), `Timeout = 20,000 ms`. Simulated dev fallback only when `Enabled == false` in `Development`; otherwise returns `(false, "SMTP not configured")`.
+- Notification log limit: Default `50`, clamped `1–200`.
+
+### 5.5 Belt Grading & Promotion Guards
+- Score bounds: `KihonScore`, `KataScore`, `KumiteScore`, `FitnessScore` each validated to `0–25` (total `0–100`).
+- Progression rule: New/uncertified evaluations require `targetBelt.OrderIndex > student.CurrentBeltRank.OrderIndex`.
+- Certified result protection: Passing results with an issued `CertificateNumber` cannot be flipped to failed or reassigned to another target belt in place (`409 Conflict`; delete + re-evaluate required).
+- Chronological safety & revert: Student rank/`LastBeltPromotionDate` only advances if `exam.ExamDate >= (student.LastBeltPromotionDate ?? DateOnly.MinValue)`. On delete, `LastBeltPromotionDate` is only recalculated if `student.CurrentBeltRankId == deletedResult.TargetBeltRankId`.
+
+### 5.6 WKF Tournament Scoring Rules
+- Kata: Exactly 5 judge scores, each `5.0–10.0`; drop lowest and highest, sum middle 3 (rounded to 1 decimal, `MidpointRounding.AwayFromZero`). Tie-breaker order: `FinalScore DESC` -> `DroppedLow DESC` -> `DroppedHigh DESC`.
+- Kumite:
+  - Score values: `Ippon = +3`, `Waza-ari = +2`, `Yuko = +1`, `Undo = -1` (floored at `0`).
+  - `Senshu`: Mutually exclusive toggle between Aka and Ao.
+  - Penalties: Incremented `0–5`; hitting `5` (Hansoku) pauses clock, marks `Completed`, and awards win to opponent.
+  - Mercy rule: `MercyRuleTriggered = |AkaScore - AoScore| >= 8`.
+  - Timer: `DurationSeconds` range `30–600` (default `120`); `AdjustSeconds` accepts delta `-60..60` and clamps `RemainingSeconds` to `0–600`.
+  - Completed-match guard: Only `ResetAll` is allowed once `Status == "Completed"`.
+  - Bracket guard: Regenerating a bracket or changing `EventType` returns `409 Conflict` once items are generated/Live/Completed.
+
+### 5.7 Validation, Password Lengths, Rate Limiting & Security Settings
+- Password minimum lengths:
+  - Staff accounts (`CreateStaffUserDto`, `ResetPasswordDto`): `MinLength(8)`, `MaxLength(100)`.
+  - Student portal accounts (`CreatePortalAccountDto`, `UpdatePortalAccountDto`): `MinLength(6)`, `MaxLength(100)`.
+- Phone regex: `^\+?(?:[0-9][\s-]*){10,15}$` (10–15 digits, optional `+`, spaces, or hyphens).
+- Student weight range: `5–300` kg.
+- Suggestion limits: Subject `1–120` chars, Message `1–1500` chars, InstructorReply max `1500` chars (Web Push preview truncated to `120` chars).
+- Login rate limiter (`Program.cs`): ASP.NET Core fixed-window policy `"login"` — `10` requests per `1` minute per client IP, `QueueLimit = 0`, returning RFC 7807 `429 Too Many Requests`.
+- JWT configuration:
+  - HS256 symmetric signing key from `Jwt:Key` (required; no hardcoded fallback).
+  - Issuer default: `"SenseiDesk.API"`; Audience default: `"SenseiDesk.Client"`.
+  - Expiry default: `60` minutes (`Jwt:ExpiryMinutes`).
+  - `ClockSkew = TimeSpan.Zero`; validates issuer, audience, lifetime, and signing key.
+- Live revocation (`OnTokenValidated` + `CallerScopeService`): Every authenticated request checks `Users.IsActive`, `Student == null || Student.IsActive`, exact match of JWT role vs. live DB `Role`, and exact match of JWT `tokenVersion` vs. live DB `TokenVersion`. The resolved `CallerScope` is cached in `HttpContext.Items["SenseiDesk.CallerScope"]` for the duration of the request. Students derive branch scope solely from their live `Student.BranchId`.
+- Web Push SSRF & hijack prevention: Endpoints must be absolute `https://` URLs with no userinfo or non-443 port, rejecting `localhost` and IP literals, and allowlisted to `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.services.mozilla.com`, `web.push.apple.com`, `*.push.apple.com`, and `*.notify.windows.com`. Cross-user endpoint overwrite returns `409 Conflict`. Missing VAPID keys throw `InvalidOperationException` outside `Development`; ephemeral dev private keys are never logged.
+- Production seeding guard (`DbSeeder.cs`): Non-Development environments require `Seed:AdminPassword` (no fallback to `"SenseiDesk@2026!"`). Secondary Chief Instructor (`hanshi.shaju@senseidesk.local`) is gated behind `IsDevelopment()` or `Seed:IncludeSecondaryAdmin`.
+- CORS: Policy `"FrontendCors"` allows `Cors:AllowedOrigins` (default `http://localhost:5173`, `https://localhost:5173`) with `AllowAnyHeader`, `AllowAnyMethod`, and `AllowCredentials`.
+- HTTPS redirection: Enabled only when `!app.Environment.IsDevelopment()`.
+- Email normalization: Portal and staff emails are normalized with `Trim().ToLowerInvariant()` prior to uniqueness checks and persistence.

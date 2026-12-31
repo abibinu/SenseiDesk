@@ -1,0 +1,323 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="392pt" height="734pt" viewBox="0.00 0.00 392.00 734.00">
+<g id="graph0" class="graph" transform="scale(0.783156 0.783156) rotate(0) translate(12.96 924.27)">
+<title>ER_Part2</title>
+<polygon fill="white" stroke="none" points="-12.96,12.96 -12.96,-924.27 487.89,-924.27 487.89,12.96 -12.96,12.96"/>
+<text xml:space="preserve" text-anchor="middle" x="237.47" y="-893.81" font-family="Helvetica,sans-Serif" font-size="15.00">SenseiDesk ER Diagram — Belt Grading &amp; Fee Management</text>
+<!-- BRANCH -->
+<g id="node1" class="node">
+<title>BRANCH</title>
+<polygon fill="#f8fafc" stroke="#1b365d" stroke-width="1.3" stroke-dasharray="5,2" points="187.37,-885.31 128.63,-885.31 128.63,-849.31 187.37,-849.31 187.37,-885.31"/>
+<text xml:space="preserve" text-anchor="middle" x="158" y="-870.46" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">BRANCH</text>
+<text xml:space="preserve" text-anchor="middle" x="158" y="-857.86" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">(ref)</text>
+</g>
+<!-- R_HOSTS -->
+<g id="node7" class="node">
+<title>R_HOSTS</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.4" points="158,-811.31 111.35,-782.75 158,-754.19 204.65,-782.75 158,-811.31"/>
+<text xml:space="preserve" text-anchor="middle" x="158" y="-785.6" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">HOSTS_</text>
+<text xml:space="preserve" text-anchor="middle" x="158" y="-774.2" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">EXAM</text>
+</g>
+<!-- BRANCH&#45;&#45;R_HOSTS -->
+<g id="edge24" class="edge">
+<title>BRANCH--R_HOSTS</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M158,-848.81C158,-838.11 158,-824.18 158,-811.96"/>
+<text xml:space="preserve" text-anchor="middle" x="160.78" y="-827.31" font-family="Helvetica,sans-Serif" font-size="10.00">1</text>
+</g>
+<!-- STUDENT -->
+<g id="node2" class="node">
+<title>STUDENT</title>
+<polygon fill="#f8fafc" stroke="#1b365d" stroke-width="1.3" stroke-dasharray="5,2" points="190.99,-373.48 127.01,-373.48 127.01,-337.48 190.99,-337.48 190.99,-373.48"/>
+<text xml:space="preserve" text-anchor="middle" x="159" y="-358.63" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">STUDENT</text>
+<text xml:space="preserve" text-anchor="middle" x="159" y="-346.03" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">(ref)</text>
+</g>
+<!-- R_BILLED -->
+<g id="node11" class="node">
+<title>R_BILLED</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.4" points="166,-299.32 132.72,-281.32 166,-263.32 199.28,-281.32 166,-299.32"/>
+<text xml:space="preserve" text-anchor="middle" x="166" y="-278.47" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">BILLED</text>
+</g>
+<!-- STUDENT&#45;&#45;R_BILLED -->
+<g id="edge32" class="edge">
+<title>STUDENT--R_BILLED</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M160.69,-337.01C161.81,-325.5 163.27,-310.5 164.37,-299.13"/>
+<text xml:space="preserve" text-anchor="middle" x="165.7" y="-315.32" font-family="Helvetica,sans-Serif" font-size="10.00">1</text>
+</g>
+<!-- BELT_RANK -->
+<g id="node3" class="node">
+<title>BELT_RANK</title>
+<polygon fill="#f8fafc" stroke="#1b365d" stroke-width="1.3" stroke-dasharray="5,2" points="434.84,-716.19 359.16,-716.19 359.16,-680.19 434.84,-680.19 434.84,-716.19"/>
+<text xml:space="preserve" text-anchor="middle" x="397" y="-701.34" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">BELT_RANK</text>
+<text xml:space="preserve" text-anchor="middle" x="397" y="-688.74" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">(ref)</text>
+</g>
+<!-- R_TARGET -->
+<g id="node10" class="node">
+<title>R_TARGET</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.4" points="397,-642.19 344.55,-613.63 397,-585.07 449.45,-613.63 397,-642.19"/>
+<text xml:space="preserve" text-anchor="middle" x="397" y="-616.48" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">TARGET_</text>
+<text xml:space="preserve" text-anchor="middle" x="397" y="-605.08" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">BELT</text>
+</g>
+<!-- BELT_RANK&#45;&#45;R_TARGET -->
+<g id="edge28" class="edge">
+<title>BELT_RANK--R_TARGET</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M397,-679.69C397,-668.99 397,-655.06 397,-642.84"/>
+<text xml:space="preserve" text-anchor="middle" x="399.78" y="-658.19" font-family="Helvetica,sans-Serif" font-size="10.00">1</text>
+</g>
+<!-- BELT_EXAM -->
+<g id="node4" class="node">
+<title>BELT_EXAM</title>
+<polygon fill="#e2e8f0" stroke="#1b365d" stroke-width="1.8" points="203.43,-716.19 112.57,-716.19 112.57,-680.19 203.43,-680.19 203.43,-716.19"/>
+<text xml:space="preserve" text-anchor="middle" x="158" y="-694.59" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">BELT_EXAM</text>
+</g>
+<!-- R_RECORDS -->
+<g id="node8" class="node">
+<title>R_RECORDS</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.4" points="282,-631.63 236.84,-613.63 282,-595.63 327.16,-613.63 282,-631.63"/>
+<text xml:space="preserve" text-anchor="middle" x="282" y="-610.78" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">RECORDS</text>
+</g>
+<!-- BELT_EXAM&#45;&#45;R_RECORDS -->
+<g id="edge26" class="edge">
+<title>BELT_EXAM--R_RECORDS</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M197.16,-679.4C211.37,-672.94 224,-667.19 224,-667.19 224,-667.19 251.41,-642.35 268.55,-626.82"/>
+<text xml:space="preserve" text-anchor="middle" x="239.31" y="-658.19" font-family="Helvetica,sans-Serif" font-size="10.00">1</text>
+</g>
+<!-- ex_id -->
+<g id="node12" class="node">
+<title>ex_id</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="87" cy="-613.63" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="start" x="83.04" y="-611.78" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="9.50" fill="#000000">Id</text>
+</g>
+<!-- BELT_EXAM&#45;&#45;ex_id -->
+<g id="edge1" class="edge">
+<title>BELT_EXAM--ex_id</title>
+<path fill="none" stroke="#000000" d="M142.94,-679.69C130.24,-664.92 112.25,-643.99 100.13,-629.9"/>
+</g>
+<!-- ex_t -->
+<g id="node13" class="node">
+<title>ex_t</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="158" cy="-613.63" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="158" y="-610.78" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Title</text>
+</g>
+<!-- BELT_EXAM&#45;&#45;ex_t -->
+<g id="edge2" class="edge">
+<title>BELT_EXAM--ex_t</title>
+<path fill="none" stroke="#000000" d="M158,-679.69C158,-665.67 158,-646.12 158,-632.12"/>
+</g>
+<!-- ex_dt -->
+<g id="node14" class="node">
+<title>ex_dt</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="53" cy="-526.91" rx="28.08" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="53" y="-524.06" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">ExamDate</text>
+</g>
+<!-- BELT_EXAM&#45;&#45;ex_dt -->
+<g id="edge3" class="edge">
+<title>BELT_EXAM--ex_dt</title>
+<path fill="none" stroke="#000000" d="M123.58,-679.34C92.63,-663.28 52,-642.19 52,-642.19 52,-642.19 52,-585.07 52,-585.07 52,-585.07 52.4,-562.18 52.69,-545.37"/>
+</g>
+<!-- ex_st -->
+<g id="node15" class="node">
+<title>ex_st</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="193" cy="-526.91" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="193" y="-524.06" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Status</text>
+</g>
+<!-- BELT_EXAM&#45;&#45;ex_st -->
+<g id="edge4" class="edge">
+<title>BELT_EXAM--ex_st</title>
+<path fill="none" stroke="#000000" d="M169.59,-679.49C180.11,-663.41 194,-642.19 194,-642.19 194,-642.19 194,-585.07 194,-585.07 194,-585.07 193.6,-562.18 193.31,-545.37"/>
+</g>
+<!-- RESULT -->
+<g id="node5" class="node">
+<title>RESULT</title>
+<polygon fill="#e2e8f0" stroke="#1b365d" stroke-width="1.8" points="373.76,-547.07 254.24,-547.07 254.24,-506.75 373.76,-506.75 373.76,-547.07"/>
+<text xml:space="preserve" text-anchor="middle" x="314" y="-530.51" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">BELT_GRADING_</text>
+<text xml:space="preserve" text-anchor="middle" x="314" y="-516.11" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">RESULT</text>
+</g>
+<!-- R_EVAL -->
+<g id="node9" class="node">
+<title>R_EVAL</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.4" points="147,-468.75 76.59,-440.19 147,-411.63 217.41,-440.19 147,-468.75"/>
+<text xml:space="preserve" text-anchor="middle" x="147" y="-443.04" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">EVALUATED_</text>
+<text xml:space="preserve" text-anchor="middle" x="147" y="-431.64" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">IN</text>
+</g>
+<!-- RESULT&#45;&#45;R_EVAL -->
+<g id="edge30" class="edge">
+<title>RESULT--R_EVAL</title>
+<path fill="none" stroke="black" stroke-width="1.2" d="M273.94,-507.83C244.34,-492.82 204.28,-472.49 176.93,-458.62"/>
+<path fill="none" stroke="none" stroke-width="1.2" d="M274.85,-506.05C245.25,-491.04 205.18,-470.71 177.84,-456.84"/>
+<path fill="none" stroke="black" stroke-width="1.2" d="M275.75,-504.27C246.15,-489.25 206.09,-468.93 178.74,-455.06"/>
+<text xml:space="preserve" text-anchor="middle" x="253.98" y="-484.75" font-family="Helvetica,sans-Serif" font-size="10.00">N</text>
+</g>
+<!-- r_id -->
+<g id="node16" class="node">
+<title>r_id</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="261" cy="-440.19" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="start" x="257.04" y="-438.34" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="9.50" fill="#000000">Id</text>
+</g>
+<!-- RESULT&#45;&#45;r_id -->
+<g id="edge7" class="edge">
+<title>RESULT--r_id</title>
+<path fill="none" stroke="#000000" d="M301.71,-506.26C292.41,-491.4 279.8,-471.25 271.09,-457.33"/>
+</g>
+<!-- r_cert -->
+<g id="node17" class="node">
+<title>r_cert</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="425" cy="-440.19" rx="49.93" ry="18"/>
+<text xml:space="preserve" text-anchor="start" x="382.76" y="-438.34" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="9.50" fill="#000000">Certificate\nNumber</text>
+</g>
+<!-- RESULT&#45;&#45;r_cert -->
+<g id="edge8" class="edge">
+<title>RESULT--r_cert</title>
+<path fill="none" stroke="#000000" d="M343.85,-505.91C353.61,-499.37 362,-493.75 362,-493.75 362,-493.75 387.23,-472.71 405.76,-457.25"/>
+</g>
+<!-- r_sc -->
+<g id="node18" class="node">
+<title>r_sc</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="269" cy="-355.48" rx="53.25" ry="18.16"/>
+<text xml:space="preserve" text-anchor="middle" x="269" y="-358.33" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Kihon / Kata /</text>
+<text xml:space="preserve" text-anchor="middle" x="269" y="-346.93" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Kumite / Fitness</text>
+</g>
+<!-- RESULT&#45;&#45;r_sc -->
+<g id="edge9" class="edge">
+<title>RESULT--r_sc</title>
+<path fill="none" stroke="#000000" d="M311.04,-506.01C306.17,-473.27 297,-411.63 297,-411.63 297,-411.63 286.06,-390.09 277.86,-373.93"/>
+</g>
+<!-- r_pass -->
+<g id="node19" class="node">
+<title>r_pass</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="377" cy="-355.48" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="377" y="-352.63" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Passed</text>
+</g>
+<!-- RESULT&#45;&#45;r_pass -->
+<g id="edge10" class="edge">
+<title>RESULT--r_pass</title>
+<path fill="none" stroke="#000000" d="M321.35,-506.15C333.88,-472.45 359.15,-404.49 370.82,-373.08"/>
+</g>
+<!-- FEE -->
+<g id="node6" class="node">
+<title>FEE</title>
+<polygon fill="#e2e8f0" stroke="#1b365d" stroke-width="1.8" points="231.09,-225.32 128.91,-225.32 128.91,-189.32 231.09,-189.32 231.09,-225.32"/>
+<text xml:space="preserve" text-anchor="middle" x="180" y="-203.72" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">FEE_RECORD</text>
+</g>
+<!-- f_id -->
+<g id="node20" class="node">
+<title>f_id</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="35" cy="-144.32" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="start" x="31.04" y="-142.47" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="9.50" fill="#000000">Id</text>
+</g>
+<!-- FEE&#45;&#45;f_id -->
+<g id="edge13" class="edge">
+<title>FEE--f_id</title>
+<path fill="none" stroke="#000000" d="M135.26,-188.42C104.8,-176.24 70,-162.32 70,-162.32 70,-162.32 63.77,-159.29 56.57,-155.79"/>
+</g>
+<!-- f_rcp -->
+<g id="node21" class="node">
+<title>f_rcp</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="123" cy="-144.32" rx="44.19" ry="18"/>
+<text xml:space="preserve" text-anchor="start" x="86.04" y="-142.47" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="9.50" fill="#000000">Receipt\nNumber</text>
+</g>
+<!-- FEE&#45;&#45;f_rcp -->
+<g id="edge14" class="edge">
+<title>FEE--f_rcp</title>
+<path fill="none" stroke="#000000" d="M163.51,-188.67C155.49,-180.09 145.91,-169.84 138.09,-161.46"/>
+</g>
+<!-- f_type -->
+<g id="node22" class="node">
+<title>f_type</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="281" cy="-144.32" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="281" y="-141.47" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">FeeType</text>
+</g>
+<!-- FEE&#45;&#45;f_type -->
+<g id="edge15" class="edge">
+<title>FEE--f_type</title>
+<path fill="none" stroke="#000000" d="M216.19,-188.52C229.32,-182.06 241,-176.32 241,-176.32 241,-176.32 252.96,-167.05 263.8,-158.64"/>
+</g>
+<!-- f_mth -->
+<g id="node23" class="node">
+<title>f_mth</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="35" cy="-81.16" rx="27" ry="18.16"/>
+<text xml:space="preserve" text-anchor="middle" x="35" y="-84.01" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Billing</text>
+<text xml:space="preserve" text-anchor="middle" x="35" y="-72.61" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Month</text>
+</g>
+<!-- FEE&#45;&#45;f_mth -->
+<g id="edge16" class="edge">
+<title>FEE--f_mth</title>
+<path fill="none" stroke="#000000" d="M128.42,-193.71C75.23,-180.71 0,-162.32 0,-162.32 0,-162.32 0,-126.32 0,-126.32 0,-126.32 12.67,-110.34 22.76,-97.6"/>
+</g>
+<!-- f_amt -->
+<g id="node24" class="node">
+<title>f_amt</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="148" cy="-81.16" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="148" y="-78.31" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Amount</text>
+</g>
+<!-- FEE&#45;&#45;f_amt -->
+<g id="edge17" class="edge">
+<title>FEE--f_amt</title>
+<path fill="none" stroke="#000000" d="M179.11,-188.56C177.93,-164.99 176,-126.32 176,-126.32 176,-126.32 166.26,-110.95 158.27,-98.35"/>
+</g>
+<!-- f_due -->
+<g id="node25" class="node">
+<title>f_due</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="247" cy="-81.16" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="247" y="-78.31" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">DueDate</text>
+</g>
+<!-- FEE&#45;&#45;f_due -->
+<g id="edge18" class="edge">
+<title>FEE--f_due</title>
+<path fill="none" stroke="#000000" d="M189.6,-188.53C202.63,-164.39 225.71,-121.61 238.27,-98.33"/>
+</g>
+<!-- f_st -->
+<g id="node26" class="node">
+<title>f_st</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="259" cy="-18" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="259" y="-15.15" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Status</text>
+</g>
+<!-- FEE&#45;&#45;f_st -->
+<g id="edge19" class="edge">
+<title>FEE--f_st</title>
+<path fill="none" stroke="#000000" d="M231.79,-189.68C270.59,-177.22 317,-162.32 317,-162.32 317,-162.32 317,-126.32 317,-126.32 317,-126.32 283,-63 283,-63 283,-63 274.76,-47.89 267.94,-35.38"/>
+</g>
+<!-- R_HOSTS&#45;&#45;BELT_EXAM -->
+<g id="edge25" class="edge">
+<title>R_HOSTS--BELT_EXAM</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M158,-753.8C158,-741.64 158,-727.75 158,-717.02"/>
+<text xml:space="preserve" text-anchor="middle" x="161.61" y="-732.19" font-family="Helvetica,sans-Serif" font-size="10.00">N</text>
+</g>
+<!-- R_RECORDS&#45;&#45;RESULT -->
+<g id="edge27" class="edge">
+<title>R_RECORDS--RESULT</title>
+<path fill="none" stroke="black" stroke-width="1.2" d="M285.85,-596.78C291.1,-582.88 298.91,-562.21 304.65,-547.01"/>
+<path fill="none" stroke="none" stroke-width="1.2" d="M287.72,-597.49C292.97,-583.59 300.78,-562.92 306.52,-547.71"/>
+<path fill="none" stroke="black" stroke-width="1.2" d="M289.59,-598.19C294.84,-584.3 302.65,-563.62 308.39,-548.42"/>
+<text xml:space="preserve" text-anchor="middle" x="305.42" y="-563.07" font-family="Helvetica,sans-Serif" font-size="10.00">N</text>
+</g>
+<!-- R_EVAL&#45;&#45;STUDENT -->
+<g id="edge31" class="edge">
+<title>R_EVAL--STUDENT</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M150.86,-412.57C152.7,-399.91 154.84,-385.13 156.47,-373.93"/>
+<text xml:space="preserve" text-anchor="middle" x="157.21" y="-389.63" font-family="Helvetica,sans-Serif" font-size="10.00">1</text>
+</g>
+<!-- R_TARGET&#45;&#45;RESULT -->
+<g id="edge29" class="edge">
+<title>R_TARGET--RESULT</title>
+<path fill="none" stroke="black" stroke-width="1.2" d="M377.56,-595.65C364.12,-581.93 345.77,-563.2 331.99,-549.14"/>
+<path fill="none" stroke="none" stroke-width="1.2" d="M378.99,-594.25C365.55,-580.53 347.2,-561.8 333.42,-547.74"/>
+<path fill="none" stroke="black" stroke-width="1.2" d="M380.42,-592.85C366.97,-579.13 348.62,-560.4 334.85,-546.34"/>
+<text xml:space="preserve" text-anchor="middle" x="359.11" y="-563.07" font-family="Helvetica,sans-Serif" font-size="10.00">N</text>
+</g>
+<!-- R_BILLED&#45;&#45;FEE -->
+<g id="edge33" class="edge">
+<title>R_BILLED--FEE</title>
+<path fill="none" stroke="black" stroke-width="1.2" d="M167.14,-263.96C169.35,-252.6 172.32,-237.36 174.59,-225.64"/>
+<path fill="none" stroke="none" stroke-width="1.2" d="M169.11,-264.34C171.31,-252.99 174.28,-237.74 176.56,-226.02"/>
+<path fill="none" stroke="black" stroke-width="1.2" d="M171.07,-264.72C173.28,-253.37 176.24,-238.12 178.52,-226.4"/>
+<text xml:space="preserve" text-anchor="middle" x="177.45" y="-241.32" font-family="Helvetica,sans-Serif" font-size="10.00">N</text>
+</g>
+<!-- ex_id&#45;&#45;ex_dt -->
+<!-- ex_t&#45;&#45;ex_st -->
+<!-- r_id&#45;&#45;r_sc -->
+<!-- r_cert&#45;&#45;r_pass -->
+<!-- f_id&#45;&#45;f_mth -->
+<!-- f_rcp&#45;&#45;f_amt -->
+<!-- f_type&#45;&#45;f_due -->
+<!-- f_mth&#45;&#45;f_st -->
+</g>
+</svg>

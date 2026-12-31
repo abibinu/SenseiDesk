@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="518pt" height="268pt" viewBox="0.00 0.00 518.00 268.00">
+<g id="graph0" class="graph" transform="scale(0.744343 0.744343) rotate(0) translate(15.84 344.45)">
+<title>DFD_Level0</title>
+<polygon fill="white" stroke="none" points="-15.84,15.84 -15.84,-344.45 680.08,-344.45 680.08,15.84 -15.84,15.84"/>
+<text xml:space="preserve" text-anchor="middle" x="332.12" y="-312.91" font-family="Helvetica,sans-Serif" font-size="13.00">SenseiDesk — Data Flow Diagram (Level 0: Context Diagram)</text>
+<!-- CHIEF -->
+<g id="node1" class="node">
+<title>CHIEF</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.5" points="118.8,-298.8 0,-298.8 0,-252 118.8,-252 118.8,-298.8"/>
+<text xml:space="preserve" text-anchor="middle" x="59.4" y="-272.4" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#000000">Chief Instructor</text>
+</g>
+<!-- BRANCH -->
+<g id="node2" class="node">
+<title>BRANCH</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.5" points="118.8,-172.8 0,-172.8 0,-126 118.8,-126 118.8,-172.8"/>
+<text xml:space="preserve" text-anchor="middle" x="59.4" y="-146.4" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#000000">Branch Instructor</text>
+</g>
+<!-- CHIEF&#45;&gt;BRANCH -->
+<!-- SYS -->
+<g id="node7" class="node">
+<title>SYS</title>
+<ellipse fill="#e0e7ff" stroke="#1b365d" stroke-width="2.2" cx="331.63" cy="-149.4" rx="70.2" ry="70.2"/>
+<text xml:space="preserve" text-anchor="start" x="324.33" y="-167.2" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.50" fill="#000000">0.0</text>
+<text xml:space="preserve" text-anchor="start" x="302.15" y="-146.2" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.50" fill="#000000">SenseiDesk</text>
+<text xml:space="preserve" text-anchor="start" x="300.98" y="-135.7" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">Management</text>
+<text xml:space="preserve" text-anchor="start" x="314.12" y="-125.2" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">System</text>
+</g>
+<!-- CHIEF&#45;&gt;SYS -->
+<g id="edge5" class="edge">
+<title>CHIEF-&gt;SYS</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.1" d="M119.21,-284.02C152.53,-286.27 194.09,-284.47 227.43,-268.4 251.34,-256.88 271.95,-236.99 288.33,-216.73"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.1" points="290.36,-218.39 292.92,-210.87 286.23,-215.16 290.36,-218.39"/>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-297.36" font-family="Helvetica,sans-Serif" font-size="8.50"> Branches, staff,</text>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-287.16" font-family="Helvetica,sans-Serif" font-size="8.50"> belts, trigger </text>
+</g>
+<!-- JUDGE -->
+<g id="node3" class="node">
+<title>JUDGE</title>
+<polygon fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5" points="118.8,-46.8 0,-46.8 0,0 118.8,0 118.8,-46.8"/>
+<text xml:space="preserve" text-anchor="middle" x="59.4" y="-20.4" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#000000">Tournament Judge</text>
+</g>
+<!-- BRANCH&#45;&gt;JUDGE -->
+<!-- BRANCH&#45;&gt;SYS -->
+<g id="edge7" class="edge">
+<title>BRANCH-&gt;SYS</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.1" d="M119.37,-149.4C158.14,-149.4 209.34,-149.4 251.62,-149.4"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.1" points="251.61,-152.03 259.11,-149.4 251.61,-146.78 251.61,-152.03"/>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-162.15" font-family="Helvetica,sans-Serif" font-size="8.50"> Attendance,</text>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-151.95" font-family="Helvetica,sans-Serif" font-size="8.50"> grades, fees </text>
+</g>
+<!-- JUDGE&#45;&gt;SYS -->
+<g id="edge9" class="edge">
+<title>JUDGE-&gt;SYS</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.1" d="M119.21,-41.8C151.77,-52.79 192.6,-67.93 227.43,-85 239.84,-91.08 252.64,-98.26 264.83,-105.58"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.1" points="263.14,-107.62 270.91,-109.28 265.87,-103.13 263.14,-107.62"/>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-97.75" font-family="Helvetica,sans-Serif" font-size="8.50"> Kata/Kumite</text>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-87.55" font-family="Helvetica,sans-Serif" font-size="8.50"> scores &amp; timer </text>
+</g>
+<!-- STUDENT -->
+<g id="node4" class="node">
+<title>STUDENT</title>
+<polygon fill="#fef3c7" stroke="#9a7228" stroke-width="1.5" points="664.24,-298.8 545.44,-298.8 545.44,-252 664.24,-252 664.24,-298.8"/>
+<text xml:space="preserve" text-anchor="middle" x="604.84" y="-272.4" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#000000">Student / Parent</text>
+</g>
+<!-- TV -->
+<g id="node5" class="node">
+<title>TV</title>
+<polygon fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5" points="664.24,-172.8 545.44,-172.8 545.44,-126 664.24,-126 664.24,-172.8"/>
+<text xml:space="preserve" text-anchor="middle" x="604.84" y="-146.4" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#000000">Public / TV Screen</text>
+</g>
+<!-- STUDENT&#45;&gt;TV -->
+<!-- STUDENT&#45;&gt;SYS -->
+<g id="edge11" class="edge">
+<title>STUDENT-&gt;SYS</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.1" d="M575.34,-251.47C557.77,-237.63 534.3,-220.69 511.44,-209 479.2,-192.53 441.44,-179.16 408.95,-169.3"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.1" points="409.9,-166.84 401.97,-167.21 408.4,-171.87 409.9,-166.84"/>
+<text xml:space="preserve" text-anchor="middle" x="473.63" y="-221.75" font-family="Helvetica,sans-Serif" font-size="8.50"> Login, suggestions,</text>
+<text xml:space="preserve" text-anchor="middle" x="473.63" y="-211.55" font-family="Helvetica,sans-Serif" font-size="8.50"> push opt-in </text>
+</g>
+<!-- GATEWAY -->
+<g id="node6" class="node">
+<title>GATEWAY</title>
+<polygon fill="#f1f5f9" stroke="#475569" stroke-width="1.5" points="664.24,-46.8 545.44,-46.8 545.44,0 664.24,0 664.24,-46.8"/>
+<text xml:space="preserve" text-anchor="middle" x="604.84" y="-26.4" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#000000">SMTP / VAPID /</text>
+<text xml:space="preserve" text-anchor="middle" x="604.84" y="-14.4" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#000000">WhatsApp</text>
+</g>
+<!-- TV&#45;&gt;GATEWAY -->
+<!-- GATEWAY&#45;&gt;SYS -->
+<g id="edge15" class="edge">
+<title>GATEWAY-&gt;SYS</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.1" d="M545.07,-17.87C511.49,-17.16 469.48,-20.56 435.83,-37 413.57,-47.87 393.8,-65.8 377.67,-84.18"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.1" points="375.84,-82.28 372.98,-89.69 379.84,-85.68 375.84,-82.28"/>
+<text xml:space="preserve" text-anchor="middle" x="473.63" y="-49.75" font-family="Helvetica,sans-Serif" font-size="8.50"> Delivery status</text>
+<text xml:space="preserve" text-anchor="middle" x="473.63" y="-39.55" font-family="Helvetica,sans-Serif" font-size="8.50"> (Sent / Failed) </text>
+</g>
+<!-- SYS&#45;&gt;CHIEF -->
+<g id="edge6" class="edge">
+<title>SYS-&gt;CHIEF</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.1" d="M267.12,-179.01C222.78,-199.69 163.96,-227.11 120.41,-247.42"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.1" points="119.38,-245 113.69,-250.55 121.6,-249.76 119.38,-245"/>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-243.8" font-family="Helvetica,sans-Serif" font-size="8.50"> KPIs, logs,</text>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-233.6" font-family="Helvetica,sans-Serif" font-size="8.50"> reports </text>
+</g>
+<!-- SYS&#45;&gt;BRANCH -->
+<g id="edge8" class="edge">
+<title>SYS-&gt;BRANCH</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.1" d="M264.08,-126.78C252.01,-123.55 239.44,-120.73 227.43,-119 194.6,-114.27 185.55,-113.75 152.8,-119 144.63,-120.31 136.21,-122.23 127.92,-124.48"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.1" points="127.44,-121.89 120.96,-126.48 128.89,-126.93 127.44,-121.89"/>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-131.75" font-family="Helvetica,sans-Serif" font-size="8.50"> PDF/PNG receipts,</text>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-121.55" font-family="Helvetica,sans-Serif" font-size="8.50"> alerts, certs </text>
+</g>
+<!-- SYS&#45;&gt;JUDGE -->
+<g id="edge10" class="edge">
+<title>SYS-&gt;JUDGE</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.1" d="M296.26,-87.52C279.07,-63 255.83,-37.47 227.43,-24 197.01,-9.57 159.84,-8.11 128.29,-10.81"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.1" points="128.41,-8.16 121.2,-11.52 128.92,-13.39 128.41,-8.16"/>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-36.75" font-family="Helvetica,sans-Serif" font-size="8.50"> Brackets &amp;</text>
+<text xml:space="preserve" text-anchor="middle" x="190.11" y="-26.55" font-family="Helvetica,sans-Serif" font-size="8.50"> live state </text>
+</g>
+<!-- SYS&#45;&gt;STUDENT -->
+<g id="edge12" class="edge">
+<title>SYS-&gt;STUDENT</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.1" d="M382.59,-198.91C398.53,-212.43 416.96,-225.95 435.83,-235.4 466.95,-250.98 504.39,-260.66 536.03,-266.58"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.1" points="535.3,-269.12 543.15,-267.86 536.23,-263.95 535.3,-269.12"/>
+<text xml:space="preserve" text-anchor="middle" x="473.63" y="-274.15" font-family="Helvetica,sans-Serif" font-size="8.50"> Portal, QR,</text>
+<text xml:space="preserve" text-anchor="middle" x="473.63" y="-263.95" font-family="Helvetica,sans-Serif" font-size="8.50"> receipts, certs </text>
+</g>
+<!-- SYS&#45;&gt;TV -->
+<g id="edge13" class="edge">
+<title>SYS-&gt;TV</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.1" d="M402.55,-145.25C413.68,-144.73 425.07,-144.28 435.83,-144 469.42,-143.12 477.85,-143.02 511.44,-144 519.25,-144.23 527.44,-144.57 535.57,-144.96"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.1" points="535.42,-147.58 543.04,-145.34 535.69,-142.34 535.42,-147.58"/>
+<text xml:space="preserve" text-anchor="middle" x="473.63" y="-156.75" font-family="Helvetica,sans-Serif" font-size="8.50"> Live SignalR</text>
+<text xml:space="preserve" text-anchor="middle" x="473.63" y="-146.55" font-family="Helvetica,sans-Serif" font-size="8.50"> scoreboard </text>
+</g>
+<!-- SYS&#45;&gt;GATEWAY -->
+<g id="edge14" class="edge">
+<title>SYS-&gt;GATEWAY</title>
+<path fill="none" stroke="#1e293b" stroke-width="1.1" d="M396.21,-119.86C440.78,-99.15 499.97,-71.66 543.74,-51.32"/>
+<polygon fill="#1e293b" stroke="#1e293b" stroke-width="1.1" points="544.8,-53.72 550.5,-48.18 542.59,-48.96 544.8,-53.72"/>
+<text xml:space="preserve" text-anchor="middle" x="473.63" y="-114.14" font-family="Helvetica,sans-Serif" font-size="8.50"> Emails, VAPID</text>
+<text xml:space="preserve" text-anchor="middle" x="473.63" y="-103.94" font-family="Helvetica,sans-Serif" font-size="8.50"> push, wa.me </text>
+</g>
+</g>
+</svg>

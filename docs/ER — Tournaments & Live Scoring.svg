@@ -1,0 +1,406 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="441pt" height="734pt" viewBox="0.00 0.00 441.00 734.00">
+<g id="graph0" class="graph" transform="scale(0.872317 0.872317) rotate(0) translate(12.96 828.48)">
+<title>ER_Part3</title>
+<polygon fill="white" stroke="none" points="-12.96,12.96 -12.96,-828.48 493.03,-828.48 493.03,12.96 -12.96,12.96"/>
+<text xml:space="preserve" text-anchor="middle" x="240.03" y="-798.02" font-family="Helvetica,sans-Serif" font-size="15.00">SenseiDesk ER Diagram — Tournaments &amp; Live Scoring</text>
+<!-- USER -->
+<g id="node1" class="node">
+<title>USER</title>
+<polygon fill="#f8fafc" stroke="#1b365d" stroke-width="1.3" stroke-dasharray="5,2" points="301.65,-789.52 247.65,-789.52 247.65,-753.52 301.65,-753.52 301.65,-789.52"/>
+<text xml:space="preserve" text-anchor="middle" x="274.65" y="-774.67" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">USER</text>
+<text xml:space="preserve" text-anchor="middle" x="274.65" y="-762.07" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">(ref)</text>
+</g>
+<!-- R_CREATES -->
+<g id="node8" class="node">
+<title>R_CREATES</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.4" points="274.65,-717.52 231.61,-699.52 274.65,-681.52 317.7,-699.52 274.65,-717.52"/>
+<text xml:space="preserve" text-anchor="middle" x="274.65" y="-696.67" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">CREATES</text>
+</g>
+<!-- USER&#45;&#45;R_CREATES -->
+<g id="edge31" class="edge">
+<title>USER--R_CREATES</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M274.65,-753.21C274.65,-742.53 274.65,-728.85 274.65,-718.11"/>
+<text xml:space="preserve" text-anchor="middle" x="277.44" y="-732.52" font-family="Helvetica,sans-Serif" font-size="10.00">1</text>
+</g>
+<!-- STUDENT -->
+<g id="node2" class="node">
+<title>STUDENT</title>
+<polygon fill="#f8fafc" stroke="#1b365d" stroke-width="1.3" stroke-dasharray="5,2" points="437.65,-499.36 373.66,-499.36 373.66,-463.36 437.65,-463.36 437.65,-499.36"/>
+<text xml:space="preserve" text-anchor="middle" x="405.65" y="-484.51" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">STUDENT</text>
+<text xml:space="preserve" text-anchor="middle" x="405.65" y="-471.91" font-family="Helvetica,sans-Serif" font-size="10.50" fill="#000000">(ref)</text>
+</g>
+<!-- R_ENTERS -->
+<g id="node11" class="node">
+<title>R_ENTERS</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.4" points="403.65,-425.2 351.2,-396.64 403.65,-368.08 456.11,-396.64 403.65,-425.2"/>
+<text xml:space="preserve" text-anchor="middle" x="403.65" y="-399.49" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">ENTERS_</text>
+<text xml:space="preserve" text-anchor="middle" x="403.65" y="-388.09" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">AS</text>
+</g>
+<!-- STUDENT&#45;&#45;R_ENTERS -->
+<g id="edge37" class="edge">
+<title>STUDENT--R_ENTERS</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M405.23,-462.81C404.97,-452 404.63,-437.89 404.33,-425.57"/>
+<text xml:space="preserve" text-anchor="middle" x="407.67" y="-440.2" font-family="Helvetica,sans-Serif" font-size="10.00">1</text>
+</g>
+<!-- TOURN -->
+<g id="node3" class="node">
+<title>TOURN</title>
+<polygon fill="#e2e8f0" stroke="#1b365d" stroke-width="1.8" points="327.07,-645.52 222.24,-645.52 222.24,-609.52 327.07,-609.52 327.07,-645.52"/>
+<text xml:space="preserve" text-anchor="middle" x="274.65" y="-623.92" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">TOURNAMENT</text>
+</g>
+<!-- R_CONTAINS -->
+<g id="node9" class="node">
+<title>R_CONTAINS</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.4" points="133.65,-573.52 87.22,-555.52 133.65,-537.52 180.09,-555.52 133.65,-573.52"/>
+<text xml:space="preserve" text-anchor="middle" x="133.65" y="-552.67" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">CONTAINS</text>
+</g>
+<!-- TOURN&#45;&#45;R_CONTAINS -->
+<g id="edge33" class="edge">
+<title>TOURN--R_CONTAINS</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M238.71,-608.67C211.62,-595.22 175.49,-577.29 153.43,-566.34"/>
+<text xml:space="preserve" text-anchor="middle" x="215.38" y="-588.52" font-family="Helvetica,sans-Serif" font-size="10.00">1</text>
+</g>
+<!-- t_id -->
+<g id="node14" class="node">
+<title>t_id</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="222.65" cy="-555.52" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="start" x="218.69" y="-553.67" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="9.50" fill="#000000">Id</text>
+</g>
+<!-- TOURN&#45;&#45;t_id -->
+<g id="edge1" class="edge">
+<title>TOURN--t_id</title>
+<path fill="none" stroke="#000000" d="M261.53,-608.85C253.11,-597.51 242.27,-582.92 234.18,-572.03"/>
+</g>
+<!-- t_nm -->
+<g id="node15" class="node">
+<title>t_nm</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="360.65" cy="-555.52" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="360.65" y="-552.67" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Name</text>
+</g>
+<!-- TOURN&#45;&#45;t_nm -->
+<g id="edge2" class="edge">
+<title>TOURN--t_nm</title>
+<path fill="none" stroke="#000000" d="M303.62,-608.65C313.29,-602.68 321.65,-597.52 321.65,-597.52 321.65,-597.52 335.4,-583.06 346.57,-571.32"/>
+</g>
+<!-- t_dt -->
+<g id="node16" class="node">
+<title>t_dt</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="246.65" cy="-481.36" rx="41.31" ry="18.16"/>
+<text xml:space="preserve" text-anchor="middle" x="246.65" y="-484.21" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Tournament</text>
+<text xml:space="preserve" text-anchor="middle" x="246.65" y="-472.81" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Date</text>
+</g>
+<!-- TOURN&#45;&#45;t_dt -->
+<g id="edge3" class="edge">
+<title>TOURN--t_dt</title>
+<path fill="none" stroke="#000000" d="M271.3,-608.93C266.34,-583 257.65,-537.52 257.65,-537.52 257.65,-537.52 253.36,-515.97 250.14,-499.81"/>
+</g>
+<!-- t_st -->
+<g id="node17" class="node">
+<title>t_st</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="330.65" cy="-481.36" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="330.65" y="-478.51" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Status</text>
+</g>
+<!-- TOURN&#45;&#45;t_st -->
+<g id="edge4" class="edge">
+<title>TOURN--t_st</title>
+<path fill="none" stroke="#000000" d="M281.52,-608.84C292.39,-580.87 313.4,-526.78 324.08,-499.28"/>
+</g>
+<!-- DIV -->
+<g id="node4" class="node">
+<title>DIV</title>
+<polygon fill="#e2e8f0" stroke="#1b365d" stroke-width="1.8" points="189.4,-501.52 77.91,-501.52 77.91,-461.2 189.4,-461.2 189.4,-501.52"/>
+<text xml:space="preserve" text-anchor="middle" x="133.65" y="-484.96" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">TOURNAMENT_</text>
+<text xml:space="preserve" text-anchor="middle" x="133.65" y="-470.56" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">DIVISION</text>
+</g>
+<!-- R_REG -->
+<g id="node10" class="node">
+<title>R_REG</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.4" points="280.65,-414.64 229.55,-396.64 280.65,-378.64 331.76,-396.64 280.65,-414.64"/>
+<text xml:space="preserve" text-anchor="middle" x="280.65" y="-393.79" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">REGISTERS</text>
+</g>
+<!-- DIV&#45;&#45;R_REG -->
+<g id="edge35" class="edge">
+<title>DIV--R_REG</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M184.13,-460.45C199.62,-454.34 212.65,-449.2 212.65,-449.2 212.65,-449.2 244.8,-424.83 264.88,-409.6"/>
+<text xml:space="preserve" text-anchor="middle" x="230.12" y="-440.2" font-family="Helvetica,sans-Serif" font-size="10.00">1</text>
+</g>
+<!-- d_id -->
+<g id="node18" class="node">
+<title>d_id</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="77.65" cy="-396.64" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="start" x="73.69" y="-394.79" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="9.50" fill="#000000">Id</text>
+</g>
+<!-- DIV&#45;&#45;d_id -->
+<g id="edge7" class="edge">
+<title>DIV--d_id</title>
+<path fill="none" stroke="#000000" d="M120.1,-460.33C110.39,-445.99 97.48,-426.93 88.46,-413.6"/>
+</g>
+<!-- d_nm -->
+<g id="node19" class="node">
+<title>d_nm</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="147.65" cy="-396.64" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="147.65" y="-393.79" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Name</text>
+</g>
+<!-- DIV&#45;&#45;d_nm -->
+<g id="edge8" class="edge">
+<title>DIV--d_nm</title>
+<path fill="none" stroke="#000000" d="M137.04,-460.33C139.39,-446.47 142.48,-428.19 144.72,-414.96"/>
+</g>
+<!-- d_tp -->
+<g id="node20" class="node">
+<title>d_tp</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="53.65" cy="-311.92" rx="28.66" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="53.65" y="-309.07" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">EventType</text>
+</g>
+<!-- DIV&#45;&#45;d_tp -->
+<g id="edge9" class="edge">
+<title>DIV--d_tp</title>
+<path fill="none" stroke="#000000" d="M100.8,-460.44C74.74,-444.64 42.65,-425.2 42.65,-425.2 42.65,-425.2 42.65,-368.08 42.65,-368.08 42.65,-368.08 47.01,-346.26 50.23,-330.07"/>
+</g>
+<!-- d_g -->
+<g id="node21" class="node">
+<title>d_g</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="180.65" cy="-311.92" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="180.65" y="-309.07" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Gender</text>
+</g>
+<!-- DIV&#45;&#45;d_g -->
+<g id="edge10" class="edge">
+<title>DIV--d_g</title>
+<path fill="none" stroke="#000000" d="M151.34,-460.44C165.38,-444.64 182.65,-425.2 182.65,-425.2 182.65,-425.2 182.65,-368.08 182.65,-368.08 182.65,-368.08 181.87,-346.53 181.29,-330.37"/>
+</g>
+<!-- ENTRY -->
+<g id="node5" class="node">
+<title>ENTRY</title>
+<polygon fill="#e2e8f0" stroke="#1b365d" stroke-width="1.8" points="363.4,-332.08 251.91,-332.08 251.91,-291.76 363.4,-291.76 363.4,-332.08"/>
+<text xml:space="preserve" text-anchor="middle" x="307.65" y="-315.52" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">TOURNAMENT_</text>
+<text xml:space="preserve" text-anchor="middle" x="307.65" y="-301.12" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">ENTRY</text>
+</g>
+<!-- R_PERF -->
+<g id="node12" class="node">
+<title>R_PERF</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.4" points="63.65,-245.2 13.4,-227.2 63.65,-209.2 113.91,-227.2 63.65,-245.2"/>
+<text xml:space="preserve" text-anchor="middle" x="63.65" y="-224.35" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">PERFORMS</text>
+</g>
+<!-- ENTRY&#45;&#45;R_PERF -->
+<g id="edge39" class="edge">
+<title>ENTRY--R_PERF</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M251.09,-294.14C196.37,-277.91 121.65,-255.76 121.65,-255.76 121.65,-255.76 101.48,-246.17 84.92,-238.3"/>
+<text xml:space="preserve" text-anchor="middle" x="200.78" y="-270.76" font-family="Helvetica,sans-Serif" font-size="10.00">1</text>
+</g>
+<!-- R_COMP -->
+<g id="node13" class="node">
+<title>R_COMP</title>
+<polygon fill="#f1f5f9" stroke="#1b365d" stroke-width="1.4" points="196.65,-255.76 129.42,-227.2 196.65,-198.64 263.89,-227.2 196.65,-255.76"/>
+<text xml:space="preserve" text-anchor="middle" x="196.65" y="-230.05" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">COMPETES_</text>
+<text xml:space="preserve" text-anchor="middle" x="196.65" y="-218.65" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">IN</text>
+</g>
+<!-- ENTRY&#45;&#45;R_COMP -->
+<g id="edge41" class="edge">
+<title>ENTRY--R_COMP</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M280.78,-290.89C262.43,-277.22 238.33,-259.26 220.63,-246.07"/>
+<text xml:space="preserve" text-anchor="middle" x="268.14" y="-270.76" font-family="Helvetica,sans-Serif" font-size="10.00">1</text>
+</g>
+<!-- e_id -->
+<g id="node22" class="node">
+<title>e_id</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="340.65" cy="-227.2" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="start" x="336.69" y="-225.35" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="9.50" fill="#000000">Id</text>
+</g>
+<!-- ENTRY&#45;&#45;e_id -->
+<g id="edge13" class="edge">
+<title>ENTRY--e_id</title>
+<path fill="none" stroke="#000000" d="M315.64,-290.89C321.25,-276.84 328.67,-258.25 333.96,-244.97"/>
+</g>
+<!-- e_nm -->
+<g id="node23" class="node">
+<title>e_nm</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="421.65" cy="-227.2" rx="37.94" ry="18.16"/>
+<text xml:space="preserve" text-anchor="middle" x="421.65" y="-230.05" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Competitor</text>
+<text xml:space="preserve" text-anchor="middle" x="421.65" y="-218.65" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Name</text>
+</g>
+<!-- ENTRY&#45;&#45;e_nm -->
+<g id="edge14" class="edge">
+<title>ENTRY--e_nm</title>
+<path fill="none" stroke="#000000" d="M335.25,-290.89C355.68,-276.07 383.04,-256.21 401.46,-242.85"/>
+</g>
+<!-- e_cl -->
+<g id="node24" class="node">
+<title>e_cl</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="340.65" cy="-142.48" rx="40.18" ry="18.16"/>
+<text xml:space="preserve" text-anchor="middle" x="340.65" y="-145.33" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">ClubOrDojo</text>
+<text xml:space="preserve" text-anchor="middle" x="340.65" y="-133.93" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Name</text>
+</g>
+<!-- ENTRY&#45;&#45;e_cl -->
+<g id="edge15" class="edge">
+<title>ENTRY--e_cl</title>
+<path fill="none" stroke="#000000" d="M306.93,-291C306.36,-275.2 305.65,-255.76 305.65,-255.76 305.65,-255.76 305.65,-198.64 305.65,-198.64 305.65,-198.64 319.67,-176.55 329.96,-160.33"/>
+</g>
+<!-- e_sd -->
+<g id="node25" class="node">
+<title>e_sd</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="445.65" cy="-142.48" rx="34.41" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="445.65" y="-139.63" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">SeedNumber</text>
+</g>
+<!-- ENTRY&#45;&#45;e_sd -->
+<g id="edge16" class="edge">
+<title>ENTRY--e_sd</title>
+<path fill="none" stroke="#000000" d="M364.06,-291.47C410.13,-275.59 467.65,-255.76 467.65,-255.76 467.65,-255.76 467.65,-198.64 467.65,-198.64 467.65,-198.64 458.95,-176.82 452.5,-160.63"/>
+</g>
+<!-- KATA -->
+<g id="node6" class="node">
+<title>KATA</title>
+<polygon fill="#e2e8f0" stroke="#1b365d" stroke-width="1.8" points="120.4,-162.64 6.9,-162.64 6.9,-122.32 120.4,-122.32 120.4,-162.64"/>
+<text xml:space="preserve" text-anchor="middle" x="63.65" y="-146.08" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">KATA_</text>
+<text xml:space="preserve" text-anchor="middle" x="63.65" y="-131.68" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">PERFORMANCE</text>
+</g>
+<!-- k_id -->
+<g id="node26" class="node">
+<title>k_id</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="52.65" cy="-79.16" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="start" x="48.69" y="-77.31" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="9.50" fill="#000000">Id</text>
+</g>
+<!-- KATA&#45;&#45;k_id -->
+<g id="edge19" class="edge">
+<title>KATA--k_id</title>
+<path fill="none" stroke="#000000" d="M60.11,-121.74C58.71,-113.9 57.1,-104.96 55.74,-97.38"/>
+</g>
+<!-- k_nm -->
+<g id="node27" class="node">
+<title>k_nm</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="123.65" cy="-79.16" rx="28.37" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="123.65" y="-76.31" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">KataName</text>
+</g>
+<!-- KATA&#45;&#45;k_nm -->
+<g id="edge20" class="edge">
+<title>KATA--k_nm</title>
+<path fill="none" stroke="#000000" d="M82.97,-121.74C91.47,-113.06 101.28,-103.03 109.14,-95"/>
+</g>
+<!-- k_fn -->
+<g id="node28" class="node">
+<title>k_fn</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="28.65" cy="-18" rx="28.65" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="28.65" y="-15.15" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">FinalScore</text>
+</g>
+<!-- KATA&#45;&#45;k_fn -->
+<g id="edge21" class="edge">
+<title>KATA--k_fn</title>
+<path fill="none" stroke="#000000" d="M42.81,-121.46C30.64,-109.78 17.65,-97.32 17.65,-97.32 17.65,-97.32 17.65,-61 17.65,-61 17.65,-61 21.14,-47.71 24.18,-36.08"/>
+</g>
+<!-- k_rk -->
+<g id="node29" class="node">
+<title>k_rk</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="151.65" cy="-18" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="151.65" y="-15.15" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Rank</text>
+</g>
+<!-- KATA&#45;&#45;k_rk -->
+<g id="edge22" class="edge">
+<title>KATA--k_rk</title>
+<path fill="none" stroke="#000000" d="M107.16,-121.46C132.56,-109.78 159.65,-97.32 159.65,-97.32 159.65,-97.32 159.65,-61 159.65,-61 159.65,-61 157.12,-47.71 154.91,-36.08"/>
+</g>
+<!-- KUMITE -->
+<g id="node7" class="node">
+<title>KUMITE</title>
+<polygon fill="#e2e8f0" stroke="#1b365d" stroke-width="1.8" points="284.07,-160.48 169.24,-160.48 169.24,-124.48 284.07,-124.48 284.07,-160.48"/>
+<text xml:space="preserve" text-anchor="middle" x="226.65" y="-138.88" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#000000">KUMITE_MATCH</text>
+</g>
+<!-- km_id -->
+<g id="node30" class="node">
+<title>km_id</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="262.65" cy="-79.16" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="start" x="258.69" y="-77.31" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="9.50" fill="#000000">Id</text>
+</g>
+<!-- KUMITE&#45;&#45;km_id -->
+<g id="edge25" class="edge">
+<title>KUMITE--km_id</title>
+<path fill="none" stroke="#000000" d="M237.07,-123.74C242.13,-115.11 248.18,-104.81 253.13,-96.39"/>
+</g>
+<!-- km_sc -->
+<g id="node31" class="node">
+<title>km_sc</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="343.65" cy="-79.16" rx="37.95" ry="18.16"/>
+<text xml:space="preserve" text-anchor="middle" x="343.65" y="-82.01" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">AkaScore /</text>
+<text xml:space="preserve" text-anchor="middle" x="343.65" y="-70.61" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">AoScore</text>
+</g>
+<!-- KUMITE&#45;&#45;km_sc -->
+<g id="edge26" class="edge">
+<title>KUMITE--km_sc</title>
+<path fill="none" stroke="#000000" d="M260.5,-123.74C279.12,-113.98 301.83,-102.08 318.81,-93.18"/>
+</g>
+<!-- km_pn -->
+<g id="node32" class="node">
+<title>km_pn</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="229.65" cy="-18" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="229.65" y="-15.15" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">Penalties</text>
+</g>
+<!-- KUMITE&#45;&#45;km_pn -->
+<g id="edge27" class="edge">
+<title>KUMITE--km_pn</title>
+<path fill="none" stroke="#000000" d="M226.88,-123.62C227.17,-99.91 227.65,-61 227.65,-61 227.65,-61 228.29,-47.71 228.84,-36.08"/>
+</g>
+<!-- km_wn -->
+<g id="node33" class="node">
+<title>km_wn</title>
+<ellipse fill="#ffffff" stroke="#1b365d" stroke-width="1.1" cx="384.65" cy="-18" rx="30.67" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="384.65" y="-15.15" font-family="Helvetica,sans-Serif" font-size="9.50" fill="#000000">WinnerSide</text>
+</g>
+<!-- KUMITE&#45;&#45;km_wn -->
+<g id="edge28" class="edge">
+<title>KUMITE--km_wn</title>
+<path fill="none" stroke="#000000" d="M284.82,-124.59C289.61,-123.2 292.65,-122.32 292.65,-122.32 292.65,-122.32 389.65,-97.32 389.65,-97.32 389.65,-97.32 389.65,-61 389.65,-61 389.65,-61 388.07,-47.71 386.69,-36.08"/>
+</g>
+<!-- R_CREATES&#45;&#45;TOURN -->
+<g id="edge32" class="edge">
+<title>R_CREATES--TOURN</title>
+<path fill="none" stroke="black" stroke-width="1.2" d="M272.65,-680.85C272.65,-670.16 272.65,-656.58 272.65,-645.93"/>
+<path fill="none" stroke="none" stroke-width="1.2" d="M274.65,-680.85C274.65,-670.16 274.65,-656.58 274.65,-645.93"/>
+<path fill="none" stroke="black" stroke-width="1.2" d="M276.65,-680.85C276.65,-670.16 276.65,-656.58 276.65,-645.93"/>
+<text xml:space="preserve" text-anchor="middle" x="278.27" y="-660.52" font-family="Helvetica,sans-Serif" font-size="10.00">N</text>
+</g>
+<!-- R_CONTAINS&#45;&#45;DIV -->
+<g id="edge34" class="edge">
+<title>R_CONTAINS--DIV</title>
+<path fill="none" stroke="black" stroke-width="1.2" d="M131.65,-537.05C131.65,-526.54 131.65,-513.12 131.65,-502.21"/>
+<path fill="none" stroke="none" stroke-width="1.2" d="M133.65,-537.05C133.65,-526.54 133.65,-513.12 133.65,-502.21"/>
+<path fill="none" stroke="black" stroke-width="1.2" d="M135.65,-537.05C135.65,-526.54 135.65,-513.12 135.65,-502.21"/>
+<text xml:space="preserve" text-anchor="middle" x="137.27" y="-516.52" font-family="Helvetica,sans-Serif" font-size="10.00">N</text>
+</g>
+<!-- R_REG&#45;&#45;ENTRY -->
+<g id="edge36" class="edge">
+<title>R_REG--ENTRY</title>
+<path fill="none" stroke="black" stroke-width="1.2" d="M283.83,-379.46C288.2,-366.07 294.53,-346.68 299.26,-332.18"/>
+<path fill="none" stroke="none" stroke-width="1.2" d="M285.73,-380.08C290.1,-366.69 296.43,-347.31 301.17,-332.8"/>
+<path fill="none" stroke="black" stroke-width="1.2" d="M287.63,-380.7C292,-367.31 298.33,-347.93 303.07,-333.42"/>
+<text xml:space="preserve" text-anchor="middle" x="300.98" y="-347.08" font-family="Helvetica,sans-Serif" font-size="10.00">N</text>
+</g>
+<!-- R_ENTERS&#45;&#45;ENTRY -->
+<g id="edge38" class="edge">
+<title>R_ENTERS--ENTRY</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M383.76,-378.5C368.39,-365.25 347.07,-346.88 330.9,-332.95"/>
+<text xml:space="preserve" text-anchor="middle" x="359.27" y="-347.08" font-family="Helvetica,sans-Serif" font-size="10.00">N</text>
+</g>
+<!-- R_PERF&#45;&#45;KATA -->
+<g id="edge40" class="edge">
+<title>R_PERF--KATA</title>
+<path fill="none" stroke="black" stroke-width="1.2" d="M61.65,-208.65C61.65,-195.38 61.65,-177.13 61.65,-163.32"/>
+<path fill="none" stroke="none" stroke-width="1.2" d="M63.65,-208.65C63.65,-195.38 63.65,-177.13 63.65,-163.32"/>
+<path fill="none" stroke="black" stroke-width="1.2" d="M65.65,-208.65C65.65,-195.38 65.65,-177.13 65.65,-163.32"/>
+<text xml:space="preserve" text-anchor="middle" x="67.27" y="-177.64" font-family="Helvetica,sans-Serif" font-size="10.00">N</text>
+</g>
+<!-- R_COMP&#45;&#45;KUMITE -->
+<g id="edge42" class="edge">
+<title>R_COMP--KUMITE</title>
+<path fill="none" stroke="#000000" stroke-width="1.2" d="M205.49,-201.83C210.19,-188.86 215.87,-173.21 220.16,-161.38"/>
+<text xml:space="preserve" text-anchor="middle" x="218.83" y="-177.64" font-family="Helvetica,sans-Serif" font-size="10.00">N</text>
+</g>
+<!-- t_id&#45;&#45;t_dt -->
+<!-- t_nm&#45;&#45;t_st -->
+<!-- d_id&#45;&#45;d_tp -->
+<!-- d_nm&#45;&#45;d_g -->
+<!-- e_id&#45;&#45;e_cl -->
+<!-- e_nm&#45;&#45;e_sd -->
+<!-- k_id&#45;&#45;k_fn -->
+<!-- k_nm&#45;&#45;k_rk -->
+<!-- km_id&#45;&#45;km_pn -->
+<!-- km_sc&#45;&#45;km_wn -->
+</g>
+</svg>
