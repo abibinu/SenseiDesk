@@ -37,15 +37,8 @@ public static class DbSeeder
         var configuredAdminPassword = configuration["Seed:AdminPassword"];
         var includeSecondaryAdmin = isDevelopment || configuration.GetValue<bool>("Seed:IncludeSecondaryAdmin");
 
-        string? ResolveAdminPassword()
-        {
-            if (!string.IsNullOrWhiteSpace(configuredAdminPassword))
-            {
-                return configuredAdminPassword;
-            }
-
-            return isDevelopment ? "SenseiDesk@2026!" : null;
-        }
+        string? ResolveAdminPassword() =>
+            string.IsNullOrWhiteSpace(configuredAdminPassword) ? null : configuredAdminPassword;
 
         try
         {
@@ -71,63 +64,68 @@ public static class DbSeeder
                 var adminPassword = ResolveAdminPassword();
                 if (string.IsNullOrWhiteSpace(adminPassword))
                 {
-                    throw new InvalidOperationException(
-                        "Configuration value 'Seed:AdminPassword' is required in non-Development environments to seed the initial Chief Instructor account.");
-                }
-
-                var adminEmail = configuration["Seed:AdminEmail"] ?? "admin@senseidesk.local";
-
-                var chiefInstructor = new User
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "Chief Instructor",
-                    Email = adminEmail.Trim().ToLowerInvariant(),
-                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword),
-                    Role = UserRoles.ChiefInstructor,
-                    IsActive = true,
-                    TokenVersion = 1,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                dbContext.Users.Add(chiefInstructor);
-                await dbContext.SaveChangesAsync();
-                logger.LogInformation("Seeded default Chief Instructor account ({Email}).", chiefInstructor.Email);
-            }
-
-            if (includeSecondaryAdmin)
-            {
-                const string hanshiEmail = "hanshi.shaju@senseidesk.local";
-                if (!await dbContext.Users.AnyAsync(u => u.Email.ToLower() == hanshiEmail))
-                {
-                    var defaultPassword = ResolveAdminPassword();
-                    if (string.IsNullOrWhiteSpace(defaultPassword))
+                    if (!isDevelopment)
                     {
                         throw new InvalidOperationException(
-                            "Configuration value 'Seed:AdminPassword' is required when 'Seed:IncludeSecondaryAdmin' is enabled in non-Development environments.");
+                            "Configuration value 'Seed:AdminPassword' is required in non-Development environments to seed the initial Chief Instructor account(s).");
                     }
 
-                    var hanshi = new User
+                    logger.LogWarning(
+                        "Skipping initial Chief Instructor seeding because 'Seed:AdminPassword' is not configured.");
+                }
+                else
+                {
+                    var adminEmail = (configuration["Seed:AdminEmail"] ?? "admin@senseidesk.local")
+                        .Trim()
+                        .ToLowerInvariant();
+
+                    var chiefInstructor = new User
                     {
                         Id = Guid.NewGuid(),
-                        FullName = "Hanshi Shaju Paul",
-                        Email = hanshiEmail,
-                        PasswordHash = BCrypt.Net.BCrypt.HashPassword(defaultPassword),
+                        FullName = "Chief Instructor",
+                        Email = adminEmail,
+                        PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword),
                         Role = UserRoles.ChiefInstructor,
                         IsActive = true,
                         TokenVersion = 1,
                         CreatedAt = DateTime.UtcNow
                     };
 
-                    dbContext.Users.Add(hanshi);
+                    dbContext.Users.Add(chiefInstructor);
                     await dbContext.SaveChangesAsync();
-                    logger.LogInformation("Seeded Chief Instructor account for Hanshi Shaju Paul ({Email}).", hanshi.Email);
+                    logger.LogInformation("Seeded default Chief Instructor account ({Email}).", chiefInstructor.Email);
+
+                    // Secondary admin is only seeded during initial bootstrap so renamed/deleted admins are never recreated.
+                    const string hanshiEmail = "hanshi.shaju@senseidesk.local";
+                    if (includeSecondaryAdmin && adminEmail != hanshiEmail)
+                    {
+                        var hanshi = new User
+                        {
+                            Id = Guid.NewGuid(),
+                            FullName = "Hanshi Shaju Paul",
+                            Email = hanshiEmail,
+                            PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword),
+                            Role = UserRoles.ChiefInstructor,
+                            IsActive = true,
+                            TokenVersion = 1,
+                            CreatedAt = DateTime.UtcNow
+                        };
+
+                        dbContext.Users.Add(hanshi);
+                        await dbContext.SaveChangesAsync();
+                        logger.LogInformation("Seeded Chief Instructor account for Hanshi Shaju Paul ({Email}).", hanshi.Email);
+                    }
                 }
             }
 
-            // Backfill InstructorAssignments for any BranchInstructor that only has legacy User.BranchId set.
+            // Backfill InstructorAssignments strictly for BranchInstructor accounts with only legacy User.BranchId set.
             var legacyInstructors = await dbContext.Users
                 .Include(u => u.InstructorAssignments)
-                .Where(u => u.BranchId != null && !u.InstructorAssignments.Any())
+                .Where(u =>
+                    u.Role == UserRoles.BranchInstructor &&
+                    u.StudentId == null &&
+                    u.BranchId != null &&
+                    !u.InstructorAssignments.Any())
                 .ToListAsync();
 
             if (legacyInstructors.Count > 0)

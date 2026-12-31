@@ -30,7 +30,7 @@ public class CreatePortalAccountDto
     [Required, EmailAddress, MaxLength(150)]
     public string Email { get; set; } = string.Empty;
 
-    [Required, MinLength(6), MaxLength(100)]
+    [Required, MinLength(8), MaxLength(100)]
     public string Password { get; set; } = string.Empty;
 }
 
@@ -39,7 +39,7 @@ public class UpdatePortalAccountDto
     [Required, EmailAddress, MaxLength(150)]
     public string Email { get; set; } = string.Empty;
 
-    [MinLength(6), MaxLength(100)]
+    [MinLength(8), MaxLength(100)]
     public string? Password { get; set; }
 }
 
@@ -78,7 +78,11 @@ public class CreateStudentDto
     [RegularExpression(@"^\+?(?:[0-9][\s-]*){10,15}$", ErrorMessage = "Emergency contact must contain 10 to 15 digits (optional + prefix, spaces, or hyphens).")]
     public string EmergencyContact { get; set; } = string.Empty;
 
+    [MaxLength(1000)]
     public string? MedicalNotes { get; set; }
+
+    [MaxLength(500)]
+    [RegularExpression(@"^https?://\S+$", ErrorMessage = "Photo URL must start with http:// or https://.")]
     public string? PhotoUrl { get; set; }
 
     public DateOnly? JoinedDate { get; set; }
@@ -117,9 +121,14 @@ public class UpdateStudentDto
     [RegularExpression(@"^\+?(?:[0-9][\s-]*){10,15}$", ErrorMessage = "Emergency contact must contain 10 to 15 digits (optional + prefix, spaces, or hyphens).")]
     public string EmergencyContact { get; set; } = string.Empty;
 
+    [MaxLength(1000)]
     public string? MedicalNotes { get; set; }
+
+    [MaxLength(500)]
+    [RegularExpression(@"^https?://\S+$", ErrorMessage = "Photo URL must start with http:// or https://.")]
     public string? PhotoUrl { get; set; }
-    public DateOnly JoinedDate { get; set; }
+
+    public DateOnly? JoinedDate { get; set; }
 }
 
 public class UpdateStudentStatusDto

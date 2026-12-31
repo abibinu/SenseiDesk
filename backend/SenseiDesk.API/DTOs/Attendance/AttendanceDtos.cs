@@ -32,6 +32,7 @@ public class BulkAttendanceRequestDto
 
     [Required]
     [MinLength(1)]
+    [MaxLength(500)]
     public List<BulkAttendanceEntryDto> Entries { get; set; } = [];
 }
 

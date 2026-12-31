@@ -253,13 +253,21 @@ public class StudentService(AppDbContext dbContext) : IStudentService
         student.EmergencyContact = dto.EmergencyContact.Trim();
         student.MedicalNotes = string.IsNullOrWhiteSpace(dto.MedicalNotes) ? null : dto.MedicalNotes.Trim();
         student.PhotoUrl = string.IsNullOrWhiteSpace(dto.PhotoUrl) ? null : dto.PhotoUrl.Trim();
-        student.JoinedDate = dto.JoinedDate;
+        if (dto.JoinedDate.HasValue && dto.JoinedDate.Value != default)
+        {
+            student.JoinedDate = dto.JoinedDate.Value;
+        }
 
         var portalUser = await dbContext.Users
             .FirstOrDefaultAsync(u => u.StudentId == id, cancellationToken);
-        if (portalUser is not null && branchChanged)
+        if (portalUser is not null)
         {
-            portalUser.BranchId = dto.BranchId;
+            portalUser.FullName = student.FullName;
+            portalUser.PhoneNumber = student.ParentPhone;
+            if (branchChanged)
+            {
+                portalUser.BranchId = dto.BranchId;
+            }
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -299,6 +307,11 @@ public class StudentService(AppDbContext dbContext) : IStudentService
         if (portalUser is not null)
         {
             portalUser.IsActive = isActive;
+            if (!isActive)
+            {
+                // Bump TokenVersion so unexpired JWTs remain invalid if the student is reactivated later.
+                portalUser.TokenVersion++;
+            }
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

@@ -18,7 +18,7 @@ public class UserService(AppDbContext dbContext) : IUserService
     {
         var query = dbContext.Users
             .AsNoTracking()
-            .Where(u => u.StudentId == null)
+            .Where(u => u.StudentId == null && u.Role != UserRoles.Student)
             .Include(u => u.Branch)
             .Include(u => u.InstructorAssignments)
                 .ThenInclude(a => a.Branch)
@@ -134,6 +134,21 @@ public class UserService(AppDbContext dbContext) : IUserService
             return (null, false, false, "Role must be ChiefInstructor, BranchInstructor, or Judge.");
         }
 
+        if (user.Role == UserRoles.ChiefInstructor &&
+            !string.Equals(role, UserRoles.ChiefInstructor, StringComparison.Ordinal))
+        {
+            var hasOtherActiveAdmin = await dbContext.Users
+                .AsNoTracking()
+                .AnyAsync(
+                    u => u.Id != user.Id && u.IsActive && u.Role == UserRoles.ChiefInstructor,
+                    cancellationToken);
+
+            if (!hasOtherActiveAdmin)
+            {
+                return (null, false, false, "Cannot demote the last active Chief Instructor.");
+            }
+        }
+
         var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
         var duplicateEmail = await dbContext.Users
             .AnyAsync(u => u.Id != id && u.Email.ToLower() == normalizedEmail, cancellationToken);
@@ -206,7 +221,9 @@ public class UserService(AppDbContext dbContext) : IUserService
             .Include(u => u.Branch)
             .Include(u => u.InstructorAssignments)
                 .ThenInclude(a => a.Branch)
-            .FirstOrDefaultAsync(u => u.Id == targetUserId, cancellationToken);
+            .FirstOrDefaultAsync(
+                u => u.Id == targetUserId && u.StudentId == null && u.Role != UserRoles.Student,
+                cancellationToken);
 
         if (user is null)
         {
@@ -214,6 +231,11 @@ public class UserService(AppDbContext dbContext) : IUserService
         }
 
         user.IsActive = isActive;
+        if (!isActive)
+        {
+            // Bump TokenVersion so unexpired JWTs remain invalid if the account is reactivated later.
+            user.TokenVersion++;
+        }
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return (MapToDto(user), false, null);
@@ -225,7 +247,9 @@ public class UserService(AppDbContext dbContext) : IUserService
         CancellationToken cancellationToken = default)
     {
         var user = await dbContext.Users
-            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(
+                u => u.Id == id && u.StudentId == null && u.Role != UserRoles.Student,
+                cancellationToken);
 
         if (user is null)
         {

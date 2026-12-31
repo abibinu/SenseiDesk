@@ -58,6 +58,21 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
             return (null, forbidden, error);
         }
 
+        if (dto.AttendanceDate == default || dto.AttendanceDate > TodayIst())
+        {
+            return (null, false, "AttendanceDate must be a valid date on or before today (IST).");
+        }
+
+        if (dto.Entries is null || dto.Entries.Count == 0 || dto.Entries.Count > 500)
+        {
+            return (null, false, "Entries must contain between 1 and 500 items.");
+        }
+
+        if (dto.Entries.Any(e => e is null))
+        {
+            return (null, false, "Entries cannot contain null items.");
+        }
+
         foreach (var entry in dto.Entries)
         {
             if (!AttendanceStatuses.IsValid(entry.Status))
@@ -101,14 +116,22 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
             .ToDictionaryAsync(a => a.StudentId, cancellationToken);
 
         var now = DateTime.UtcNow;
+        var savedCount = 0;
         foreach (var entry in dto.Entries)
         {
             if (existingRecords.TryGetValue(entry.StudentId, out var existing))
             {
+                // Preserve historical attendance recorded at another branch prior to a student transfer.
+                if (!caller.IsAdmin && existing.BranchId != targetBranchId)
+                {
+                    continue;
+                }
+
                 existing.Status = entry.Status;
                 existing.BranchId = targetBranchId;
                 existing.MarkedByUserId = caller.UserId;
                 existing.MarkedAt = now;
+                savedCount++;
             }
             else
             {
@@ -122,6 +145,7 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
                     MarkedByUserId = caller.UserId,
                     MarkedAt = now
                 });
+                savedCount++;
             }
         }
 
@@ -132,7 +156,7 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
         {
             BranchId = targetBranchId,
             AttendanceDate = dto.AttendanceDate,
-            RecordsSaved = dto.Entries.Count
+            RecordsSaved = savedCount
         }, false, null);
     }
 
@@ -191,9 +215,10 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
         }
 
         var studentIds = students.Select(s => s.Id).ToList();
+        var cutoffDate = TodayIst().AddDays(-180);
         var rawRecords = await dbContext.AttendanceRecords
             .AsNoTracking()
-            .Where(a => studentIds.Contains(a.StudentId))
+            .Where(a => studentIds.Contains(a.StudentId) && a.AttendanceDate >= cutoffDate)
             .OrderByDescending(a => a.AttendanceDate)
             .ThenByDescending(a => a.MarkedAt)
             .ToListAsync(cancellationToken);
@@ -274,6 +299,8 @@ public class AttendanceService(AppDbContext dbContext) : IAttendanceService
 
         return (records.Count, false, null);
     }
+
+    private static DateOnly TodayIst() => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5));
 
     private static bool TryResolveRequiredBranch(
         CallerScope caller,

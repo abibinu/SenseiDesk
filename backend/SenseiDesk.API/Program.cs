@@ -35,6 +35,7 @@ builder.Services.AddScoped<IBeltRankService, BeltRankService>();
 builder.Services.AddScoped<IBeltGradingService, BeltGradingService>();
 builder.Services.AddScoped<IFeeService, FeeService>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ICallerScopeService, CallerScopeService>();
 builder.Services.AddScoped<IWkfScoringService, WkfScoringService>();
 builder.Services.AddScoped<ITournamentService, TournamentService>();
@@ -52,6 +53,20 @@ builder.Services.AddSignalR();
 // JWT Bearer Authentication
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Configuration value 'Jwt:Key' is not configured.");
+if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException("Configuration value 'Jwt:Key' must be at least 32 bytes (256 bits).");
+}
+
+if (!builder.Environment.IsDevelopment() &&
+    (jwtKey.Contains("ChangeInProd", StringComparison.OrdinalIgnoreCase) ||
+     jwtKey.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase) ||
+     jwtKey.Contains("PLACEHOLDER", StringComparison.OrdinalIgnoreCase)))
+{
+    throw new InvalidOperationException(
+        "Configuration value 'Jwt:Key' cannot use a development or placeholder value outside Development.");
+}
+
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "SenseiDesk.API";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "SenseiDesk.Client";
 

@@ -296,13 +296,13 @@ export default function StudentsPage() {
       return;
     }
 
-    if (!isEditing && portalForm.password.length < 6) {
-      setPortalError('Please enter a temporary password (min 6 characters).');
+    if (!isEditing && portalForm.password.length < 8) {
+      setPortalError('Please enter a temporary password (min 8 characters).');
       return;
     }
 
-    if (isEditing && portalForm.password && portalForm.password.length < 6) {
-      setPortalError('New password must be at least 6 characters.');
+    if (isEditing && portalForm.password && portalForm.password.length < 8) {
+      setPortalError('New password must be at least 8 characters.');
       return;
     }
 
@@ -1021,7 +1021,7 @@ export default function StudentsPage() {
                   placeholder={
                     portalStudent.hasPortalAccount
                       ? 'Leave blank to keep current password'
-                      : 'Minimum 6 characters'
+                      : 'Minimum 8 characters'
                   }
                   className="w-full min-h-11 px-3 rounded-md bg-dojo-elevated border border-dojo-border text-sm text-dojo-text focus:outline-none focus:border-dojo-brass"
                   required={!portalStudent.hasPortalAccount}

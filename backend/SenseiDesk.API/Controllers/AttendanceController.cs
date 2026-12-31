@@ -20,7 +20,7 @@ public class AttendanceController(IAttendanceService attendanceService, ICallerS
         [FromQuery] DateOnly? date,
         CancellationToken cancellationToken)
     {
-        var targetDate = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var targetDate = date ?? TodayIst();
         var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (items, forbidden, error) = await attendanceService.GetDailySheetAsync(
             caller,
@@ -115,7 +115,15 @@ public class AttendanceController(IAttendanceService attendanceService, ICallerS
         [FromQuery] DateOnly? date,
         CancellationToken cancellationToken = default)
     {
-        var targetDate = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        if (!date.HasValue || date.Value == default)
+        {
+            return Problem(
+                title: "Invalid attendance reset query",
+                detail: "Query parameter 'date' is required.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var targetDate = date.Value;
         var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
         var (deletedCount, forbidden, error) = await attendanceService.DeleteByBranchAndDateAsync(
             caller,
@@ -138,6 +146,8 @@ public class AttendanceController(IAttendanceService attendanceService, ICallerS
 
         return Ok(new { deletedCount, date = targetDate });
     }
+
+    private static DateOnly TodayIst() => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5));
 
     private ObjectResult ForbiddenBranchProblem() => Problem(
         title: "Forbidden",

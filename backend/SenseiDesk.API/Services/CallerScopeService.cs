@@ -72,9 +72,12 @@ public class CallerScopeService(
         var isAdmin = role is UserRoles.ChiefInstructor;
 
         // Students derive branch scope solely from their live Student.BranchId.
-        if (studentId.HasValue)
+        // Orphaned Student accounts (StudentId == null) get no branch, admin, or staff scope.
+        if (studentId.HasValue || string.Equals(role, UserRoles.Student, StringComparison.Ordinal))
         {
-            var studentBranches = studentBranchId.HasValue ? new[] { studentBranchId.Value } : [];
+            var studentBranches = studentId.HasValue && studentBranchId.HasValue
+                ? new[] { studentBranchId.Value }
+                : [];
             return new CallerScope(userId, false, studentBranches, studentId);
         }
 

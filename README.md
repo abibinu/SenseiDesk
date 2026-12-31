@@ -224,6 +224,12 @@ SenseiDesk/
   * Synced soft-deleted student status (`IsActive`) to linked portal `User` logins and enforced immediate JWT revocation (`JwtBearerEvents.OnTokenValidated`) plus notice push filtering.
   * Standardized `axios.js` / `.env.example` on `/api`, skipped `401` redirects on public scoreboard/projector routes, locked `/tournaments/live/:matchId` read-only even when logged in, added `AdjustSeconds` for live Kumite `-1/+1` timer tweaks, added SignalR reconnect handlers + auto-submit timer cleanup on `KataScoreboardPage`, added `extractApiError` for `Blob` downloads, hardened `sw.js`, and guarded `tel:` links.
   * Filtered `ReminderDispatcher` cooldowns by `Status == Sent` per `(StudentId, Channel)` with per-student saves, rejected duplicate `StudentId`s in bulk attendance, protected `Live`/`Completed` tournament brackets from regeneration (`409 Conflict`), preserved custom 12-step belt thresholds on restart, enforced explicit `StartTls` warnings on port 587, broadened `.gitignore` to `**/appsettings.*.json`, and switched receipt/certificate assets to lightweight `.jpg` files.
+* **Slice 6.7: Student-to-Instructor Suggestions & Feedback Box — Completed:**
+  * Added `StudentSuggestion` entity & migration (`20261228021723_AddStudentSuggestions`) and `SuggestionsController` (`POST /api/suggestions`, `GET /api/suggestions/mine`, `GET /api/suggestions`, `PATCH /api/suggestions/{id}/respond`) with strict branch isolation and best-effort Web Push reply notifications.
+  * Added **Suggestions** tabs in `StudentPortalPage` and `NoticesPage` (with Open count pill, status/category/branch filters, and inline reply panel).
+* **Post-Demo Security & Audit Hardening (Pass A/B + Slice 1 & 2) — Completed:**
+  * Added `User.TokenVersion` (`20261228022613_AddUserTokenVersion`), live JWT role/version revocation in `OnTokenValidated`, `CallerScopeService` caching & orphaned `Student` guard, `Seed:AdminPassword` requirement (removed hardcoded literal fallback; secondary admin seeded only on initial bootstrap; `UserSecretsId` configured), startup `Jwt:Key` validation, IP rate limiting (`10/min`) + per-email login throttling (`10` failures / `15m`), advisory-locked sequential IDs, `23505` → `409 Conflict` mapping, SMTP timeout/prod safety, Web Push SSRF/hijack guards, and removed hardcoded `"Admin"` role strings.
+  * Slice 2 audit: IST (`UTC+05:30`) date handling & required `date` on `DELETE /api/attendance`, future/default date & `Entries` cap (`500`) checks, preserved transferred students' historical attendance records, 180-day absentee alert bound, nullable `UpdateStudentDto.JoinedDate`, synced student `FullName`/`ParentPhone`/`BranchId` to portal `User`, bumped `TokenVersion` on deactivation, raised portal password min length to `8` (API + UI), validated `MedicalNotes`/`PhotoUrl`, protected student portal accounts from `/api/users`, and prevented demoting the last active `ChiefInstructor`.
 * **Pending in Slice 6:** xUnit tests for `PortalService` and `NoticeService`.
 
 ---
@@ -321,7 +327,7 @@ SenseiDesk/
    ```powershell
    dotnet run --project backend/SenseiDesk.API/SenseiDesk.API.csproj
    ```
-4. On first startup against an empty database, `DbSeeder` creates the 12 default belt ranks and the default Chief Instructor account (`admin@senseidesk.local` / `SenseiDesk@2026!`, configurable via `Seed:AdminEmail` and `Seed:AdminPassword`).
+4. On first startup against an empty database, `DbSeeder` creates the 12 default belt ranks and the initial Chief Instructor account using `Seed:AdminEmail` (default `admin@senseidesk.local`) and `Seed:AdminPassword` from User Secrets / environment variables (required in non-Development environments; no hardcoded password fallback).
 
 ### Frontend
 ```powershell

@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using SenseiDesk.API.Data;
 using SenseiDesk.API.Data.Entities;
@@ -9,11 +10,26 @@ using SenseiDesk.API.DTOs.Auth;
 
 namespace SenseiDesk.API.Services;
 
-public class AuthService(AppDbContext dbContext, IConfiguration configuration) : IAuthService
+public class AuthService(
+    AppDbContext dbContext,
+    IConfiguration configuration,
+    IMemoryCache memoryCache) : IAuthService
 {
+    private const int MaxFailedLoginAttempts = 10;
+    private static readonly TimeSpan FailedLoginWindow = TimeSpan.FromMinutes(15);
+    private static readonly object FailedAttemptLock = new();
+
+    private sealed record FailedLoginState(int Count, DateTimeOffset ExpiresAtUtc);
+
     public async Task<LoginResponseDto?> LoginAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var cacheKey = $"login_fail:{normalizedEmail}";
+
+        if (IsAccountThrottled(cacheKey))
+        {
+            return null;
+        }
 
         var user = await dbContext.Users
             .AsNoTracking()
@@ -28,8 +44,11 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
 
         if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
         {
+            RecordFailedAttempt(cacheKey);
             return null;
         }
+
+        memoryCache.Remove(cacheKey);
 
         var assignedBranches = ResolveAssignedBranches(user);
         var (token, expiresAt) = GenerateJwtToken(user, assignedBranches);
@@ -40,6 +59,29 @@ public class AuthService(AppDbContext dbContext, IConfiguration configuration) :
             ExpiresAt = expiresAt,
             User = MapToProfile(user, assignedBranches)
         };
+    }
+
+    private bool IsAccountThrottled(string cacheKey)
+    {
+        return memoryCache.TryGetValue<FailedLoginState>(cacheKey, out var state) &&
+            state is not null &&
+            state.Count >= MaxFailedLoginAttempts &&
+            state.ExpiresAtUtc > DateTimeOffset.UtcNow;
+    }
+
+    private void RecordFailedAttempt(string cacheKey)
+    {
+        lock (FailedAttemptLock)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var state = memoryCache.TryGetValue<FailedLoginState>(cacheKey, out var existing) &&
+                existing is not null &&
+                existing.ExpiresAtUtc > now
+                ? new FailedLoginState(existing.Count + 1, existing.ExpiresAtUtc)
+                : new FailedLoginState(1, now.Add(FailedLoginWindow));
+
+            memoryCache.Set(cacheKey, state, state.ExpiresAtUtc);
+        }
     }
 
     public async Task<UserProfileDto?> GetCurrentUserAsync(Guid userId, CancellationToken cancellationToken = default)
