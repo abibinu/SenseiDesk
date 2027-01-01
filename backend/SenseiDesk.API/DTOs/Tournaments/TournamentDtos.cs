@@ -91,9 +91,16 @@ public class CreateDivisionDto
     [MaxLength(20)]
     public string Gender { get; set; } = "Mixed";
 
+    [Range(4, 100)]
     public int? MinAge { get; set; }
+
+    [Range(4, 100)]
     public int? MaxAge { get; set; }
+
+    [Range(5, 300)]
     public decimal? MinWeightKg { get; set; }
+
+    [Range(5, 300)]
     public decimal? MaxWeightKg { get; set; }
 
     [MaxLength(60)]
@@ -126,7 +133,10 @@ public class CreateEntryDto
     [MaxLength(120)]
     public string? ClubOrDojoName { get; set; }
 
+    [Range(4, 100)]
     public int? Age { get; set; }
+
+    [Range(5, 300)]
     public decimal? WeightKg { get; set; }
 
     [MaxLength(20)]
@@ -135,6 +145,7 @@ public class CreateEntryDto
     [MaxLength(60)]
     public string? BeltName { get; set; }
 
+    [Range(1, 1024)]
     public int? SeedNumber { get; set; }
 }
 
@@ -146,7 +157,10 @@ public class UpdateEntryDto
     [Required, MaxLength(120)]
     public string ClubOrDojoName { get; set; } = string.Empty;
 
+    [Range(4, 100)]
     public int? Age { get; set; }
+
+    [Range(5, 300)]
     public decimal? WeightKg { get; set; }
 
     [MaxLength(20)]
@@ -155,6 +169,7 @@ public class UpdateEntryDto
     [MaxLength(60)]
     public string? BeltName { get; set; }
 
+    [Range(1, 1024)]
     public int? SeedNumber { get; set; }
 }
 

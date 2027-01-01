@@ -9,7 +9,9 @@ namespace SenseiDesk.API.Controllers;
 [ApiController]
 [Route("api")]
 [Authorize]
-public class TournamentsController(ITournamentService tournamentService) : ControllerBase
+public class TournamentsController(
+    ITournamentService tournamentService,
+    ICallerScopeService callerScopeService) : ControllerBase
 {
     [HttpGet("tournaments")]
     [ProducesResponseType(typeof(IReadOnlyList<TournamentDto>), StatusCodes.Status200OK)]
@@ -38,11 +40,21 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetDivisionById(int divisionId, CancellationToken cancellationToken)
     {
-        var includePii = User.IsInRole(UserRoles.ChiefInstructor)
-            || User.IsInRole(UserRoles.Judge)
-            || User.IsInRole(UserRoles.BranchInstructor);
+        var includeAllPii = User.IsInRole(UserRoles.ChiefInstructor) || User.IsInRole(UserRoles.Judge);
+        IReadOnlyCollection<Guid>? allowedBranchIds = null;
 
-        var division = await tournamentService.GetDivisionByIdAsync(divisionId, includePii, cancellationToken);
+        if (!includeAllPii && User.IsInRole(UserRoles.BranchInstructor))
+        {
+            var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
+            allowedBranchIds = caller.AssignedBranchIds;
+        }
+
+        var division = await tournamentService.GetDivisionByIdAsync(
+            divisionId,
+            includeAllPii,
+            allowedBranchIds,
+            cancellationToken);
+
         if (division is null)
         {
             return NotFoundProblem("Division", divisionId);
@@ -91,12 +103,18 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.Judge}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        var deleted = await tournamentService.DeleteTournamentAsync(id, cancellationToken);
-        if (!deleted)
+        var (notFound, conflict, error) = await tournamentService.DeleteTournamentAsync(id, cancellationToken);
+        if (notFound)
         {
             return NotFoundProblem("Tournament", id);
+        }
+
+        if (conflict)
+        {
+            return Problem(title: "Tournament delete conflict", detail: error, statusCode: StatusCodes.Status409Conflict);
         }
 
         return NoContent();
@@ -160,12 +178,18 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.Judge}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteDivision(int divisionId, CancellationToken cancellationToken)
     {
-        var deleted = await tournamentService.DeleteDivisionAsync(divisionId, cancellationToken);
-        if (!deleted)
+        var (notFound, conflict, error) = await tournamentService.DeleteDivisionAsync(divisionId, cancellationToken);
+        if (notFound)
         {
             return NotFoundProblem("Division", divisionId);
+        }
+
+        if (conflict)
+        {
+            return Problem(title: "Division delete conflict", detail: error, statusCode: StatusCodes.Status409Conflict);
         }
 
         return NoContent();
@@ -176,15 +200,21 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [ProducesResponseType(typeof(TournamentEntryDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> AddEntry(
         int divisionId,
         [FromBody] CreateEntryDto request,
         CancellationToken cancellationToken)
     {
-        var (entry, notFound, error) = await tournamentService.AddEntryAsync(divisionId, request, cancellationToken);
+        var (entry, notFound, conflict, error) = await tournamentService.AddEntryAsync(divisionId, request, cancellationToken);
         if (notFound)
         {
             return NotFoundProblem("Division", divisionId);
+        }
+
+        if (conflict)
+        {
+            return Problem(title: "Entry conflict", detail: error, statusCode: StatusCodes.Status409Conflict);
         }
 
         if (error is not null || entry is null)
@@ -200,15 +230,21 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [ProducesResponseType(typeof(TournamentEntryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateEntry(
         int entryId,
         [FromBody] UpdateEntryDto request,
         CancellationToken cancellationToken)
     {
-        var (entry, notFound, error) = await tournamentService.UpdateEntryAsync(entryId, request, cancellationToken);
+        var (entry, notFound, conflict, error) = await tournamentService.UpdateEntryAsync(entryId, request, cancellationToken);
         if (notFound)
         {
             return NotFoundProblem("Entry", entryId);
+        }
+
+        if (conflict)
+        {
+            return Problem(title: "Entry update conflict", detail: error, statusCode: StatusCodes.Status409Conflict);
         }
 
         if (error is not null || entry is null)
@@ -223,12 +259,18 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [Authorize(Roles = $"{UserRoles.ChiefInstructor},{UserRoles.Judge}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteEntry(int entryId, CancellationToken cancellationToken)
     {
-        var deleted = await tournamentService.DeleteEntryAsync(entryId, cancellationToken);
-        if (!deleted)
+        var (notFound, conflict, error) = await tournamentService.DeleteEntryAsync(entryId, cancellationToken);
+        if (notFound)
         {
             return NotFoundProblem("Entry", entryId);
+        }
+
+        if (conflict)
+        {
+            return Problem(title: "Entry delete conflict", detail: error, statusCode: StatusCodes.Status409Conflict);
         }
 
         return NoContent();
@@ -277,15 +319,26 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [ProducesResponseType(typeof(IReadOnlyList<KataPerformanceDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> ScoreKata(
         int performanceId,
         [FromBody] KataScoreRequestDto request,
         CancellationToken cancellationToken)
     {
-        var (leaderboard, notFound, error) = await tournamentService.ScoreKataAsync(performanceId, request, cancellationToken);
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
+        var (leaderboard, notFound, conflict, error) = await tournamentService.ScoreKataAsync(
+            performanceId,
+            request,
+            caller,
+            cancellationToken);
         if (notFound)
         {
             return NotFoundProblem("KataPerformance", performanceId);
+        }
+
+        if (conflict)
+        {
+            return Problem(title: "Kata scoring conflict", detail: error, statusCode: StatusCodes.Status409Conflict);
         }
 
         if (error is not null || leaderboard is null)
@@ -308,6 +361,14 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
             return NotFoundProblem("KumiteMatch", matchId);
         }
 
+        var isAuthorizedStaff = User.Identity?.IsAuthenticated == true &&
+            (User.IsInRole(UserRoles.ChiefInstructor) || User.IsInRole(UserRoles.Judge));
+
+        if (!isAuthorizedStaff && match.Status != KumiteMatchStatuses.Live)
+        {
+            return NotFoundProblem("KumiteMatch", matchId);
+        }
+
         return Ok(match);
     }
 
@@ -316,15 +377,26 @@ public class TournamentsController(ITournamentService tournamentService) : Contr
     [ProducesResponseType(typeof(KumiteMatchDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> ApplyKumiteAction(
         int matchId,
         [FromBody] KumiteActionDto request,
         CancellationToken cancellationToken)
     {
-        var (match, notFound, error) = await tournamentService.ApplyKumiteActionAsync(matchId, request, cancellationToken);
+        var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
+        var (match, notFound, conflict, error) = await tournamentService.ApplyKumiteActionAsync(
+            matchId,
+            request,
+            caller,
+            cancellationToken);
         if (notFound)
         {
             return NotFoundProblem("KumiteMatch", matchId);
+        }
+
+        if (conflict)
+        {
+            return Problem(title: "Kumite action conflict", detail: error, statusCode: StatusCodes.Status409Conflict);
         }
 
         if (error is not null || match is null)

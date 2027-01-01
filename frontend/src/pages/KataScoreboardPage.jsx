@@ -122,7 +122,21 @@ export default function KataScoreboardPage({ standalone = false }) {
 
     connection.on('KataLeaderboardUpdated', (updatedLeaderboard) => {
       if (!active || !Array.isArray(updatedLeaderboard)) return;
-      setPerformances(updatedLeaderboard);
+      setPerformances((prev) => {
+        const maxTs = (list) =>
+          Array.isArray(list)
+            ? list.reduce((max, item) => {
+                const ts = item?.updatedAt ? new Date(item.updatedAt).getTime() : 0;
+                return ts > max ? ts : max;
+              }, 0)
+            : 0;
+        const incomingTs = maxTs(updatedLeaderboard);
+        const currentTs = maxTs(prev);
+        if (currentTs && incomingTs && incomingTs < currentTs) {
+          return prev;
+        }
+        return updatedLeaderboard;
+      });
     });
 
     connection.onreconnecting(() => {

@@ -23,6 +23,13 @@ public class WkfScoringService : IWkfScoringService
                     nameof(scores),
                     $"Judge score {score} must be between 5.0 and 10.0.");
             }
+
+            if (score * 10m != Math.Truncate(score * 10m))
+            {
+                throw new ArgumentException(
+                    $"Judge score {score} must be in 0.1 increments.",
+                    nameof(scores));
+            }
         }
 
         // Sort ascending so index 0 is lowest and index 4 is highest.
@@ -70,14 +77,25 @@ public class WkfScoringService : IWkfScoringService
         }
     }
 
-    public string? ApplyKumiteAction(KumiteMatch match, KumiteActionDto action, DateTime utcNow)
+    public string? ApplyKumiteAction(
+        KumiteMatch match,
+        KumiteActionDto action,
+        DateTime utcNow,
+        bool isChiefInstructor = false)
     {
         var normalizedAction = action.Action.Trim().ToLowerInvariant();
         var side = action.Side?.Trim().ToLowerInvariant();
 
-        if (match.Status == KumiteMatchStatuses.Completed && normalizedAction != "resetall")
+        if (match.Status == KumiteMatchStatuses.Completed)
         {
-            return "Cannot modify a completed match. Use ResetAll to restart it.";
+            var isHanteiResolution =
+                match.WinnerSide == KumiteWinnerSides.Hantei &&
+                normalizedAction is "resolvehantei" or "finish";
+
+            if (normalizedAction != "resetall" && !isHanteiResolution)
+            {
+                return "Cannot modify a completed match. Use ResetAll to restart it.";
+            }
         }
 
         switch (normalizedAction)
@@ -116,7 +134,19 @@ public class WkfScoringService : IWkfScoringService
                     match.Status = KumiteMatchStatuses.Live;
                 }
 
-                match.MercyRuleTriggered = Math.Abs(match.AkaScore - match.AoScore) >= 8;
+                if (Math.Abs(match.AkaScore - match.AoScore) >= 8)
+                {
+                    match.MercyRuleTriggered = true;
+                    PauseTimerInternal(match, utcNow);
+                    match.Status = KumiteMatchStatuses.Completed;
+                    match.WinnerSide = match.AkaScore > match.AoScore
+                        ? KumiteWinnerSides.Aka
+                        : KumiteWinnerSides.Ao;
+                }
+                else
+                {
+                    match.MercyRuleTriggered = false;
+                }
                 break;
 
             case "senshu":
@@ -135,12 +165,22 @@ public class WkfScoringService : IWkfScoringService
                     match.AoSenshu = !match.AoSenshu;
                     if (match.AoSenshu) match.AkaSenshu = false;
                 }
+
+                if (match.Status == KumiteMatchStatuses.Scheduled)
+                {
+                    match.Status = KumiteMatchStatuses.Live;
+                }
                 break;
 
             case "penalty":
                 if (side is not ("aka" or "ao"))
                 {
                     return "Side must be 'Aka' or 'Ao' for a Penalty action.";
+                }
+
+                if (match.Status == KumiteMatchStatuses.Scheduled)
+                {
+                    match.Status = KumiteMatchStatuses.Live;
                 }
 
                 if (side == "aka")
@@ -165,6 +205,22 @@ public class WkfScoringService : IWkfScoringService
                 }
                 break;
 
+            case "undopenalty":
+                if (side is not ("aka" or "ao"))
+                {
+                    return "Side must be 'Aka' or 'Ao' for an UndoPenalty action.";
+                }
+
+                if (side == "aka")
+                {
+                    match.AkaPenalties = Math.Max(0, match.AkaPenalties - 1);
+                }
+                else
+                {
+                    match.AoPenalties = Math.Max(0, match.AoPenalties - 1);
+                }
+                break;
+
             case "timerstart":
                 if (match.Status == KumiteMatchStatuses.Completed)
                 {
@@ -176,6 +232,11 @@ public class WkfScoringService : IWkfScoringService
                     match.IsTimerRunning = true;
                     match.TimerStartedAtUtc = utcNow;
                     match.Status = KumiteMatchStatuses.Live;
+                }
+                else if (match.RemainingSeconds <= 0)
+                {
+                    match.IsTimerRunning = false;
+                    match.TimerStartedAtUtc = null;
                 }
                 break;
 
@@ -189,16 +250,25 @@ public class WkfScoringService : IWkfScoringService
                     return "DeltaSeconds is required for AdjustSeconds.";
                 }
 
+                var maxSeconds = Math.Max(0, match.DurationSeconds);
                 if (match.IsTimerRunning && match.TimerStartedAtUtc.HasValue)
                 {
                     var elapsed = Math.Max(0, (int)Math.Floor((utcNow - match.TimerStartedAtUtc.Value).TotalSeconds));
                     var currentRemaining = Math.Max(0, match.RemainingSeconds - elapsed);
-                    match.RemainingSeconds = Math.Clamp(currentRemaining + action.DeltaSeconds.Value, 0, 600);
-                    match.TimerStartedAtUtc = utcNow;
+                    match.RemainingSeconds = Math.Clamp(currentRemaining + action.DeltaSeconds.Value, 0, maxSeconds);
+                    if (match.RemainingSeconds == 0)
+                    {
+                        match.IsTimerRunning = false;
+                        match.TimerStartedAtUtc = null;
+                    }
+                    else
+                    {
+                        match.TimerStartedAtUtc = utcNow;
+                    }
                 }
                 else
                 {
-                    match.RemainingSeconds = Math.Clamp(match.RemainingSeconds + action.DeltaSeconds.Value, 0, 600);
+                    match.RemainingSeconds = Math.Clamp(match.RemainingSeconds + action.DeltaSeconds.Value, 0, maxSeconds);
                 }
                 break;
 
@@ -211,9 +281,18 @@ public class WkfScoringService : IWkfScoringService
                 }
 
                 match.RemainingSeconds = match.DurationSeconds;
+                var hasActivity =
+                    match.Status == KumiteMatchStatuses.Live ||
+                    match.AkaScore > 0 ||
+                    match.AoScore > 0 ||
+                    match.AkaPenalties > 0 ||
+                    match.AoPenalties > 0 ||
+                    match.AkaSenshu ||
+                    match.AoSenshu;
+
                 if (match.Status != KumiteMatchStatuses.Completed)
                 {
-                    match.Status = KumiteMatchStatuses.Scheduled;
+                    match.Status = hasActivity ? KumiteMatchStatuses.Live : KumiteMatchStatuses.Scheduled;
                 }
                 break;
 
@@ -237,38 +316,57 @@ public class WkfScoringService : IWkfScoringService
                 match.Status = KumiteMatchStatuses.Scheduled;
                 break;
 
+            case "resolvehantei":
+                if (match.Status != KumiteMatchStatuses.Completed || match.WinnerSide != KumiteWinnerSides.Hantei)
+                {
+                    return "ResolveHantei is only allowed when a completed match ended in Hantei.";
+                }
+
+                if (action.WinnerSide is not (KumiteWinnerSides.Aka or KumiteWinnerSides.Ao))
+                {
+                    return "WinnerSide must be Aka or Ao when resolving Hantei.";
+                }
+
+                match.WinnerSide = action.WinnerSide;
+                break;
+
             case "finish":
                 if (!string.IsNullOrWhiteSpace(action.WinnerSide) && !KumiteWinnerSides.IsValid(action.WinnerSide))
                 {
                     return "WinnerSide must be Aka, Ao, or Hantei.";
                 }
 
-                PauseTimerInternal(match, utcNow);
-                match.Status = KumiteMatchStatuses.Completed;
+                if (match.Status == KumiteMatchStatuses.Completed && match.WinnerSide == KumiteWinnerSides.Hantei)
+                {
+                    if (action.WinnerSide is not (KumiteWinnerSides.Aka or KumiteWinnerSides.Ao))
+                    {
+                        return "WinnerSide must be Aka or Ao when resolving Hantei.";
+                    }
+
+                    match.WinnerSide = action.WinnerSide;
+                    break;
+                }
+
+                var computedWinner = DetermineExpectedWinner(match);
                 if (!string.IsNullOrWhiteSpace(action.WinnerSide))
                 {
+                    if (action.WinnerSide != KumiteWinnerSides.Hantei &&
+                        computedWinner is (KumiteWinnerSides.Aka or KumiteWinnerSides.Ao) &&
+                        action.WinnerSide != computedWinner &&
+                        !isChiefInstructor)
+                    {
+                        return "Selected WinnerSide does not match the score/Senshu lead. A Chief Instructor override is required.";
+                    }
+
                     match.WinnerSide = action.WinnerSide;
-                }
-                else if (match.AkaScore > match.AoScore)
-                {
-                    match.WinnerSide = KumiteWinnerSides.Aka;
-                }
-                else if (match.AoScore > match.AkaScore)
-                {
-                    match.WinnerSide = KumiteWinnerSides.Ao;
-                }
-                else if (match.AkaSenshu)
-                {
-                    match.WinnerSide = KumiteWinnerSides.Aka;
-                }
-                else if (match.AoSenshu)
-                {
-                    match.WinnerSide = KumiteWinnerSides.Ao;
                 }
                 else
                 {
-                    match.WinnerSide = KumiteWinnerSides.Hantei;
+                    match.WinnerSide = computedWinner;
                 }
+
+                PauseTimerInternal(match, utcNow);
+                match.Status = KumiteMatchStatuses.Completed;
                 break;
 
             default:
@@ -277,6 +375,31 @@ public class WkfScoringService : IWkfScoringService
 
         match.UpdatedAt = utcNow;
         return null;
+    }
+
+    private static string DetermineExpectedWinner(KumiteMatch match)
+    {
+        if (match.AkaScore > match.AoScore)
+        {
+            return KumiteWinnerSides.Aka;
+        }
+
+        if (match.AoScore > match.AkaScore)
+        {
+            return KumiteWinnerSides.Ao;
+        }
+
+        if (match.AkaSenshu)
+        {
+            return KumiteWinnerSides.Aka;
+        }
+
+        if (match.AoSenshu)
+        {
+            return KumiteWinnerSides.Ao;
+        }
+
+        return KumiteWinnerSides.Hantei;
     }
 
     private static void PauseTimerInternal(KumiteMatch match, DateTime utcNow)

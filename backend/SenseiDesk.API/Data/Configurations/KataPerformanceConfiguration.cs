@@ -32,6 +32,10 @@ public class KataPerformanceConfiguration : IEntityTypeConfiguration<KataPerform
         builder.Property(k => k.UpdatedAt)
             .HasDefaultValueSql("NOW()");
 
+        // Optimistic concurrency token using PostgreSQL system column xmin.
+        builder.Property<uint>("xmin")
+            .IsRowVersion();
+
         builder.HasOne(k => k.Division)
             .WithMany(d => d.KataPerformances)
             .HasForeignKey(k => k.DivisionId)

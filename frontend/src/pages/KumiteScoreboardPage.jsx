@@ -188,9 +188,24 @@ export default function KumiteScoreboardPage({ standalone = false, projectorOnly
     let active = true;
     const connection = createTournamentHubConnection();
 
+    let latestUpdatedAtMs = 0;
+
     connection.on('KumiteStateUpdated', (updated) => {
-      if (!active) return;
-      setMatch(updated);
+      if (!active || !updated) return;
+      const incomingTs = updated.updatedAt ? new Date(updated.updatedAt).getTime() : 0;
+      if (latestUpdatedAtMs && incomingTs && incomingTs < latestUpdatedAtMs) {
+        return;
+      }
+      if (incomingTs) {
+        latestUpdatedAtMs = incomingTs;
+      }
+      setMatch((prev) => {
+        const prevTs = prev?.updatedAt ? new Date(prev.updatedAt).getTime() : 0;
+        if (prev && incomingTs && prevTs && incomingTs < prevTs) {
+          return prev;
+        }
+        return updated;
+      });
       setDisplayMs(computeRemainingMs(updated));
     });
 

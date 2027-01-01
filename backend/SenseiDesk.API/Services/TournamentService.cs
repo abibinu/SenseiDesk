@@ -13,7 +13,8 @@ namespace SenseiDesk.API.Services;
 public class TournamentService(
     AppDbContext dbContext,
     IWkfScoringService wkfScoringService,
-    IHubContext<TournamentHub> hubContext) : ITournamentService
+    IHubContext<TournamentHub> hubContext,
+    ILogger<TournamentService> logger) : ITournamentService
 {
     public async Task<IReadOnlyList<TournamentDto>> GetTournamentsAsync(CancellationToken cancellationToken = default)
     {
@@ -68,13 +69,16 @@ public class TournamentService(
 
     public async Task<TournamentDivisionDetailDto?> GetDivisionByIdAsync(
         int divisionId,
-        bool includePii = true,
+        bool includeAllPii = false,
+        IReadOnlyCollection<Guid>? allowedStudentBranchIds = null,
         CancellationToken cancellationToken = default)
     {
         var division = await dbContext.TournamentDivisions
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(d => d.Tournament)
             .Include(d => d.Entries)
+                .ThenInclude(e => e.Student)
             .Include(d => d.KataPerformances)
                 .ThenInclude(k => k.Entry)
             .Include(d => d.KumiteMatches)
@@ -88,7 +92,15 @@ public class TournamentService(
         var entries = division.Entries
             .OrderBy(e => e.SeedNumber ?? int.MaxValue)
             .ThenBy(e => e.Id)
-            .Select(e => MapEntryDto(e, includePii))
+            .Select(e =>
+            {
+                var includeEntryPii = includeAllPii ||
+                    (allowedStudentBranchIds is not null &&
+                     e.StudentId.HasValue &&
+                     e.Student is not null &&
+                     allowedStudentBranchIds.Contains(e.Student.BranchId));
+                return MapEntryDto(e, includeEntryPii);
+            })
             .ToList();
 
         var kataPerformances = division.KataPerformances
@@ -170,19 +182,35 @@ public class TournamentService(
         return (MapTournamentDto(tournament, tournament.Divisions.Count), false, null);
     }
 
-    public async Task<bool> DeleteTournamentAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<(bool NotFound, bool Conflict, string? Error)> DeleteTournamentAsync(
+        int id,
+        CancellationToken cancellationToken = default)
     {
         var tournament = await dbContext.Tournaments
+            .AsSplitQuery()
+            .Include(t => t.Divisions)
+                .ThenInclude(d => d.KumiteMatches)
+            .Include(t => t.Divisions)
+                .ThenInclude(d => d.KataPerformances)
             .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
 
         if (tournament is null)
         {
-            return false;
+            return (true, false, null);
+        }
+
+        var hasActiveOrCompleted = tournament.Divisions.Any(d =>
+            d.KumiteMatches.Any(m => m.Status is KumiteMatchStatuses.Live or KumiteMatchStatuses.Completed) ||
+            d.KataPerformances.Any(p => p.Status is KataPerformanceStatuses.Live or KataPerformanceStatuses.Completed));
+
+        if (hasActiveOrCompleted)
+        {
+            return (false, true, "Cannot delete a tournament with Live or Completed matches or Kata performances.");
         }
 
         dbContext.Tournaments.Remove(tournament);
         await dbContext.SaveChangesAsync(cancellationToken);
-        return true;
+        return (false, false, null);
     }
 
     public async Task<(TournamentDivisionDto? Division, bool NotFound, string? Error)> CreateDivisionAsync(
@@ -233,6 +261,7 @@ public class TournamentService(
         }
 
         var division = await dbContext.TournamentDivisions
+            .AsSplitQuery()
             .Include(d => d.Entries)
             .Include(d => d.KumiteMatches)
             .Include(d => d.KataPerformances)
@@ -267,22 +296,33 @@ public class TournamentService(
             division.KataPerformances.Count), false, false, null);
     }
 
-    public async Task<bool> DeleteDivisionAsync(int divisionId, CancellationToken cancellationToken = default)
+    public async Task<(bool NotFound, bool Conflict, string? Error)> DeleteDivisionAsync(
+        int divisionId,
+        CancellationToken cancellationToken = default)
     {
         var division = await dbContext.TournamentDivisions
+            .AsSplitQuery()
+            .Include(d => d.KumiteMatches)
+            .Include(d => d.KataPerformances)
             .FirstOrDefaultAsync(d => d.Id == divisionId, cancellationToken);
 
         if (division is null)
         {
-            return false;
+            return (true, false, null);
+        }
+
+        if (division.KumiteMatches.Any(m => m.Status is KumiteMatchStatuses.Live or KumiteMatchStatuses.Completed) ||
+            division.KataPerformances.Any(p => p.Status is KataPerformanceStatuses.Live or KataPerformanceStatuses.Completed))
+        {
+            return (false, true, "Cannot delete a division with Live or Completed matches or Kata performances.");
         }
 
         dbContext.TournamentDivisions.Remove(division);
         await dbContext.SaveChangesAsync(cancellationToken);
-        return true;
+        return (false, false, null);
     }
 
-    public async Task<(TournamentEntryDto? Entry, bool NotFound, string? Error)> AddEntryAsync(
+    public async Task<(TournamentEntryDto? Entry, bool NotFound, bool Conflict, string? Error)> AddEntryAsync(
         int divisionId,
         CreateEntryDto dto,
         CancellationToken cancellationToken = default)
@@ -293,7 +333,12 @@ public class TournamentService(
 
         if (division is null)
         {
-            return (null, true, null);
+            return (null, true, false, null);
+        }
+
+        if (division.Tournament.Status == TournamentStatuses.Completed)
+        {
+            return (null, false, true, "Cannot add entries to a completed tournament.");
         }
 
         var nextSeed = dto.SeedNumber ?? ((await dbContext.TournamentEntries
@@ -312,14 +357,14 @@ public class TournamentService(
 
             if (student is null)
             {
-                return (null, false, $"Student '{dto.StudentId.Value}' was not found.");
+                return (null, false, false, $"Student '{dto.StudentId.Value}' was not found.");
             }
 
             var duplicate = await dbContext.TournamentEntries
                 .AnyAsync(e => e.DivisionId == divisionId && e.StudentId == student.Id, cancellationToken);
             if (duplicate)
             {
-                return (null, false, "This student is already registered in this division.");
+                return (null, false, true, "This student is already registered in this division.");
             }
 
             var refDate = division.Tournament.TournamentDate;
@@ -346,7 +391,7 @@ public class TournamentService(
         {
             if (string.IsNullOrWhiteSpace(dto.CompetitorName) || string.IsNullOrWhiteSpace(dto.ClubOrDojoName))
             {
-                return (null, false, "CompetitorName and ClubOrDojoName are required for guest competitors.");
+                return (null, false, false, "CompetitorName and ClubOrDojoName are required for guest competitors.");
             }
 
             entry = new TournamentEntry
@@ -366,23 +411,33 @@ public class TournamentService(
         dbContext.TournamentEntries.Add(entry);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return (MapEntryDto(entry), false, null);
+        return (MapEntryDto(entry, includePii: true), false, false, null);
     }
 
-    public async Task<(TournamentEntryDto? Entry, bool NotFound, string? Error)> UpdateEntryAsync(
+    public async Task<(TournamentEntryDto? Entry, bool NotFound, bool Conflict, string? Error)> UpdateEntryAsync(
         int entryId,
         UpdateEntryDto dto,
         CancellationToken cancellationToken = default)
     {
         var entry = await dbContext.TournamentEntries
+            .Include(e => e.Division)
+                .ThenInclude(d => d.Tournament)
             .FirstOrDefaultAsync(e => e.Id == entryId, cancellationToken);
 
         if (entry is null)
         {
-            return (null, true, null);
+            return (null, true, false, null);
         }
 
-        entry.CompetitorName = dto.CompetitorName.Trim();
+        if (entry.Division.Tournament.Status == TournamentStatuses.Completed)
+        {
+            return (null, false, true, "Cannot modify entries in a completed tournament.");
+        }
+
+        var trimmedName = dto.CompetitorName.Trim();
+        var nameChanged = !string.Equals(entry.CompetitorName, trimmedName, StringComparison.Ordinal);
+
+        entry.CompetitorName = trimmedName;
         entry.ClubOrDojoName = dto.ClubOrDojoName.Trim();
         entry.Age = dto.Age;
         entry.WeightKg = dto.WeightKg;
@@ -390,31 +445,97 @@ public class TournamentService(
         entry.BeltName = dto.BeltName?.Trim();
         entry.SeedNumber = dto.SeedNumber;
 
+        if (nameChanged)
+        {
+            var linkedMatches = await dbContext.KumiteMatches
+                .Where(m => m.AkaEntryId == entryId || m.AoEntryId == entryId)
+                .ToListAsync(cancellationToken);
+
+            foreach (var match in linkedMatches)
+            {
+                if (match.AkaEntryId == entryId) match.AkaName = trimmedName;
+                if (match.AoEntryId == entryId) match.AoName = trimmedName;
+            }
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return (MapEntryDto(entry), false, null);
+        return (MapEntryDto(entry, includePii: true), false, false, null);
     }
 
-    public async Task<bool> DeleteEntryAsync(int entryId, CancellationToken cancellationToken = default)
+    public async Task<(bool NotFound, bool Conflict, string? Error)> DeleteEntryAsync(
+        int entryId,
+        CancellationToken cancellationToken = default)
     {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         var entry = await dbContext.TournamentEntries
+            .Include(e => e.Division)
+                .ThenInclude(d => d.Tournament)
             .FirstOrDefaultAsync(e => e.Id == entryId, cancellationToken);
 
         if (entry is null)
         {
-            return false;
+            return (true, false, null);
+        }
+
+        if (entry.Division.Tournament.Status == TournamentStatuses.Completed)
+        {
+            return (false, true, "Cannot delete entries from a completed tournament.");
+        }
+
+        var hasActiveOrCompletedMatch = await dbContext.KumiteMatches
+            .AnyAsync(m =>
+                (m.AkaEntryId == entryId || m.AoEntryId == entryId) &&
+                (m.Status == KumiteMatchStatuses.Live || m.Status == KumiteMatchStatuses.Completed),
+                cancellationToken);
+
+        var hasActiveOrCompletedKata = await dbContext.KataPerformances
+            .AnyAsync(p =>
+                p.EntryId == entryId &&
+                (p.Status == KataPerformanceStatuses.Live || p.Status == KataPerformanceStatuses.Completed),
+                cancellationToken);
+
+        if (hasActiveOrCompletedMatch || hasActiveOrCompletedKata)
+        {
+            return (false, true, "Cannot delete an entry with Live or Completed matches or Kata performances.");
+        }
+
+        var divisionId = entry.DivisionId;
+        var isKataDivision = entry.Division.EventType == TournamentEventTypes.Kata;
+
+        if (isKataDivision)
+        {
+            await AcquireDivisionLockAsync(divisionId, cancellationToken);
         }
 
         dbContext.TournamentEntries.Remove(entry);
         await dbContext.SaveChangesAsync(cancellationToken);
-        return true;
+
+        if (isKataDivision)
+        {
+            var remaining = await dbContext.KataPerformances
+                .Where(k => k.DivisionId == divisionId)
+                .ToListAsync(cancellationToken);
+
+            wkfScoringService.RankKataPerformances(remaining);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return (false, false, null);
     }
 
     public async Task<(GenerateBracketResultDto? Result, bool NotFound, bool Conflict, string? Error)> GenerateBracketAsync(
         int divisionId,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await AcquireDivisionLockAsync(divisionId, cancellationToken);
+
         var division = await dbContext.TournamentDivisions
+            .AsSplitQuery()
+            .Include(d => d.Tournament)
             .Include(d => d.Entries)
             .Include(d => d.KumiteMatches)
             .Include(d => d.KataPerformances)
@@ -423,6 +544,11 @@ public class TournamentService(
         if (division is null)
         {
             return (null, true, false, null);
+        }
+
+        if (division.Tournament.Status == TournamentStatuses.Completed)
+        {
+            return (null, false, true, "Cannot generate or regenerate brackets for a completed tournament.");
         }
 
         var orderedEntries = division.Entries
@@ -458,6 +584,7 @@ public class TournamentService(
 
             dbContext.KataPerformances.AddRange(performances);
             await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             var entryLookup = orderedEntries.ToDictionary(e => e.Id);
             var perfDtos = performances
@@ -520,6 +647,7 @@ public class TournamentService(
 
         dbContext.KumiteMatches.AddRange(matches);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         var matchDtos = matches.Select(MapKumiteDto).ToList();
         return (new GenerateBracketResultDto(
@@ -555,18 +683,38 @@ public class TournamentService(
         return MapKumiteDto(match);
     }
 
-    public async Task<(IReadOnlyList<KataPerformanceDto>? Leaderboard, bool NotFound, string? Error)> ScoreKataAsync(
+    public async Task<(IReadOnlyList<KataPerformanceDto>? Leaderboard, bool NotFound, bool Conflict, string? Error)> ScoreKataAsync(
         int performanceId,
         KataScoreRequestDto dto,
+        CallerScope caller,
         CancellationToken cancellationToken = default)
     {
+        var meta = await dbContext.KataPerformances
+            .AsNoTracking()
+            .Where(k => k.Id == performanceId)
+            .Select(k => new { k.DivisionId, TournamentStatus = k.Division.Tournament.Status })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (meta is null)
+        {
+            return (null, true, false, null);
+        }
+
+        if (meta.TournamentStatus == TournamentStatuses.Completed)
+        {
+            return (null, false, true, "Cannot score Kata performances in a completed tournament.");
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await AcquireDivisionLockAsync(meta.DivisionId, cancellationToken);
+
         var performance = await dbContext.KataPerformances
             .Include(k => k.Entry)
             .FirstOrDefaultAsync(k => k.Id == performanceId, cancellationToken);
 
         if (performance is null)
         {
-            return (null, true, null);
+            return (null, true, false, null);
         }
 
         WkfKataResult calculated;
@@ -582,8 +730,10 @@ public class TournamentService(
         }
         catch (ArgumentException ex)
         {
-            return (null, false, ex.Message);
+            return (null, false, false, ex.Message);
         }
+
+        var wasCompleted = performance.Status == KataPerformanceStatuses.Completed;
 
         if (!string.IsNullOrWhiteSpace(dto.KataName))
         {
@@ -608,6 +758,16 @@ public class TournamentService(
 
         wkfScoringService.RankKataPerformances(divisionPerformances);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        if (wasCompleted)
+        {
+            logger.LogWarning(
+                "Audit: Completed KataPerformance {PerformanceId} rescored by user {UserId} (new final score: {FinalScore}).",
+                performance.Id,
+                caller.UserId,
+                performance.FinalScore);
+        }
 
         var leaderboard = divisionPerformances
             .OrderBy(k => k.Rank ?? int.MaxValue)
@@ -619,7 +779,7 @@ public class TournamentService(
             .Group($"division-{performance.DivisionId}")
             .SendAsync("KataLeaderboardUpdated", leaderboard, cancellationToken);
 
-        return (leaderboard, false, null);
+        return (leaderboard, false, false, null);
     }
 
     public async Task<KumiteMatchDto?> GetKumiteMatchAsync(int matchId, CancellationToken cancellationToken = default)
@@ -631,27 +791,65 @@ public class TournamentService(
         return match is null ? null : MapKumiteDto(match);
     }
 
-    public async Task<(KumiteMatchDto? Match, bool NotFound, string? Error)> ApplyKumiteActionAsync(
+    public async Task<(KumiteMatchDto? Match, bool NotFound, bool Conflict, string? Error)> ApplyKumiteActionAsync(
         int matchId,
         KumiteActionDto dto,
+        CallerScope caller,
         CancellationToken cancellationToken = default)
     {
+        var meta = await dbContext.KumiteMatches
+            .AsNoTracking()
+            .Where(m => m.Id == matchId)
+            .Select(m => new
+            {
+                m.DivisionId,
+                TournamentStatus = m.Division != null ? m.Division.Tournament.Status : null
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (meta is null)
+        {
+            return (null, true, false, null);
+        }
+
+        if (meta.TournamentStatus == TournamentStatuses.Completed)
+        {
+            return (null, false, true, "Cannot modify Kumite matches in a completed tournament.");
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        if (meta.DivisionId.HasValue)
+        {
+            await AcquireDivisionLockAsync(meta.DivisionId.Value, cancellationToken);
+        }
+
         var match = await dbContext.KumiteMatches
             .FirstOrDefaultAsync(m => m.Id == matchId, cancellationToken);
 
         if (match is null)
         {
-            return (null, true, null);
+            return (null, true, false, null);
         }
 
-        var error = wkfScoringService.ApplyKumiteAction(match, dto, DateTime.UtcNow);
+        var wasCompleted = match.Status == KumiteMatchStatuses.Completed;
+        var error = wkfScoringService.ApplyKumiteAction(match, dto, DateTime.UtcNow, caller.IsAdmin);
         if (error is not null)
         {
-            return (null, false, error);
+            return (null, false, false, error);
         }
 
         // Persist match state to PostgreSQL before broadcasting via SignalR.
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        if (wasCompleted && string.Equals(dto.Action?.Trim(), "resetall", StringComparison.OrdinalIgnoreCase))
+        {
+            logger.LogWarning(
+                "Audit: Completed KumiteMatch {MatchId} reset via ResetAll by user {UserId}.",
+                match.Id,
+                caller.UserId);
+        }
 
         var resultDto = MapKumiteDto(match);
 
@@ -659,7 +857,15 @@ public class TournamentService(
             .Group($"match-{match.Id}")
             .SendAsync("KumiteStateUpdated", resultDto, cancellationToken);
 
-        return (resultDto, false, null);
+        return (resultDto, false, false, null);
+    }
+
+    private Task AcquireDivisionLockAsync(int divisionId, CancellationToken cancellationToken)
+    {
+        var lockKey = 2_000_000_000L + divisionId;
+        return dbContext.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock({lockKey});",
+            cancellationToken);
     }
 
     private static TournamentDto MapTournamentDto(Tournament t, int divisionsCount) =>
@@ -693,7 +899,7 @@ public class TournamentService(
             matchesCount,
             kataCount);
 
-    private static TournamentEntryDto MapEntryDto(TournamentEntry e, bool includePii = true) =>
+    private static TournamentEntryDto MapEntryDto(TournamentEntry e, bool includePii = false) =>
         new(
             e.Id,
             e.DivisionId,

@@ -30,6 +30,10 @@ public class KumiteMatchConfiguration : IEntityTypeConfiguration<KumiteMatch>
         builder.Property(m => m.UpdatedAt)
             .HasDefaultValueSql("NOW()");
 
+        // Optimistic concurrency token using PostgreSQL system column xmin.
+        builder.Property<uint>("xmin")
+            .IsRowVersion();
+
         builder.HasOne(m => m.Division)
             .WithMany(d => d.KumiteMatches)
             .HasForeignKey(m => m.DivisionId)
