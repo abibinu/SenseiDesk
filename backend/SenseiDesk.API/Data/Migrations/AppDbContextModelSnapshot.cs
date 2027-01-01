@@ -146,8 +146,15 @@ namespace SenseiDesk.API.Data.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
+                    b.Property<string>("OverrideReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<bool>("Passed")
                         .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("PreviousBeltPromotionDate")
+                        .HasColumnType("date");
 
                     b.Property<string>("Remarks")
                         .HasColumnType("text");
@@ -311,6 +318,12 @@ namespace SenseiDesk.API.Data.Migrations
 
                     b.Property<Guid>("StudentId")
                         .HasColumnType("uuid");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 
@@ -616,6 +629,20 @@ namespace SenseiDesk.API.Data.Migrations
                     b.HasIndex("StudentId", "SentAt");
 
                     b.ToTable("NotificationLogs", (string)null);
+                });
+
+            modelBuilder.Entity("SenseiDesk.API.Data.Entities.NumberCounter", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("NextValue")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("NumberCounters", (string)null);
                 });
 
             modelBuilder.Entity("SenseiDesk.API.Data.Entities.PushSubscriptionRecord", b =>

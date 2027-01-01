@@ -17,6 +17,12 @@ public class BeltGradingResultConfiguration : IEntityTypeConfiguration<BeltGradi
         builder.Property(r => r.KumiteScore).HasPrecision(5, 2);
         builder.Property(r => r.FitnessScore).HasPrecision(5, 2);
 
+        builder.Property(r => r.OverrideReason)
+            .HasMaxLength(300);
+
+        builder.Property(r => r.PreviousBeltPromotionDate)
+            .HasColumnType("date");
+
         builder.Property(r => r.CertificateNumber)
             .HasMaxLength(50);
 

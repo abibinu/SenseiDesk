@@ -35,12 +35,12 @@ public interface IBeltGradingService
         Guid resultId,
         CancellationToken cancellationToken = default);
 
-    Task<(bool NotFound, bool Forbidden)> DeleteExamAsync(
+    Task<(bool NotFound, bool Forbidden, bool Conflict, string? Error)> DeleteExamAsync(
         CallerScope caller,
         Guid examId,
         CancellationToken cancellationToken = default);
 
-    Task<(bool NotFound, bool Forbidden)> DeleteResultAsync(
+    Task<(bool NotFound, bool Forbidden, bool Conflict, string? Error)> DeleteResultAsync(
         CallerScope caller,
         Guid resultId,
         CancellationToken cancellationToken = default);

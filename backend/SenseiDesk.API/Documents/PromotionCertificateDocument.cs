@@ -37,16 +37,20 @@ public sealed class PromotionCertificateDocument(
         _ = promotedBeltColorHex;
         _ = examTitle;
 
+        if (!File.Exists(TemplatePath))
+        {
+            throw new FileNotFoundException(
+                $"Promotion certificate template image was not found at '{TemplatePath}'.",
+                TemplatePath);
+        }
+
         container.Page(page =>
         {
             page.Size(PageSizes.A4.Landscape());
             page.Margin(0);
             page.PageColor(Colors.White);
 
-            if (File.Exists(TemplatePath))
-            {
-                page.Background().Image(TemplatePath).FitArea();
-            }
+            page.Background().Image(TemplatePath).FitArea();
 
             page.Content()
                 .PaddingTop(330)

@@ -48,6 +48,10 @@ public class FeeRecordConfiguration : IEntityTypeConfiguration<FeeRecord>
         builder.Property(f => f.CreatedAt)
             .HasDefaultValueSql("NOW()");
 
+        // Optimistic concurrency token using PostgreSQL system column xmin.
+        builder.Property<uint>("xmin")
+            .IsRowVersion();
+
         builder.HasOne(f => f.Student)
             .WithMany()
             .HasForeignKey(f => f.StudentId)

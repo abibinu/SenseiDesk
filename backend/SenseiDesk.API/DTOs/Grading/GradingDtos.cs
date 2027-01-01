@@ -92,6 +92,8 @@ public class BeltGradingResultDto
     public decimal TotalScore { get; set; }
     public bool Passed { get; set; }
     public string? Remarks { get; set; }
+    public string? OverrideReason { get; set; }
+    public DateOnly? PreviousBeltPromotionDate { get; set; }
     public string? CertificateNumber { get; set; }
     public DateTime GradedAt { get; set; }
 }
@@ -118,4 +120,7 @@ public class EvaluateStudentDto
     public bool Passed { get; set; }
 
     public string? Remarks { get; set; }
+
+    [MaxLength(300)]
+    public string? OverrideReason { get; set; }
 }

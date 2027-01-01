@@ -69,6 +69,7 @@ public class CreateFeeDto
     [Required]
     public DateOnly DueDate { get; set; }
 
+    [MaxLength(300)]
     public string? Remarks { get; set; }
 }
 
@@ -80,6 +81,7 @@ public class UpdateFeeDto
     [Required]
     public DateOnly DueDate { get; set; }
 
+    [MaxLength(300)]
     public string? Remarks { get; set; }
 }
 
@@ -89,5 +91,6 @@ public class PayFeeDto
     [MaxLength(20)]
     public string PaymentMethod { get; set; } = string.Empty;
 
+    [MaxLength(300)]
     public string? Remarks { get; set; }
 }

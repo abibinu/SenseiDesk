@@ -235,20 +235,27 @@ app.UseExceptionHandler(exceptionApp =>
         var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
         var problemService = context.RequestServices.GetService<IProblemDetailsService>();
 
+        var isConcurrencyConflict = exception is DbUpdateConcurrencyException;
         var isUniqueViolation = exception is DbUpdateException dbEx &&
             FindPostgresException(dbEx)?.SqlState == PostgresErrorCodes.UniqueViolation;
 
-        var statusCode = isUniqueViolation
+        var statusCode = isConcurrencyConflict || isUniqueViolation
             ? StatusCodes.Status409Conflict
             : StatusCodes.Status500InternalServerError;
 
         var problem = new ProblemDetails
         {
             Status = statusCode,
-            Title = isUniqueViolation ? "Duplicate record" : "An unexpected error occurred",
-            Detail = isUniqueViolation
-                ? "A duplicate record already exists."
-                : "The server encountered an error while processing your request."
+            Title = isConcurrencyConflict
+                ? "Concurrency conflict"
+                : isUniqueViolation
+                    ? "Duplicate record"
+                    : "An unexpected error occurred",
+            Detail = isConcurrencyConflict
+                ? "This record was modified by another request. Please refresh and try again."
+                : isUniqueViolation
+                    ? "A duplicate record already exists."
+                    : "The server encountered an error while processing your request."
         };
 
         context.Response.StatusCode = statusCode;

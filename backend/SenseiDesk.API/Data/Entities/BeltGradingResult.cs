@@ -20,6 +20,8 @@ public class BeltGradingResult
     public decimal FitnessScore { get; set; }
     public bool Passed { get; set; }
     public string? Remarks { get; set; }
+    public string? OverrideReason { get; set; }
+    public DateOnly? PreviousBeltPromotionDate { get; set; }
     public string? CertificateNumber { get; set; }
     public Guid GradedByUserId { get; set; }
     public User GradedByUser { get; set; } = null!;

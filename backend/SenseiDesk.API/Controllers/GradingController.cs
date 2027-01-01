@@ -203,10 +203,11 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteExam(Guid examId, CancellationToken cancellationToken)
     {
         var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
-        var (notFound, forbidden) = await gradingService.DeleteExamAsync(
+        var (notFound, forbidden, conflict, error) = await gradingService.DeleteExamAsync(
             caller,
             examId,
             cancellationToken);
@@ -221,6 +222,14 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
             return ForbiddenBranchProblem();
         }
 
+        if (conflict)
+        {
+            return Problem(
+                title: "Cannot delete exam",
+                detail: error,
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
         return NoContent();
     }
 
@@ -229,10 +238,11 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteResult(Guid resultId, CancellationToken cancellationToken)
     {
         var caller = await callerScopeService.ResolveAsync(User, cancellationToken);
-        var (notFound, forbidden) = await gradingService.DeleteResultAsync(
+        var (notFound, forbidden, conflict, error) = await gradingService.DeleteResultAsync(
             caller,
             resultId,
             cancellationToken);
@@ -248,6 +258,14 @@ public class GradingController(IBeltGradingService gradingService, ICallerScopeS
         if (forbidden)
         {
             return ForbiddenBranchProblem();
+        }
+
+        if (conflict)
+        {
+            return Problem(
+                title: "Cannot delete grading result",
+                detail: error,
+                statusCode: StatusCodes.Status409Conflict);
         }
 
         return NoContent();

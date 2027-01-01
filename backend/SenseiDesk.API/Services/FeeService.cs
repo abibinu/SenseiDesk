@@ -5,10 +5,11 @@ using SenseiDesk.API.Data;
 using SenseiDesk.API.Data.Entities;
 using SenseiDesk.API.Documents;
 using SenseiDesk.API.DTOs.Fees;
+using SenseiDesk.API.Utilities;
 
 namespace SenseiDesk.API.Services;
 
-public class FeeService(AppDbContext dbContext) : IFeeService
+public class FeeService(AppDbContext dbContext, ILogger<FeeService> logger) : IFeeService
 {
     public async Task<(IReadOnlyList<FeeRecordDto>? Fees, bool Forbidden)> GetAllAsync(
         CallerScope caller,
@@ -34,7 +35,7 @@ public class FeeService(AppDbContext dbContext) : IFeeService
                 f.Student.DojoIdCode.ToLower().Contains(term));
         }
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = IstClock.Today;
         if (!string.IsNullOrWhiteSpace(status))
         {
             var normalizedStatus = status.Trim();
@@ -95,7 +96,7 @@ public class FeeService(AppDbContext dbContext) : IFeeService
             return (null, true);
         }
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = IstClock.Today;
         var rows = await BuildFilteredBaseQuery(scopedBranchIds, billingMonth, feeType: null)
             .Select(f => new
             {
@@ -143,6 +144,7 @@ public class FeeService(AppDbContext dbContext) : IFeeService
         }
 
         var billingMonth = $"{dto.Year:D4}-{dto.Month:D2}";
+        var lastDayOfBillingMonth = new DateOnly(dto.Year, dto.Month, DateTime.DaysInMonth(dto.Year, dto.Month));
         // Arrears billing: fees for a training month are due by the 10th of the following month.
         var collectionMonth = new DateOnly(dto.Year, dto.Month, 1).AddMonths(1);
         var dueDate = new DateOnly(collectionMonth.Year, collectionMonth.Month, 10);
@@ -150,7 +152,7 @@ public class FeeService(AppDbContext dbContext) : IFeeService
         var studentsQuery = dbContext.Students
             .AsNoTracking()
             .Include(s => s.Branch)
-            .Where(s => s.IsActive && s.Branch.IsActive);
+            .Where(s => s.IsActive && s.Branch.IsActive && s.JoinedDate <= lastDayOfBillingMonth);
 
         if (scopedBranchIds is not null)
         {
@@ -369,7 +371,7 @@ public class FeeService(AppDbContext dbContext) : IFeeService
             fee.Remarks = dto.Remarks.Trim();
         }
 
-        fee.ReceiptNumber = await GenerateNextReceiptNumberAsync(now.Year, cancellationToken);
+        fee.ReceiptNumber = await GenerateNextReceiptNumberAsync(IstClock.ToIst(now).Year, cancellationToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -425,7 +427,8 @@ public class FeeService(AppDbContext dbContext) : IFeeService
             billingMonth: fee.BillingMonth,
             amount: fee.Amount,
             remarks: fee.Remarks,
-            recordedByName: recordedByName);
+            recordedByName: recordedByName,
+            logger: logger);
 
         if (normalizedFormat == "png")
         {
@@ -573,7 +576,7 @@ public class FeeService(AppDbContext dbContext) : IFeeService
 
     private static FeeRecordDto MapToDto(FeeRecord fee, Student student, Branch branch)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = IstClock.Today;
         var effectiveStatus = fee.Status == FeeStatuses.Pending && fee.DueDate < today
             ? FeeStatuses.Overdue
             : fee.Status;

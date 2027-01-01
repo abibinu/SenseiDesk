@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Extensions.Logging;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -19,7 +20,8 @@ public sealed class FeeReceiptDocument(
     string? billingMonth,
     decimal amount,
     string? remarks,
-    string recordedByName) : IDocument
+    string recordedByName,
+    ILogger? logger = null) : IDocument
 {
     private static readonly string LogoPath = Path.Combine(
         AppContext.BaseDirectory,
@@ -36,10 +38,11 @@ public sealed class FeeReceiptDocument(
 
     public void Compose(IDocumentContainer container)
     {
-        var paidDateLocal = paidAtUtc.ToLocalTime();
+        var paidDateIst = IstClock.ToIst(paidAtUtc);
         var amountInWords = NumberToWordsConverter.ToIndianRupeesWords(amount);
+        var amountDisplay = amount % 1 == 0 ? $"{amount:0}/-" : $"{amount:0.00}/-";
         var towardsLabel = FormatTowardsLabel(feeType, remarks);
-        var monthLabel = FormatMonthLabel(billingMonth, remarks, paidDateLocal);
+        var monthLabel = FormatMonthLabel(billingMonth, remarks, paidDateIst);
 
         container.Page(page =>
         {
@@ -64,6 +67,10 @@ public sealed class FeeReceiptDocument(
                                 .Height(58)
                                 .Image(LogoPath)
                                 .FitArea();
+                        }
+                        else
+                        {
+                            logger?.LogWarning("Receipt logo asset not found at '{LogoPath}'. Rendering receipt without logo.", LogoPath);
                         }
 
                         row.RelativeItem().AlignMiddle().Column(hdr =>
@@ -114,7 +121,7 @@ public sealed class FeeReceiptDocument(
 
                             dateRow.AutoItem().Width(90).Column(dCol =>
                             {
-                                dCol.Item().AlignCenter().Text($"{paidDateLocal:dd/MM/yyyy}")
+                                dCol.Item().AlignCenter().Text($"{paidDateIst:dd/MM/yyyy}")
                                     .FontSize(10.5f)
                                     .Bold()
                                     .FontColor("#0B0D10");
@@ -132,7 +139,7 @@ public sealed class FeeReceiptDocument(
                         body.Spacing(9);
 
                         AddDottedRow(body, "Received from", studentName);
-                        AddDottedRow(body, "the sum of Rs.", $"{amount:0}/-");
+                        AddDottedRow(body, "the sum of Rs.", amountDisplay);
                         AddDottedRow(body, "(Rupees", $"{amountInWords})");
                         AddDottedRow(body, "towards", towardsLabel);
                         AddDottedRow(body, "for the month of", monthLabel);

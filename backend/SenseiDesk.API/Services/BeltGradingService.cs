@@ -4,6 +4,7 @@ using SenseiDesk.API.Data;
 using SenseiDesk.API.Data.Entities;
 using SenseiDesk.API.Documents;
 using SenseiDesk.API.DTOs.Grading;
+using SenseiDesk.API.Utilities;
 
 namespace SenseiDesk.API.Services;
 
@@ -59,7 +60,7 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
             .GroupBy(a => a.StudentId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.AttendanceDate).ToList());
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = IstClock.Today;
         var items = new List<EligibilityItemDto>();
 
         foreach (var student in students)
@@ -258,6 +259,8 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
                 TotalScore = r.KihonScore + r.KataScore + r.KumiteScore + r.FitnessScore,
                 Passed = r.Passed,
                 Remarks = r.Remarks,
+                OverrideReason = r.OverrideReason,
+                PreviousBeltPromotionDate = r.PreviousBeltPromotionDate,
                 CertificateNumber = r.CertificateNumber,
                 GradedAt = r.GradedAt
             })
@@ -272,12 +275,25 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
         EvaluateStudentDto dto,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // Serialize evaluations per student before reading rank, promotion date, or existing results.
+        var studentLockKey = ComputeStudentLockKey(dto.StudentId);
+        await dbContext.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock({studentLockKey});",
+            cancellationToken);
+
         var exam = await dbContext.BeltExams
             .FirstOrDefaultAsync(e => e.Id == examId, cancellationToken);
 
         if (exam is null)
         {
             return (null, true, false, false, null);
+        }
+
+        if (exam.ExamDate > IstClock.Today)
+        {
+            return (null, false, false, false, "Cannot evaluate students for a future-dated exam.");
         }
 
         var student = await dbContext.Students
@@ -289,15 +305,38 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
             return (null, false, false, false, "The selected student does not exist or is inactive.");
         }
 
-        if (!caller.HasBranchAccess(student.BranchId) ||
-            (exam.BranchId.HasValue && exam.BranchId.Value != student.BranchId))
+        if (!caller.HasBranchAccess(student.BranchId))
         {
-            if (!caller.HasBranchAccess(student.BranchId))
-            {
-                return (null, false, true, false, null);
-            }
+            return (null, false, true, false, null);
+        }
 
+        if (exam.BranchId.HasValue && exam.BranchId.Value != student.BranchId)
+        {
             return (null, false, false, false, "Student does not belong to this exam's branch.");
+        }
+
+        var result = await dbContext.BeltGradingResults
+            .FirstOrDefaultAsync(r => r.BeltExamId == examId && r.StudentId == student.Id, cancellationToken);
+
+        // Certified passed results are immutable; require explicit delete + re-evaluate instead.
+        if (result is not null && result.Passed && !string.IsNullOrEmpty(result.CertificateNumber))
+        {
+            return (
+                null,
+                false,
+                false,
+                true,
+                "A certified passed grading result cannot be modified in place. Delete the result and re-evaluate.");
+        }
+
+        if (dto.Passed && student.LastBeltPromotionDate.HasValue && exam.ExamDate < student.LastBeltPromotionDate.Value)
+        {
+            return (
+                null,
+                false,
+                false,
+                false,
+                "Cannot record a passing promotion for an exam dated before the student's latest promotion.");
         }
 
         BeltRank? targetBelt;
@@ -319,25 +358,7 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
             return (null, false, false, false, "Target belt rank could not be resolved.");
         }
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-
-        var result = await dbContext.BeltGradingResults
-            .FirstOrDefaultAsync(r => r.BeltExamId == examId && r.StudentId == student.Id, cancellationToken);
-
-        var isCertifiedPassed = result is not null && result.Passed && !string.IsNullOrEmpty(result.CertificateNumber);
-        if (isCertifiedPassed)
-        {
-            if (!dto.Passed || result!.TargetBeltRankId != targetBelt.Id)
-            {
-                return (
-                    null,
-                    false,
-                    false,
-                    true,
-                    "A certified passed grading result cannot be flipped to failed or reassigned to a different belt rank in place. Delete the result and re-evaluate.");
-            }
-        }
-        else if (targetBelt.OrderIndex <= student.CurrentBeltRank.OrderIndex)
+        if (targetBelt.OrderIndex <= student.CurrentBeltRank.OrderIndex)
         {
             return (
                 null,
@@ -345,6 +366,54 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
                 false,
                 false,
                 "Target belt rank must be higher than the student's current belt rank.");
+        }
+
+        var overrideReason = string.IsNullOrWhiteSpace(dto.OverrideReason) ? null : dto.OverrideReason.Trim();
+        var canOverride = caller.IsAdmin && overrideReason is not null;
+
+        var isExactNextRank = targetBelt.OrderIndex == student.CurrentBeltRank.OrderIndex + 1;
+        if (!isExactNextRank && !canOverride)
+        {
+            return (
+                null,
+                false,
+                false,
+                false,
+                "Target belt must be the next sequential rank unless a Chief Instructor provides an OverrideReason.");
+        }
+
+        if (dto.Passed)
+        {
+            var hasPromoted = student.LastBeltPromotionDate.HasValue;
+            var baselineDate = student.LastBeltPromotionDate ?? student.JoinedDate;
+
+            var attendanceQuery = dbContext.AttendanceRecords
+                .AsNoTracking()
+                .Where(a =>
+                    a.StudentId == student.Id &&
+                    (a.Status == AttendanceStatuses.Present || a.Status == AttendanceStatuses.Late) &&
+                    a.AttendanceDate <= exam.ExamDate);
+
+            if (hasPromoted)
+            {
+                attendanceQuery = attendanceQuery.Where(a => a.AttendanceDate > baselineDate);
+            }
+
+            var classesAttended = await attendanceQuery.CountAsync(cancellationToken);
+            var monthsCompleted = ComputeCompletedMonths(baselineDate, exam.ExamDate);
+            var isEligible =
+                classesAttended >= targetBelt.MinClassesRequired &&
+                monthsCompleted >= targetBelt.MinMonthsRequired;
+
+            if (!isEligible && !canOverride)
+            {
+                return (
+                    null,
+                    false,
+                    false,
+                    false,
+                    $"Student does not meet eligibility for {targetBelt.Name} as of {exam.ExamDate:yyyy-MM-dd} ({classesAttended}/{targetBelt.MinClassesRequired} classes, {monthsCompleted}/{targetBelt.MinMonthsRequired} months). A Chief Instructor must provide an OverrideReason to promote.");
+            }
         }
 
         var fromBelt = student.CurrentBeltRank;
@@ -362,9 +431,8 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
         }
         else
         {
-            fromBelt = await dbContext.BeltRanks
-                .AsNoTracking()
-                .FirstAsync(b => b.Id == result.FromBeltRankId, cancellationToken);
+            // Refresh FromBeltRankId when re-evaluating an uncertified/failed result.
+            result.FromBeltRankId = student.CurrentBeltRankId;
             result.TargetBeltRankId = targetBelt.Id;
         }
 
@@ -374,20 +442,17 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
         result.FitnessScore = dto.FitnessScore;
         result.Passed = dto.Passed;
         result.Remarks = string.IsNullOrWhiteSpace(dto.Remarks) ? null : dto.Remarks.Trim();
+        result.OverrideReason = canOverride ? overrideReason : null;
         result.GradedByUserId = caller.UserId;
         result.GradedAt = DateTime.UtcNow;
 
-        // Auto-Promotion Rule: Promote once when Passed == true and CertificateNumber hasn't been issued yet.
-        if (dto.Passed && string.IsNullOrEmpty(result.CertificateNumber))
+        // Auto-Promotion Rule: Capture previous promotion date and promote once with a non-reusable certificate number.
+        if (dto.Passed)
         {
+            result.PreviousBeltPromotionDate = student.LastBeltPromotionDate;
             result.CertificateNumber = await GenerateNextCertificateNumberAsync(exam.ExamDate.Year, cancellationToken);
-
-            // Only advance the student's current rank/date when this exam is not older than their latest promotion.
-            if (exam.ExamDate >= (student.LastBeltPromotionDate ?? DateOnly.MinValue))
-            {
-                student.CurrentBeltRankId = targetBelt.Id;
-                student.LastBeltPromotionDate = exam.ExamDate;
-            }
+            student.CurrentBeltRankId = targetBelt.Id;
+            student.LastBeltPromotionDate = exam.ExamDate;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -412,6 +477,8 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
             TotalScore = result.KihonScore + result.KataScore + result.KumiteScore + result.FitnessScore,
             Passed = result.Passed,
             Remarks = result.Remarks,
+            OverrideReason = result.OverrideReason,
+            PreviousBeltPromotionDate = result.PreviousBeltPromotionDate,
             CertificateNumber = result.CertificateNumber,
             GradedAt = result.GradedAt
         }, false, false, false, null);
@@ -461,7 +528,7 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
         return (pdfBytes, fileName, false, false, null);
     }
 
-    public async Task<(bool NotFound, bool Forbidden)> DeleteExamAsync(
+    public async Task<(bool NotFound, bool Forbidden, bool Conflict, string? Error)> DeleteExamAsync(
         CallerScope caller,
         Guid examId,
         CancellationToken cancellationToken = default)
@@ -471,24 +538,36 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
 
         if (exam is null)
         {
-            return (true, false);
+            return (true, false, false, null);
         }
 
         if (!caller.IsAdmin && (!exam.BranchId.HasValue || !caller.HasBranchAccess(exam.BranchId.Value)))
         {
-            return (false, true);
+            return (false, true, false, null);
         }
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
         var results = await dbContext.BeltGradingResults
             .Include(r => r.Student)
+            .Include(r => r.BeltExam)
             .Where(r => r.BeltExamId == examId)
             .ToListAsync(cancellationToken);
 
+        // Verify caller has access to every student with a result in this exam (handles transferred students).
+        if (!caller.IsAdmin && results.Any(r => !caller.HasBranchAccess(r.Student.BranchId)))
+        {
+            return (false, true, false, null);
+        }
+
         foreach (var result in results)
         {
-            await RevertPromotionIfApplicableAsync(result, cancellationToken);
+            var (conflict, conflictError) = await RevertPromotionIfApplicableAsync(result, cancellationToken);
+            if (conflict)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return (false, false, true, conflictError);
+            }
         }
 
         if (results.Count > 0)
@@ -500,94 +579,127 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return (false, false);
+        return (false, false, false, null);
     }
 
-    public async Task<(bool NotFound, bool Forbidden)> DeleteResultAsync(
+    public async Task<(bool NotFound, bool Forbidden, bool Conflict, string? Error)> DeleteResultAsync(
         CallerScope caller,
         Guid resultId,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         var result = await dbContext.BeltGradingResults
             .Include(r => r.Student)
+            .Include(r => r.BeltExam)
             .FirstOrDefaultAsync(r => r.Id == resultId, cancellationToken);
 
         if (result is null)
         {
-            return (true, false);
+            return (true, false, false, null);
         }
 
         if (!caller.HasBranchAccess(result.Student.BranchId))
         {
-            return (false, true);
+            return (false, true, false, null);
         }
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-
-        await RevertPromotionIfApplicableAsync(result, cancellationToken);
+        var (conflict, conflictError) = await RevertPromotionIfApplicableAsync(result, cancellationToken);
+        if (conflict)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return (false, false, true, conflictError);
+        }
 
         dbContext.BeltGradingResults.Remove(result);
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return (false, false);
+        return (false, false, false, null);
     }
 
-    private async Task RevertPromotionIfApplicableAsync(
+    private async Task<(bool Conflict, string? Error)> RevertPromotionIfApplicableAsync(
         BeltGradingResult deletedResult,
         CancellationToken cancellationToken)
     {
         if (!deletedResult.Passed || string.IsNullOrEmpty(deletedResult.CertificateNumber))
         {
-            return;
+            return (false, null);
         }
 
         var student = deletedResult.Student;
-        if (student.CurrentBeltRankId == deletedResult.TargetBeltRankId)
+        var hasNewerPassedResult = await dbContext.BeltGradingResults
+            .AsNoTracking()
+            .AnyAsync(r =>
+                r.StudentId == student.Id &&
+                r.Id != deletedResult.Id &&
+                r.Passed &&
+                r.CertificateNumber != null &&
+                (r.BeltExam.ExamDate > deletedResult.BeltExam.ExamDate ||
+                 (r.BeltExam.ExamDate == deletedResult.BeltExam.ExamDate && r.GradedAt > deletedResult.GradedAt)),
+                cancellationToken);
+
+        if (student.CurrentBeltRankId != deletedResult.TargetBeltRankId || hasNewerPassedResult)
         {
-            student.CurrentBeltRankId = deletedResult.FromBeltRankId;
-
-            var previousPromotionDate = await dbContext.BeltGradingResults
-                .AsNoTracking()
-                .Include(r => r.BeltExam)
-                .Where(r =>
-                    r.StudentId == student.Id &&
-                    r.Id != deletedResult.Id &&
-                    r.BeltExamId != deletedResult.BeltExamId &&
-                    r.Passed &&
-                    r.CertificateNumber != null)
-                .OrderByDescending(r => r.BeltExam.ExamDate)
-                .Select(r => (DateOnly?)r.BeltExam.ExamDate)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            student.LastBeltPromotionDate = previousPromotionDate;
+            return (
+                true,
+                $"Only the student's latest promotion can be deleted or reverted ({student.FullName}). Delete newer promotions first.");
         }
+
+        student.CurrentBeltRankId = deletedResult.FromBeltRankId;
+        student.LastBeltPromotionDate = deletedResult.PreviousBeltPromotionDate;
+        return (false, null);
     }
 
     private async Task<string> GenerateNextCertificateNumberAsync(int year, CancellationToken cancellationToken)
     {
-        // Serialize certificate numbering within the active transaction to prevent concurrent max + 1 collisions.
+        // Serialize certificate numbering within the active transaction and persist a monotonic per-year counter
+        // so deleted certificates never have their SIMAA-YYYY-NNNN number reissued.
         await dbContext.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(1002);", cancellationToken);
 
         var prefix = $"SIMAA-{year}-";
+        var counterKey = $"CERT-{year}";
 
-        var existingNumbers = await dbContext.BeltGradingResults
-            .AsNoTracking()
-            .Where(r => r.CertificateNumber != null && r.CertificateNumber.StartsWith(prefix))
-            .Select(r => r.CertificateNumber!)
-            .ToListAsync(cancellationToken);
+        var counter = await dbContext.NumberCounters
+            .FirstOrDefaultAsync(c => c.Key == counterKey, cancellationToken);
 
-        var maxSeq = 0;
-        foreach (var number in existingNumbers)
+        if (counter is null)
         {
-            var suffix = number[prefix.Length..];
-            if (int.TryParse(suffix, out var seq) && seq > maxSeq)
+            var existingNumbers = await dbContext.BeltGradingResults
+                .AsNoTracking()
+                .Where(r => r.CertificateNumber != null && r.CertificateNumber.StartsWith(prefix))
+                .Select(r => r.CertificateNumber!)
+                .ToListAsync(cancellationToken);
+
+            var maxSeq = 0;
+            foreach (var number in existingNumbers)
             {
-                maxSeq = seq;
+                var suffix = number[prefix.Length..];
+                if (int.TryParse(suffix, out var seq) && seq > maxSeq)
+                {
+                    maxSeq = seq;
+                }
             }
+
+            counter = new NumberCounter
+            {
+                Key = counterKey,
+                NextValue = maxSeq + 1
+            };
+            dbContext.NumberCounters.Add(counter);
+        }
+        else
+        {
+            counter.NextValue++;
         }
 
-        return $"{prefix}{maxSeq + 1:D4}";
+        return $"{prefix}{counter.NextValue:D4}";
+    }
+
+    private static long ComputeStudentLockKey(Guid studentId)
+    {
+        var bytes = studentId.ToByteArray();
+        return BitConverter.ToInt64(bytes, 0) ^ BitConverter.ToInt64(bytes, 8);
     }
 
     private static int ComputeCompletedMonths(DateOnly startDate, DateOnly endDate)
@@ -598,7 +710,8 @@ public class BeltGradingService(AppDbContext dbContext) : IBeltGradingService
         }
 
         var months = (endDate.Year - startDate.Year) * 12 + (endDate.Month - startDate.Month);
-        if (endDate.Day < startDate.Day)
+        var endIsMonthEnd = endDate.Day == DateTime.DaysInMonth(endDate.Year, endDate.Month);
+        if (endDate.Day < startDate.Day && !endIsMonthEnd)
         {
             months--;
         }
